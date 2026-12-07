@@ -8,13 +8,10 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
 // plane imports
-import { ORGANIZATION_SIZE, RESTRICTED_URLS } from "@plane/constants";
+import { RESTRICTED_URLS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { InputField } from "@makeplane/propel/components/input-field";
-import { Icon } from "@makeplane/propel/components/icon";
-import { Toggle } from "@makeplane/propel/components/toggle";
-import { TickCircleOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import type { IUser, IWorkspace } from "@plane/types";
 import { validateWorkspaceName, validateSlug } from "@plane/utils";
@@ -34,10 +31,7 @@ type Props = {
 
 const workspaceService = new WorkspaceService();
 
-export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
-  user,
-  onComplete,
-}: Props) {
+export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({ user, onComplete }: Props) {
   // states
   const [slugError, setSlugError] = useState(false);
   const [invalidSlug, setInvalidSlug] = useState(false);
@@ -82,7 +76,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
           });
           await fetchWorkspaces();
           await completeStep(workspaceResponse.id);
-          onComplete(formData.organization_size === "Just myself");
+          onComplete(true);
         } catch {
           setToast({
             type: "error",
@@ -221,35 +215,6 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({
             />
           )}
         />
-        <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-body-sm-medium text-primary after:ml-0.5 after:text-danger-primary after:content-['*']">
-            {t("workspace_creation.form.organization_size.label")}
-          </legend>
-          <div className="w-full">
-            <Controller
-              name="organization_size"
-              control={control}
-              rules={{ required: t("common.errors.required") }}
-              render={({ field: { value, onChange } }) => (
-                <div className="flex flex-wrap gap-3">
-                  {ORGANIZATION_SIZE.map((size) => (
-                    <Toggle
-                      key={size}
-                      label={size}
-                      size="md"
-                      startIcon={<Icon icon={TickCircleOutline} />}
-                      pressed={value === size}
-                      onPressedChange={() => onChange(size)}
-                    />
-                  ))}
-                </div>
-              )}
-            />
-            {errors.organization_size && (
-              <span className="text-body-xs-regular text-danger-primary">{errors.organization_size.message}</span>
-            )}
-          </div>
-        </fieldset>
       </div>
       <div className="flex flex-col gap-4">
         <Button
