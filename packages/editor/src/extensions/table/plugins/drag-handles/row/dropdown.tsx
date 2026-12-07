@@ -32,19 +32,19 @@ const DROPDOWN_ITEMS: {
 }[] = [
   {
     key: "insert-above",
-    label: "Insert above",
+    label: "在上方插入",
     icon: TopArrowOutline,
     action: (editor) => editor.chain().focus().addRowBefore().run(),
   },
   {
     key: "insert-below",
-    label: "Insert below",
+    label: "在下方插入",
     icon: ArrowDownOutline,
     action: (editor) => editor.chain().focus().addRowAfter().run(),
   },
   {
     key: "duplicate",
-    label: "Duplicate",
+    label: "创建副本",
     icon: CopyOutline,
     action: (editor) => {
       const table = findTable(editor.state.selection);
@@ -59,13 +59,13 @@ const DROPDOWN_ITEMS: {
   },
   {
     key: "clear-contents",
-    label: "Clear contents",
+    label: "清除内容",
     icon: CloseOutline,
     action: (editor) => editor.chain().focus().clearSelectedCells().run(),
   },
   {
     key: "delete",
-    label: "Delete",
+    label: "删除",
     icon: DeleteOutline,
     action: (editor) => editor.chain().focus().deleteRow().run(),
   },

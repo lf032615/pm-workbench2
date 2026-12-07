@@ -57,7 +57,7 @@ export function CalloutBlockColorSelector(props: Props) {
         {isOpen && (
           <section className="animate-in fade-in slide-in-from-top-1 absolute top-full right-0 z-10 mt-1">
             <PopoverPopup variant="rich">
-              <div role="group" aria-label="Background colors" className="flex items-center gap-2">
+              <div role="group" aria-label="背景颜色" className="flex items-center gap-2">
                 {COLORS_LIST.map((color) => (
                   <button
                     key={color.key}
@@ -74,7 +74,7 @@ export function CalloutBlockColorSelector(props: Props) {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  aria-label="Clear background color"
+                  aria-label="清除背景颜色"
                   onClick={() => handleColorSelect(null)}
                 >
                   <Icon icon={DeactivatedOutline} />

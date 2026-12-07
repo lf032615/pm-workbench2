@@ -44,17 +44,17 @@ export const IMAGE_ALIGNMENT_OPTIONS: {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 }[] = [
   {
-    label: "Left",
+    label: "左对齐",
     value: "left",
     icon: AlignLeftOutline,
   },
   {
-    label: "Center",
+    label: "居中",
     value: "center",
     icon: AlignCenterOutline,
   },
   {
-    label: "Right",
+    label: "右对齐",
     value: "right",
     icon: AlignRightOutline,
   },

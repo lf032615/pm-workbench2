@@ -44,7 +44,7 @@ export function ImageToolbarRoot(props: Props) {
           }
         )}
       >
-        <Toolbar size="sm" elevation="raised" role="group" aria-label="Image controls">
+        <Toolbar size="sm" elevation="raised" role="group" aria-label="图片控件">
           {!isTouchDevice && <ImageDownloadAction src={downloadSrc} />}
           {isEditable && (
             <ImageAlignmentAction

@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * The icon slot above the title. With no icon it shows the "Icon" affordance on
+ * The icon slot above the title. With no icon it shows the "图标" affordance on
  * hover (or always for an untitled page); once selected it shows the logo and
  * stays clickable to change it. Keeping both states in one picker means the
  * icon never jumps below the title.

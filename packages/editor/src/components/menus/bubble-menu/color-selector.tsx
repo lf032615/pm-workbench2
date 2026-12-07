@@ -44,7 +44,7 @@ export function BubbleMenuColorSelector(props: Props) {
       )}
       menuButton={
         <>
-          <ToolbarMenuTriggerLabel>Color</ToolbarMenuTriggerLabel>
+          <ToolbarMenuTriggerLabel>颜色</ToolbarMenuTriggerLabel>
           <span
             className={cn("grid size-6 flex-shrink-0 place-items-center rounded-sm border-[0.5px] border-strong", {
               "bg-surface-1": !activeBackgroundColor,
@@ -70,8 +70,8 @@ export function BubbleMenuColorSelector(props: Props) {
     >
       <PopoverPopup variant="rich" render={<section className="mt-1" />}>
         <div className="space-y-1.5">
-          <p className="text-body-xs-medium text-secondary">Text colors</p>
-          <div role="group" aria-label="Text colors" className="flex items-center gap-2">
+          <p className="text-body-xs-medium text-secondary">文字颜色</p>
+          <div role="group" aria-label="文字颜色" className="flex items-center gap-2">
             {COLORS_LIST.map((color) => (
               <button
                 key={color.key}
@@ -92,7 +92,7 @@ export function BubbleMenuColorSelector(props: Props) {
               type="button"
               variant="secondary"
               size="sm"
-              aria-label="Clear text color"
+              aria-label="清除文字颜色"
               onClick={() => TextColorItem(editor).command({ color: undefined })}
             >
               <Icon icon={DeactivatedOutline} />
@@ -100,8 +100,8 @@ export function BubbleMenuColorSelector(props: Props) {
           </div>
         </div>
         <div className="space-y-1.5">
-          <p className="text-body-xs-medium text-secondary">Background colors</p>
-          <div role="group" aria-label="Background colors" className="flex items-center gap-2">
+          <p className="text-body-xs-medium text-secondary">背景颜色</p>
+          <div role="group" aria-label="背景颜色" className="flex items-center gap-2">
             {COLORS_LIST.map((color) => (
               <button
                 key={color.key}
@@ -122,7 +122,7 @@ export function BubbleMenuColorSelector(props: Props) {
               type="button"
               variant="secondary"
               size="sm"
-              aria-label="Clear background color"
+              aria-label="清除背景颜色"
               onClick={() => BackgroundColorItem(editor).command({ color: undefined })}
             >
               <Icon icon={DeactivatedOutline} />

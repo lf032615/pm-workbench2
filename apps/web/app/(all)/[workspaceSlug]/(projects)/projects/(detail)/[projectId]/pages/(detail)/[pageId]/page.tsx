@@ -150,17 +150,15 @@ function PageDetailsPage({ params }: Route.ComponentProps) {
   if (pageDetailsError || !canCurrentUserAccessPage)
     return (
       <div className="flex h-full w-full flex-col items-center justify-center">
-        <h3 className="text-center text-body-md-semibold">Page not found</h3>
-        <p className="mt-3 text-center text-body-xs-regular text-secondary">
-          The page you are trying to access doesn{"'"}t exist or you don{"'"}t have permission to view it.
-        </p>
+        <h3 className="text-center text-body-md-semibold">未找到页面</h3>
+        <p className="mt-3 text-center text-body-xs-regular text-secondary">该页面不存在，或你没有查看权限。</p>
         <Button
           variant="secondary"
           size="sm"
           stretch="auto"
           render={<Link href={`/${workspaceSlug}/projects/${projectId}/pages`} className="mt-5" />}
         >
-          View other Pages
+          查看其他页面
         </Button>
       </div>
     );

@@ -16,13 +16,12 @@ type Props = {
 
 const BADGE_CONTENT = {
   syncing: {
-    label: "Syncing...",
-    tooltipLabel: "Syncing... Your changes are being synced with the server. You can continue making changes.",
+    label: "同步中…",
+    tooltipLabel: "同步中…正在将更改同步到服务器，仍可继续编辑。",
   },
   error: {
-    label: "Connection lost",
-    tooltipLabel:
-      "Connection lost. We're having trouble connecting to the websocket server. Your changes will be synced and saved every 10 seconds.",
+    label: "连接中断",
+    tooltipLabel: "连接已中断，无法连接到服务器。更改将每 10 秒自动同步并保存。",
   },
 };
 

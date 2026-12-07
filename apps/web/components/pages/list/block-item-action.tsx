@@ -44,13 +44,13 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
     <>
       {/* page access */}
       <div className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]">
-        <Tooltip label={access === 0 ? "Public" : "Private"}>
+        <Tooltip label={access === 0 ? "公开" : "私密"}>
           <Icon icon={access === 0 ? GlobeOutline : LockOutline} />
         </Tooltip>
       </div>
       {/* page details */}
       <div className="grid size-6 cursor-default place-items-center">
-        <Tooltip label={`Owned by: ${ownerDetails?.display_name ?? ""}`} layout="stacked">
+        <Tooltip label={`所有者：${ownerDetails?.display_name ?? ""}`} layout="stacked">
           <Avatar
             alt={ownerDetails?.display_name}
             fallback={ownerDetails?.display_name?.[0]?.toUpperCase()}
@@ -61,7 +61,7 @@ export const BlockItemAction = observer(function BlockItemAction(props: Props) {
       </div>
       {/* page info */}
       <div className="grid size-(--control-height-sm) cursor-default place-items-center text-icon-secondary [--node-size:var(--control-glyph-sm)]">
-        <Tooltip label={`Created on ${renderFormattedDate(created_at)}`} layout="stacked">
+        <Tooltip label={`创建于 ${renderFormattedDate(created_at)}`} layout="stacked">
           <Icon icon={InfoOutline} />
         </Tooltip>
       </div>

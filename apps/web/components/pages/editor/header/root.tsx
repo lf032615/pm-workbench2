@@ -65,11 +65,11 @@ export const PageEditorHeaderRoot = observer(function PageEditorHeaderRoot(props
       <div
         ref={titleRef}
         role="textbox"
-        aria-label="Page title"
+        aria-label="页面标题"
         tabIndex={0}
         contentEditable={isContentEditable}
         suppressContentEditableWarning
-        data-placeholder="Untitled"
+        data-placeholder="无标题"
         spellCheck={false}
         onInput={handleTitleInput}
         onKeyDown={handleTitleKeyDown}

@@ -49,7 +49,7 @@ export function ImageFullScreenActionRoot(props: Props) {
         width={width}
         toggleFullScreenMode={setIsFullScreenEnabled}
       />
-      <Tooltip label="View in full screen" disabled={isTouchDevice}>
+      <Tooltip label="全屏查看" disabled={isTouchDevice}>
         <ToolbarButton
           ref={openerRef}
           type="button"
@@ -60,7 +60,7 @@ export function ImageFullScreenActionRoot(props: Props) {
             e.stopPropagation();
             setIsFullScreenEnabled(true);
           }}
-          aria-label="View image in full screen"
+          aria-label="全屏查看图片"
         >
           <Icon icon={FullScreenOutline} />
         </ToolbarButton>

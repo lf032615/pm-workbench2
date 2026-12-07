@@ -26,11 +26,8 @@ export const PageOfflineBadge = observer(function PageOfflineBadge({ page }: Pro
   if (!page.isContentEditable || isOnline) return null;
 
   return (
-    <Tooltip
-      label="You are offline. You can continue making changes. They will be synced when you are back online."
-      layout="stacked"
-    >
-      <Badge variant="neutral" size="sm" startIcon={<Icon icon={WebDisabledOutline} />} label="Offline" />
+    <Tooltip label="当前处于离线状态。仍可继续编辑，恢复联网后会自动同步。" layout="stacked">
+      <Badge variant="neutral" size="sm" startIcon={<Icon icon={WebDisabledOutline} />} label="离线" />
     </Tooltip>
   );
 });

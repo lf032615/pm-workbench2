@@ -185,18 +185,18 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
   const getDisplayMessage = useCallback(() => {
     const isUploading = isImageBeingUploaded;
     if (isErrorState) {
-      return "Error loading image";
+      return "图片加载失败";
     }
 
     if (isUploading) {
-      return "Uploading...";
+      return "上传中…";
     }
 
     if (draggedInside && editor.isEditable) {
-      return "Drop image here";
+      return "将图片拖放到此处";
     }
 
-    return "Add an image";
+    return "添加图片";
   }, [draggedInside, editor.isEditable, isErrorState, isImageBeingUploaded]);
 
   const handleRetryClick = useCallback(
@@ -240,7 +240,7 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
       <div className="flex-1 text-body-sm-medium">{getDisplayMessage()}</div>
       {!failedToLoadImage && editor.isEditable && !hasDuplicationFailed && (
         <Button
-          label="Choose image"
+          label="选择图片"
           variant="secondary"
           size="sm"
           stretch="auto"
@@ -252,8 +252,8 @@ export function CustomImageUploader(props: CustomImageUploaderProps) {
       )}
       {hasDuplicationFailed && editor.isEditable && (
         <Button
-          label="Retry"
-          aria-label="Retry duplication"
+          label="重试"
+          aria-label="重试复制"
           variant="secondary"
           size="sm"
           stretch="auto"

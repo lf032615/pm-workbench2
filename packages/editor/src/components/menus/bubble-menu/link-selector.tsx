@@ -64,7 +64,7 @@ export function BubbleMenuLinkSelector(props: Props) {
       getReferenceProps={getReferenceProps}
       menuButton={
         <span className={editor.isActive(CORE_EXTENSIONS.CUSTOM_LINK) ? "contents text-primary" : "contents"}>
-          <ToolbarMenuTriggerLabel>Link</ToolbarMenuTriggerLabel>
+          <ToolbarMenuTriggerLabel>链接</ToolbarMenuTriggerLabel>
           <Icon icon={LinkOutline} />
         </span>
       }
@@ -77,11 +77,11 @@ export function BubbleMenuLinkSelector(props: Props) {
             size="md"
             ref={inputRef}
             type="url"
-            aria-label="Link URL"
+            aria-label="链接网址"
             aria-invalid={error || undefined}
             aria-describedby={error ? errorId : undefined}
             data-invalid={error ? "" : undefined}
-            placeholder="Enter or paste a link"
+            placeholder="输入或粘贴链接"
             onClick={(e) => e.stopPropagation()}
             defaultValue={editor.getAttributes("link").href || ""}
             onKeyDown={(e) => {
@@ -99,7 +99,7 @@ export function BubbleMenuLinkSelector(props: Props) {
               type="button"
               variant="ghost"
               size="sm"
-              aria-label="Remove link"
+              aria-label="移除链接"
               showTooltip={false}
               icon={<Icon icon={DeleteOutline} tint="danger" />}
               onClick={(e) => {
@@ -113,7 +113,7 @@ export function BubbleMenuLinkSelector(props: Props) {
               type="button"
               variant="ghost"
               size="sm"
-              aria-label="Apply link"
+              aria-label="应用链接"
               showTooltip={false}
               icon={<Icon icon={TickOutline} />}
               onClick={(e) => {
@@ -128,7 +128,7 @@ export function BubbleMenuLinkSelector(props: Props) {
             id={errorId}
             className="animate-in fade-in slide-in-from-top-0 pointer-events-none text-caption-sm-regular text-danger-primary"
           >
-            Please enter a valid URL
+            请输入有效的网址
           </p>
         )}
       </PopoverPopup>

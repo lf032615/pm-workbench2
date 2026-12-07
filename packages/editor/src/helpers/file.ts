@@ -21,20 +21,17 @@ export const isFileValid = (args: TArgs): boolean => {
   const { acceptedMimeTypes, file, maxFileSize, onError } = args;
 
   if (!file) {
-    onError(EFileError.NO_FILE_SELECTED, "No file selected. Please select a file to upload.");
+    onError(EFileError.NO_FILE_SELECTED, "未选择文件，请先选择要上传的文件。");
     return false;
   }
 
   if (!acceptedMimeTypes.includes(file.type)) {
-    onError(EFileError.INVALID_FILE_TYPE, "Invalid file type.");
+    onError(EFileError.INVALID_FILE_TYPE, "文件类型不支持。");
     return false;
   }
 
   if (file.size > maxFileSize) {
-    onError(
-      EFileError.FILE_SIZE_TOO_LARGE,
-      `File size too large. Please select a file smaller than ${maxFileSize / 1024 / 1024}MB.`
-    );
+    onError(EFileError.FILE_SIZE_TOO_LARGE, `文件过大，请选择小于 ${maxFileSize / 1024 / 1024}MB 的文件。`);
     return false;
   }
 

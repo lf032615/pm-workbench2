@@ -79,7 +79,7 @@ export const shouldFilterView = (view: IProjectView, filters: TViewFilterProps |
  */
 export const getViewName = (name: string | undefined) => {
   if (name === undefined) return "";
-  if (!name || name.trim() === "") return "Untitled";
+  if (!name || name.trim() === "") return "无标题";
   return name;
 };
 
@@ -95,4 +95,3 @@ export const getValidatedViewFilters = (data: Partial<IProjectView>) => {
 
   return data;
 };
-

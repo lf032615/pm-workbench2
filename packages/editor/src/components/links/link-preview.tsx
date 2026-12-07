@@ -44,7 +44,7 @@ export function LinkPreview({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label="Copy link"
+            aria-label="复制链接"
             showTooltip={false}
             onClick={copyLinkToClipboard}
             icon={<Icon icon={CopyOutline} />}
@@ -55,7 +55,7 @@ export function LinkPreview({
                 type="button"
                 variant="ghost"
                 size="sm"
-                aria-label="Edit link"
+                aria-label="编辑链接"
                 showTooltip={false}
                 onClick={() => switchView("LinkEditView")}
                 icon={<Icon icon={EditOutline} />}
@@ -64,7 +64,7 @@ export function LinkPreview({
                 type="button"
                 variant="ghost"
                 size="sm"
-                aria-label="Remove link"
+                aria-label="移除链接"
                 showTooltip={false}
                 onClick={removeLink}
                 icon={<Icon icon={UnlinkOutline} />}

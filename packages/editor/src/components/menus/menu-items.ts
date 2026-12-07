@@ -69,7 +69,7 @@ export type EditorMenuItem<T extends TEditorCommands> = {
 
 export const TextItem = (editor: Editor): EditorMenuItem<"text"> => ({
   key: "text",
-  name: "Text",
+  name: "文本",
   isActive: () => editor.isActive(CORE_EXTENSIONS.PARAGRAPH),
   command: () => setText(editor),
   icon: TextOutline,
@@ -111,7 +111,7 @@ export const HeadingSixItem = (editor: Editor): EditorMenuItem<"h6"> =>
 
 export const BoldItem = (editor: Editor): EditorMenuItem<"bold"> => ({
   key: "bold",
-  name: "Bold",
+  name: "加粗",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.BOLD),
   command: () => toggleBold(editor),
   icon: BoldOutline,
@@ -119,7 +119,7 @@ export const BoldItem = (editor: Editor): EditorMenuItem<"bold"> => ({
 
 export const ItalicItem = (editor: Editor): EditorMenuItem<"italic"> => ({
   key: "italic",
-  name: "Italic",
+  name: "斜体",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.ITALIC),
   command: () => toggleItalic(editor),
   icon: ItalicOutline,
@@ -127,7 +127,7 @@ export const ItalicItem = (editor: Editor): EditorMenuItem<"italic"> => ({
 
 export const UnderLineItem = (editor: Editor): EditorMenuItem<"underline"> => ({
   key: "underline",
-  name: "Underline",
+  name: "下划线",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.UNDERLINE),
   command: () => toggleUnderline(editor),
   icon: UnderlineOutline,
@@ -135,7 +135,7 @@ export const UnderLineItem = (editor: Editor): EditorMenuItem<"underline"> => ({
 
 export const StrikeThroughItem = (editor: Editor): EditorMenuItem<"strikethrough"> => ({
   key: "strikethrough",
-  name: "Strikethrough",
+  name: "删除线",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.STRIKETHROUGH),
   command: () => toggleStrike(editor),
   icon: StrikethroughOutline,
@@ -143,7 +143,7 @@ export const StrikeThroughItem = (editor: Editor): EditorMenuItem<"strikethrough
 
 export const BulletListItem = (editor: Editor): EditorMenuItem<"bulleted-list"> => ({
   key: "bulleted-list",
-  name: "Bulleted list",
+  name: "无序列表",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.BULLET_LIST),
   command: () => toggleBulletList(editor),
   icon: ListOutline,
@@ -151,7 +151,7 @@ export const BulletListItem = (editor: Editor): EditorMenuItem<"bulleted-list"> 
 
 export const NumberedListItem = (editor: Editor): EditorMenuItem<"numbered-list"> => ({
   key: "numbered-list",
-  name: "Numbered list",
+  name: "有序列表",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.ORDERED_LIST),
   command: () => toggleOrderedList(editor),
   icon: NumberedListOutline,
@@ -167,7 +167,7 @@ export const TodoListItem = (editor: Editor): EditorMenuItem<"to-do-list"> => ({
 
 export const QuoteItem = (editor: Editor): EditorMenuItem<"quote"> => ({
   key: "quote",
-  name: "Quote",
+  name: "引用",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.BLOCKQUOTE),
   command: () => toggleBlockquote(editor),
   icon: QuoteOutline,
@@ -175,7 +175,7 @@ export const QuoteItem = (editor: Editor): EditorMenuItem<"quote"> => ({
 
 export const CodeItem = (editor: Editor): EditorMenuItem<"code"> => ({
   key: "code",
-  name: "Code",
+  name: "代码",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.CODE_INLINE) || editor?.isActive(CORE_EXTENSIONS.CODE_BLOCK),
   command: () => toggleCodeBlock(editor),
   icon: CodeOutline,
@@ -183,7 +183,7 @@ export const CodeItem = (editor: Editor): EditorMenuItem<"code"> => ({
 
 export const TableItem = (editor: Editor): EditorMenuItem<"table"> => ({
   key: "table",
-  name: "Table",
+  name: "表格",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.TABLE),
   command: () => insertTableCommand(editor),
   icon: TableOutline,
@@ -191,7 +191,7 @@ export const TableItem = (editor: Editor): EditorMenuItem<"table"> => ({
 
 export const ImageItem = (editor: Editor): EditorMenuItem<"image"> => ({
   key: "image",
-  name: "Image",
+  name: "图片",
   isActive: () => editor?.isActive(CORE_EXTENSIONS.IMAGE) || editor?.isActive(CORE_EXTENSIONS.CUSTOM_IMAGE),
   command: () => insertImage({ editor, event: "insert", pos: editor.state.selection.from }),
   icon: ImageOutline,
@@ -200,7 +200,7 @@ export const ImageItem = (editor: Editor): EditorMenuItem<"image"> => ({
 export const HorizontalRuleItem = (editor: Editor): EditorMenuItem<"divider"> =>
   ({
     key: "divider",
-    name: "Divider",
+    name: "分隔线",
     isActive: () => editor?.isActive(CORE_EXTENSIONS.HORIZONTAL_RULE),
     command: () => insertHorizontalRule(editor),
     icon: MinusSquareOutline,
@@ -209,7 +209,7 @@ export const HorizontalRuleItem = (editor: Editor): EditorMenuItem<"divider"> =>
 export const LinkItem = (editor: Editor): EditorMenuItem<"link"> =>
   ({
     key: "link",
-    name: "Link",
+    name: "链接",
     isActive: () => editor?.isActive("link"),
 
     command: (props) => {
@@ -223,7 +223,7 @@ export const LinkItem = (editor: Editor): EditorMenuItem<"link"> =>
 
 export const TextColorItem = (editor: Editor): EditorMenuItem<"text-color"> => ({
   key: "text-color",
-  name: "Color",
+  name: "颜色",
   isActive: (props) => editor.isActive(CORE_EXTENSIONS.CUSTOM_COLOR, { color: props?.color }),
   command: (props) => {
     if (!props) return;
@@ -234,7 +234,7 @@ export const TextColorItem = (editor: Editor): EditorMenuItem<"text-color"> => (
 
 export const BackgroundColorItem = (editor: Editor): EditorMenuItem<"background-color"> => ({
   key: "background-color",
-  name: "Background color",
+  name: "背景颜色",
   isActive: (props) => editor.isActive(CORE_EXTENSIONS.CUSTOM_COLOR, { backgroundColor: props?.color }),
   command: (props) => {
     if (!props) return;
@@ -245,7 +245,7 @@ export const BackgroundColorItem = (editor: Editor): EditorMenuItem<"background-
 
 export const TextAlignItem = (editor: Editor): EditorMenuItem<"text-align"> => ({
   key: "text-align",
-  name: "Text align",
+  name: "文本对齐",
   isActive: (props) => editor.isActive({ textAlign: props?.alignment }),
   command: (props) => {
     if (!props) return;

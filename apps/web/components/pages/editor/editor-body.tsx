@@ -272,7 +272,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
             mentionHandler={{
               searchCallback: async (query) => {
                 const res = await fetchMentions(query);
-                if (!res) throw new Error("Failed in fetching mentions");
+                if (!res) throw new Error("获取提及内容失败");
                 return res;
               },
               // oxlint-disable-next-line no-shadow

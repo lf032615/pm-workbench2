@@ -149,8 +149,8 @@ export function LinkEditView({ viewProps }: LinkEditViewProps) {
       }}
       tabIndex={0}
     >
-      <InputView label="URL" placeholder="Enter or paste URL" value={localUrl} onChange={setLocalUrl} autoFocus />
-      <InputView label="Text" placeholder="Enter Text to display" value={localText} onChange={handleTextChange} />
+      <InputView label="网址" placeholder="输入或粘贴网址" value={localUrl} onChange={setLocalUrl} autoFocus />
+      <InputView label="文本" placeholder="输入要显示的文本" value={localText} onChange={handleTextChange} />
       <div className="bg-strong mb-1 h-[1px] w-full gap-2" />
       <Button
         type="button"

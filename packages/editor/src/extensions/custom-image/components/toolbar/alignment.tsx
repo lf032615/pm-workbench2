@@ -40,11 +40,11 @@ export function ImageAlignmentAction(props: Props) {
 
   return (
     <div ref={dropdownRef} className="relative h-full">
-      <Tooltip disabled={isTouchDevice} label="Align">
+      <Tooltip disabled={isTouchDevice} label="对齐">
         <ToolbarMenuTriggerButton
           type="button"
           size="sm"
-          aria-label="Align image"
+          aria-label="对齐图片"
           aria-expanded={isDropdownOpen}
           aria-controls={isDropdownOpen ? dropdownId : undefined}
           data-popup-open={isDropdownOpen ? "" : undefined}
@@ -56,7 +56,7 @@ export function ImageAlignmentAction(props: Props) {
       </Tooltip>
       {isDropdownOpen && (
         <div className="absolute top-full left-1/2 mt-2.5 -translate-x-1/2">
-          <Toolbar id={dropdownId} size="sm" elevation="raised" role="group" aria-label="Image alignment">
+          <Toolbar id={dropdownId} size="sm" elevation="raised" role="group" aria-label="图片对齐">
             {IMAGE_ALIGNMENT_OPTIONS.map((option) => (
               <Tooltip disabled={isTouchDevice} key={option.value} label={option.label}>
                 <ToolbarButton
