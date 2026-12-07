@@ -8,18 +8,16 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { Controller, useForm } from "react-hook-form";
 // Plane Imports
-import { FieldLabel } from "@makeplane/propel/elements/field";
 import { Icon } from "@makeplane/propel/components/icon";
 import { InputField } from "@makeplane/propel/components/input-field";
 import { TextButton } from "@makeplane/propel/components/text-button";
 import { WorkspaceAvatar } from "@makeplane/propel/components/workspace-avatar";
-import { ORGANIZATION_SIZE, EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
 import { EditOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import type { IWorkspace } from "@plane/types";
-import { Select, SelectContent, SelectItem, SelectList, SelectTrigger } from "@makeplane/propel/components/select";
 import { cn, copyUrlToClipboard, getFileURL, validateWorkspaceName } from "@plane/utils";
 // components
 import { WorkspaceImageUploadModal } from "@/components/core/modals/workspace-image-upload-modal";
@@ -33,7 +31,6 @@ import { DeleteWorkspaceSection } from "@/components/workspace/delete-workspace-
 const defaultValues: Partial<IWorkspace> = {
   name: "",
   url: "",
-  organization_size: "2-10",
   logo_url: null,
   timezone: "UTC",
 };
@@ -67,7 +64,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
 
     const payload: Partial<IWorkspace> = {
       name: formData.name,
-      organization_size: formData.organization_size,
       timezone: formData.timezone,
     };
 
@@ -215,35 +211,6 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
                     disabled={!isAdmin}
                     error={errors.name?.message}
                   />
-                )}
-              />
-            </div>
-            <div className="col-span-1 flex flex-col gap-1.5">
-              <FieldLabel size="lg" inset={false} htmlFor="workspace-company-size">
-                {t("workspace_settings.settings.general.company_size")}
-              </FieldLabel>
-              <Controller
-                name="organization_size"
-                control={control}
-                render={({ field: { value, onChange } }) => (
-                  <Select<string>
-                    value={value || null}
-                    onValueChange={(next) => onChange(next ?? "")}
-                    disabled={!isAdmin}
-                  >
-                    <SelectTrigger
-                      id="workspace-company-size"
-                      size="lg"
-                      placeholder={t("workspace_settings.settings.general.errors.company_size.select_a_range")}
-                    />
-                    <SelectContent side="bottom" align="end">
-                      <SelectList>
-                        {ORGANIZATION_SIZE.map((item) => (
-                          <SelectItem key={item} value={item} size="lg" label={item} />
-                        ))}
-                      </SelectList>
-                    </SelectContent>
-                  </Select>
                 )}
               />
             </div>
