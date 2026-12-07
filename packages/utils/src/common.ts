@@ -135,3 +135,16 @@ export const isComplete = <T>(obj: CompleteOrEmpty<T>): obj is T => {
 };
 
 export const convertRemToPixel = (rem: number): number => rem * 0.9 * 16;
+
+/**
+ * The API returns project ids as 32-char hex (no dashes), while router params
+ * and Django `<uuid:...>` routes use the dashed form. A request built with the
+ * stripped form never matches those routes: it falls through to the SPA
+ * catch-all, which answers 200 text/html, so writes look saved but never land.
+ * Normalise to the dashed form before building URLs or comparing ids.
+ */
+export const toDashedUUID = (value?: string): string | undefined => {
+  if (!value) return value;
+  if (!/^[0-9a-f]{32}$/i.test(value)) return value;
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+};

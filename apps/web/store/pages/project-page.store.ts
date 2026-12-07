@@ -12,7 +12,7 @@ import { EUserPermissions } from "@plane/constants";
 import type { TPage, TPageFilters, TPageNavigationTabs } from "@plane/types";
 import { EUserProjectRoles } from "@plane/types";
 // helpers
-import { filterPagesByPageType, getPageName, orderPages, shouldFilterPage } from "@plane/utils";
+import { filterPagesByPageType, getPageName, orderPages, shouldFilterPage, toDashedUUID } from "@plane/utils";
 // plane web constants
 // plane web store
 // services
@@ -32,6 +32,15 @@ export const ROLE_PERMISSIONS_TO_CREATE_PAGE = [
   EUserProjectRoles.ADMIN,
   EUserProjectRoles.MEMBER,
 ];
+
+/**
+ * `project_ids` comes back from the API as 32-char hex (no dashes), while the
+ * router carries the dashed UUID. A plain `includes` never matches, so every
+ * list filter silently returned nothing - including freshly created pages.
+ * Compare both forms without dashes.
+ */
+const belongsToProject = (page: { project_ids?: string[] }, projectId: string): boolean =>
+  !!page.project_ids?.some((id) => toDashedUUID(id) === projectId);
 
 export interface IProjectPageStore {
   // observables
@@ -142,7 +151,7 @@ export class ProjectPageStore implements IProjectPageStore {
     if (!projectId) return undefined;
     // helps to filter pages based on the pageType
     let pagesByType = filterPagesByPageType(pageType, Object.values(this?.data || {}));
-    pagesByType = pagesByType.filter((p) => p.project_ids?.includes(projectId));
+    pagesByType = pagesByType.filter((p) => belongsToProject(p, projectId));
 
     const pages = (pagesByType.map((page) => page.id) as string[]) || undefined;
 
@@ -155,7 +164,7 @@ export class ProjectPageStore implements IProjectPageStore {
    */
   getCurrentProjectPageIds = computedFn((projectId: string) => {
     if (!projectId) return [];
-    const pages = Object.values(this?.data || {}).filter((page) => page.project_ids?.includes(projectId));
+    const pages = Object.values(this?.data || {}).filter((page) => belongsToProject(page, projectId));
     return pages.map((page) => page.id) as string[];
   });
 
@@ -171,7 +180,7 @@ export class ProjectPageStore implements IProjectPageStore {
     const pagesByType = filterPagesByPageType(pageType, Object.values(this?.data || {}));
     let filteredPages = pagesByType.filter(
       (p) =>
-        p.project_ids?.includes(projectId) &&
+        belongsToProject(p, projectId) &&
         getPageName(p.name).toLowerCase().includes(this.filters.searchQuery.toLowerCase()) &&
         shouldFilterPage(p, this.filters.filters)
     );

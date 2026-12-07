@@ -13,7 +13,7 @@ import { ScrollArea } from "@makeplane/propel/components/scroll-area";
 import { CORE_EXTENSIONS } from "@plane/editor";
 import type { TEditorAsset } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
-import { getEditorAssetDownloadSrc, getEditorAssetSrc } from "@plane/utils";
+import { getEditorAssetDownloadSrc, getEditorAssetSrc, toDashedUUID } from "@plane/utils";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
 // local import
@@ -45,7 +45,7 @@ const AssetItem = observer(function AssetItem(props: AssetItemProps) {
       return (
         getEditorAssetSrc({
           assetId: asset.src,
-          projectId: project_ids?.[0],
+          projectId: toDashedUUID(project_ids?.[0]),
           workspaceSlug: workspaceSlug.toString(),
         }) ?? ""
       );
@@ -60,7 +60,7 @@ const AssetItem = observer(function AssetItem(props: AssetItemProps) {
       return (
         getEditorAssetDownloadSrc({
           assetId: asset.src,
-          projectId: project_ids?.[0],
+          projectId: toDashedUUID(project_ids?.[0]),
           workspaceSlug: workspaceSlug.toString(),
         }) ?? ""
       );

@@ -250,7 +250,7 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
           </div>
         )}
         <div>
-          <div className="page-header-container group/page-header">
+          <div className="page-header-container group/page-header mb-10">
             <div className={blockWidthClassName}>
               <PageEditorHeaderRoot page={page} projectId={projectId} />
             </div>

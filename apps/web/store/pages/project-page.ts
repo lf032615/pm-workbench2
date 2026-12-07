@@ -9,6 +9,7 @@ import { computedFn } from "mobx-utils";
 // constants
 import { EPageAccess, EUserPermissions } from "@plane/constants";
 import type { TPage } from "@plane/types";
+import { toDashedUUID } from "@plane/utils";
 // plane web store
 import type { RootStore } from "@/store/root.store";
 // services
@@ -19,20 +20,6 @@ import { BasePage } from "./base-page";
 import type { TPageInstance } from "./base-page";
 
 export type TProjectPage = TPageInstance;
-
-/**
- * `project_ids` comes back from the API as 32-char hex (no dashes), while every
- * page endpoint is declared with Django's `<uuid:project_id>` converter and
- * expects the dashed form. A request with the dashed form stripped never
- * matches those routes: it falls through to the SPA catch-all / CSRF view,
- * which answers 200 text/html — so title/description/archive/lock updates all
- * looked saved while nothing was written. Normalise before building the URL.
- */
-const toDashedUUID = (value?: string): string | undefined => {
-  if (!value) return value;
-  if (!/^[0-9a-f]{32}$/i.test(value)) return value;
-  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
-};
 
 export class ProjectPage extends BasePage implements TProjectPage {
   constructor(store: RootStore, page: TPage) {
@@ -199,6 +186,6 @@ export class ProjectPage extends BasePage implements TProjectPage {
 
   getRedirectionLink = computedFn(() => {
     const { workspaceSlug } = this.rootStore.router;
-    return `/${workspaceSlug}/projects/${this.project_ids?.[0]}/pages/${this.id}`;
+    return `/${workspaceSlug}/projects/${toDashedUUID(this.project_ids?.[0])}/pages/${this.id}`;
   });
 }

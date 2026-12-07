@@ -4,11 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { observer } from "mobx-react";
-import { ReactionOutline } from "@makeplane/propel/icons";
 // plane imports
-import { EmojiPicker } from "@plane/blocks/emoji-icon-picker";
 import { cn } from "@plane/utils";
 // store
 import type { TPageInstance } from "@/store/pages/base-page";
@@ -22,14 +20,11 @@ type Props = {
 
 export const PageEditorHeaderRoot = observer(function PageEditorHeaderRoot(props: Props) {
   const { page } = props;
-  // states
-  const [isLogoPickerOpen, setIsLogoPickerOpen] = useState(false);
   // refs
   const titleRef = useRef<HTMLDivElement>(null);
   // derived values
-  const { isContentEditable, logo_props, name, updatePageLogo, updateTitle } = page;
+  const { isContentEditable, logo_props, name, updateTitle } = page;
   const isLogoSelected = !!logo_props?.in_use;
-  const isTitleEmpty = !name || name.trim() === "";
 
   // Keep the DOM in sync with the store (page switch, rename elsewhere, server
   // refresh) without re-rendering the contentEditable per keystroke - that
@@ -60,40 +55,7 @@ export const PageEditorHeaderRoot = observer(function PageEditorHeaderRoot(props
           "h-[52px]": !isLogoSelected,
         })}
       >
-        {!isLogoSelected && (
-          <div
-            className={cn("opacity-0 transition-all duration-200 group-hover/page-header:opacity-100", {
-              "opacity-100": isTitleEmpty,
-            })}
-          >
-            <EmojiPicker
-              isOpen={isLogoPickerOpen}
-              handleToggle={(val) => setIsLogoPickerOpen(val)}
-              className="flex items-center justify-center"
-              buttonClassName="flex items-center justify-center"
-              label={
-                <button
-                  type="button"
-                  className={cn(
-                    "flex items-center gap-1 rounded-sm p-1 text-body-xs-medium text-tertiary transition-colors outline-none hover:bg-layer-1",
-                    {
-                      "bg-layer-1": isLogoPickerOpen,
-                    }
-                  )}
-                >
-                  <ReactionOutline className="size-4 flex-shrink-0" />
-                  Icon
-                </button>
-              }
-              onChange={updatePageLogo}
-              defaultIconColor={
-                logo_props?.in_use && logo_props.in_use === "icon" ? logo_props?.icon?.color : undefined
-              }
-              defaultOpen={logo_props?.in_use && logo_props?.in_use === "emoji" ? "emoji" : "icon"}
-              disabled={!isContentEditable}
-            />
-          </div>
-        )}
+        <PageEditorHeaderLogoPicker className="flex w-full flex-shrink-0" page={page} />
       </div>
       {/* Title editor. Upstream the collaborative editor owns the title through
           `titleRef`; this local build runs the non-collaborative
@@ -111,9 +73,8 @@ export const PageEditorHeaderRoot = observer(function PageEditorHeaderRoot(props
         spellCheck={false}
         onInput={handleTitleInput}
         onKeyDown={handleTitleKeyDown}
-        className="page-title-editor w-full cursor-text whitespace-pre-wrap break-words text-[28px] font-semibold leading-[1.25] text-primary outline-none md:text-[32px] empty:before:pointer-events-none empty:before:text-placeholder empty:before:content-[attr(data-placeholder)]"
+        className="page-title-editor w-full cursor-text text-[28px] leading-[1.25] font-semibold break-words whitespace-pre-wrap text-primary outline-none empty:before:pointer-events-none empty:before:text-placeholder empty:before:content-[attr(data-placeholder)] md:text-[32px]"
       />
-      <PageEditorHeaderLogoPicker className="flex w-full flex-shrink-0" page={page} />
     </>
   );
 });
