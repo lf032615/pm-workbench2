@@ -70,13 +70,6 @@ export const ANALYTICS_INSIGHTS_FIELDS: Record<TAnalyticsTabsBase, IInsightField
         entity: "common.cycles",
       },
     },
-    {
-      key: "total_intake",
-      i18nKey: "workspace_analytics.total",
-      i18nProps: {
-        entity: "sidebar.intake",
-      },
-    },
   ],
   "work-items": [
     {

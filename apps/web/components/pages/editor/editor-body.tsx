@@ -8,12 +8,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { DocumentEditorWithRef } from "@plane/editor";
-import type {
-  EditorRefApi,
-  TAIMenuProps,
-  TDisplayConfig,
-  TFileHandler,
-} from "@plane/editor";
+import type { EditorRefApi, TAIMenuProps, TDisplayConfig, TFileHandler } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TSearchEntityRequestPayload, TSearchResponse } from "@plane/types";
 import { ERowVariant, Row } from "@plane/blocks/layout";
@@ -179,10 +174,14 @@ export const PageEditorBody = observer(function PageEditorBody(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId]);
 
-  // Reset status when entering a page
+  // Last-chance flush when the tab is closed / reloaded with an unsaved edit.
   useEffect(() => {
-    setSyncingStatus("syncing");
-  }, [pageId, setSyncingStatus]);
+    const handleBeforeUnload = () => {
+      if (latestHtmlRef.current != null) void flushSave();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [flushSave]);
 
   const getAIMenu = useCallback(
     ({ isOpen, onClose }: TAIMenuProps) => (

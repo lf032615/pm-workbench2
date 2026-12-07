@@ -81,7 +81,9 @@ export type TPageInstance = TBasePage &
 export class BasePage extends ExtendedBasePage implements TBasePage {
   // loaders
   isSubmitting: TNameDescriptionLoader = "saved";
-  isSyncingWithServer: "syncing" | "synced" | "error" = "syncing";
+  // A page opens in a synced state: nothing is pending until the user types.
+  // Defaulting to "syncing" left the header badge stuck on "Syncing..." forever.
+  isSyncingWithServer: "syncing" | "synced" | "error" = "synced";
   // page properties
   id: string | undefined;
   name: string | undefined;

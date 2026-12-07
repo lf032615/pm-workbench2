@@ -269,7 +269,15 @@ export class ProjectPageStore implements IProjectPageStore {
         if (page?.id) {
           const pageInstance = this.getPageById(page.id);
           if (pageInstance) {
-            pageInstance.mutateProperties(page, false);
+            // A pending debounced save is flushed on editor unmount. If this fetch
+            // was issued before that PATCH landed, its payload is stale and would
+            // roll the document back to the old content. Keep the local HTML while
+            // the page is still syncing.
+            const payload =
+              pageInstance.isSyncingWithServer === "syncing"
+                ? { ...page, description_html: pageInstance.description_html }
+                : page;
+            pageInstance.mutateProperties(payload, false);
           } else {
             set(this.data, [page.id], new ProjectPage(this.store, page));
           }

@@ -81,7 +81,7 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
 
   useEffect(() => {
     if (data?.is_intake) {
-      router.push(`/${workspaceSlug}/projects/${data.project_id}/intake/?currentTab=open&inboxIssueId=${data?.id}`);
+      router.push(`/${workspaceSlug}/projects/${data.project_id}/issues/${data?.id}`);
     }
   }, [workspaceSlug, data, router]);
 

@@ -17,5 +17,4 @@ export const SETTINGS_DOCS_URLS = {
   modules: "https://docs.plane.so/core-concepts/modules",
   views: "https://docs.plane.so/core-concepts/views",
   pages: "https://docs.plane.so/core-concepts/pages/overview",
-  intake: "https://docs.plane.so/core-concepts/intake",
 } as const;
