@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目日历 · 方案原型 v3</title>
+<style>
+  :root {
+    --bg-app:#F7F8FA; --card:#FFFFFF; --line:#EAECF0; --line-2:#D0D5DD;
+    --text:#101828; --text-2:#475467; --text-3:#98A2B3;
+    --brand:#2F6FEB; --brand-soft:#EDF3FF; --brand-line:#C7D7FE;
+    --nowork:#F7F8FA; --hol:#FFF8E6; --hol-t:#B54708; --makeup:#EEF3FF; --makeup-t:#1F4FD8;
+    --teal:#0E9384; --danger:#D92D20;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg-app); color:var(--text); font:13px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
+  .top { display:flex; align-items:center; gap:18px; height:48px; padding:0 20px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--card); z-index:30; }
+  .top .brand { font-size:14px; font-weight:500; }
+  .top .brand span { font-size:12px; font-weight:400; color:var(--text-3); margin-left:8px; }
+  .top nav { display:flex; gap:2px; margin-left:auto; }
+  .top nav button { border:0; background:transparent; padding:6px 11px; border-radius:6px; font:inherit; color:var(--text-2); cursor:pointer; font-size:12.5px; }
+  .top nav button:hover { background:var(--bg-app); color:var(--text); }
+  .top nav button.on { background:var(--brand-soft); color:var(--brand); font-weight:500; }
+
+  .app { display:grid; grid-template-columns:200px 1fr; min-height:calc(100vh - 48px); }
+  .side { padding:16px 10px 16px 8px; }
+  .side .ws { display:flex; align-items:center; gap:8px; padding:4px 10px 14px; font-weight:500; font-size:13px; }
+  .side .ws .av { width:22px; height:22px; border-radius:5px; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:11px; }
+  .side .grp { font-size:11px; color:var(--text-3); padding:8px 10px 4px; }
+  .side a { display:flex; align-items:center; gap:9px; padding:6px 10px; border-radius:6px; color:var(--text-2); text-decoration:none; font-size:13px; }
+  .side a:hover { background:var(--card); color:var(--text); }
+  .side a.on { background:var(--card); color:var(--text); font-weight:500; box-shadow:inset 2px 0 0 var(--brand); }
+  .side a .ic { width:13px; height:13px; border:1.5px solid currentColor; border-radius:3px; flex-shrink:0; opacity:.55; }
+  .side a .ic.circle { border-radius:50%; }
+  .side a .ic.dash { border-style:dashed; }
+
+  .content { padding:20px 24px 60px; min-width:0; }
+
+  .pagehead { display:flex; align-items:center; gap:10px; margin-bottom:7px; }
+  .pagehead h1 { font-size:15px; font-weight:500; margin:0; }
+  .pagehead .muted { font-size:12px; color:var(--text-3); }
+
+  .calpage { display:grid; grid-template-columns:186px 1fr; gap:18px; align-items:start; }
+  .callist { display:flex; flex-direction:column; gap:1px; padding-top:2px; }
+  .callist .it { position:relative; display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:6px; cursor:pointer; color:var(--text-2); font-size:13px; }
+  .callist .it:hover { background:#fff; color:var(--text); }
+  .callist .it.on { background:#fff; color:var(--text); font-weight:500; box-shadow:inset 2.5px 0 0 var(--brand); }
+  .callist .it .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .callist .it .bd { font-size:10px; color:var(--brand); background:var(--brand-soft); border-radius:3px; padding:1px 4px; flex-shrink:0; }
+  .callist .add { margin-top:4px; display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:6px; cursor:pointer; color:var(--text-3); font-size:12.5px; }
+  .callist .add:hover { background:#fff; color:var(--text); }
+
+  .main { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .calhead { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .calhead .n { font-size:20px; font-weight:500; letter-spacing:-.01em; }
+  .calhead .m { display:flex; align-items:center; gap:6px; margin-top:5px; }
+  .calhead .m .tag { font-size:11px; color:var(--text-2); background:var(--card); border:1px solid var(--line); border-radius:4px; padding:1px 6px; }
+  .calhead .acts { display:flex; align-items:center; gap:6px; }
+
+  .btn { font:inherit; font-size:12px; padding:6px 11px; border:1px solid var(--line-2); background:var(--card); border-radius:6px; cursor:pointer; color:var(--text); display:inline-flex; align-items:center; gap:5px; }
+  .btn:hover { background:var(--bg-app); }
+  .btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .btn.primary:hover { background:#2560D8; }
+  .btn.sm { padding:4px 9px; font-size:11.5px; }
+  .btn.icon { padding:5px 7px; }
+  .btn.ghost { border-color:transparent; background:transparent; color:var(--text-2); }
+  .btn.ghost:hover { background:var(--bg-app); color:var(--text); }
+  .btn.danger { color:var(--danger); }
+  select { font:inherit; font-size:12.5px; padding:5px 9px; border:1px solid var(--line-2); border-radius:6px; background:var(--card); color:var(--text); }
+
+  .card { border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  .card .ch { padding:11px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .card .ch .t { font-size:13px; font-weight:500; }
+  .card .ch .sub { font-size:11.5px; color:var(--text-3); }
+
+  .seg { display:inline-flex; border:1px solid var(--line-2); border-radius:8px; overflow:hidden; background:var(--card); }
+  .seg button { border:0; border-right:1px solid var(--line); background:transparent; padding:7px 0; min-width:46px; font:inherit; font-size:12.5px; color:var(--text-3); cursor:pointer; }
+  .seg button:last-child { border-right:0; }
+  .seg button:hover { background:var(--bg-app); color:var(--text); }
+  .seg button.on { background:var(--brand); color:#fff; font-weight:500; }
+  .weekrow { display:flex; align-items:center; gap:10px; padding:14px; }
+
+  .cols { display:grid; grid-template-columns:1fr 336px; gap:14px; align-items:start; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  thead th { background:#F9FAFB; text-align:left; font-weight:400; font-size:11px; color:var(--text-3); padding:7px 14px; border-bottom:1px solid var(--line); }
+  td { padding:0 14px; height:36px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td:first-child { white-space:normal; }
+  tbody tr:last-child td { border-bottom:0; }
+  tbody tr:hover td { background:#FCFCFD; }
+  .tagx { display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:4px; font-weight:500; white-space:nowrap; }
+  .tagx.off { background:#FFF4E5; color:#B54708; }
+  .tagx.on { background:#EAF1FF; color:#1F4FD8; }
+  .src { font-size:11px; color:var(--text-3); }
+  .muted { color:var(--text-3); font-size:12px; }
+  .foot2 { padding:9px 12px; border-top:1px solid var(--line); background:#FCFCFD; font-size:11.5px; color:var(--text-3); display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .foot2 span { white-space:nowrap; }
+
+  .calcard { position:relative; }
+  .mhead { display:flex; align-items:center; justify-content:space-between; padding:9px 10px 9px 14px; border-bottom:1px solid var(--line); }
+  .mhead .m { font-weight:500; font-size:13px; }
+  .mhead .nav2 { display:flex; align-items:center; gap:2px; }
+  .mhead .nav2 button { width:24px; height:24px; border:0; background:transparent; border-radius:5px; cursor:pointer; color:var(--text-2); font-size:13px; line-height:1; display:grid; place-items:center; }
+  .mhead .nav2 button:hover { background:var(--bg-app); color:var(--text); }
+  .mhead .nav2 .todaybtn { width:auto; padding:0 7px; font-size:11.5px; }
+
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); }
+  .grid .dow { background:#FCFCFD; text-align:center; font-size:10.5px; color:var(--text-3); padding:6px 0; border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+  .grid .dow:last-child { border-right:0; }
+  .cell { background:var(--card); height:42px; padding:4px 5px; position:relative; cursor:pointer; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .cell:nth-child(7n) { border-right:0; }
+  .cell.pad { background:#FCFCFD; cursor:default; }
+  .cell.nonwork { background:var(--nowork); }
+  .cell.hol { background:var(--hol); }
+  .cell.except { background:var(--makeup); }
+  .cell .dnum { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; border-radius:50%; font-size:11.5px; color:var(--text-2); }
+  .cell.nonwork .dnum { color:var(--text-3); }
+  .cell.today .dnum { background:var(--brand); color:#fff; font-weight:500; }
+  .cell.sel { background:var(--brand-soft); }
+  .cell.sel .dnum { font-weight:500; color:var(--brand); }
+  .cell.hol .dnum { color:var(--hol-t); }
+  .cell.except .dnum { color:var(--makeup-t); }
+  .cell:hover:not(.pad) { box-shadow:inset 0 0 0 1.5px var(--brand-line); }
+  .cell .nm { position:absolute; left:5px; bottom:3px; right:4px; font-size:9px; color:var(--hol-t); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cell.except .nm { color:var(--makeup-t); }
+
+  .lg { display:flex; align-items:center; gap:10px; font-size:11px; color:var(--text-3); }
+  .lg i { width:8px; height:8px; border-radius:2px; display:inline-block; margin-right:4px; vertical-align:0; border:1px solid var(--line-2); }
+
+  .popover {
+    position:absolute; z-index:40; width:196px; background:var(--card);
+    border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(16,24,40,.12);
+    padding:10px; display:none;
+  }
+  .popover.on { display:block; }
+  .popover .ph { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .popover .ph .d { font-size:12.5px; font-weight:500; }
+  .popover .ph .w { font-size:11px; color:var(--text-3); }
+  .popover .prow { display:flex; gap:6px; }
+  .popover .prow .btn { flex:1; justify-content:center; padding:5px 0; font-size:11.5px; }
+  .popover .psep { height:1px; background:var(--line); margin:8px 0; }
+  .popover .px { font-size:11.5px; color:var(--danger); cursor:pointer; display:flex; align-items:center; gap:4px; padding:2px 0; }
+  .popover .px:hover { text-decoration:underline; }
+  .popover .pnote { font-size:11px; color:var(--text-3); margin-top:6px; }
+
+  .gwrap { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  .gleft { width:232px; flex-shrink:0; border-right:1px solid var(--line); }
+  .gleft .h { height:52px; border-bottom:1px solid var(--line); display:flex; align-items:flex-end; padding:0 12px 7px; font-size:11px; color:var(--text-3); background:#FCFCFD; }
+  .gleft .r { height:38px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:7px; padding:0 12px; font-size:12.5px; }
+  .gleft .r:last-child { border-bottom:0; }
+  .gleft .r .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctag { font-size:10px; color:var(--text-3); border:1px solid var(--line); border-radius:3px; padding:0 4px; flex-shrink:0; }
+  .gright { flex:1; overflow-x:auto; }
+  .dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .diamond { width:7px; height:7px; transform:rotate(45deg); background:var(--teal); flex-shrink:0; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--text-2); padding:9px 12px; border:1px solid var(--line); border-radius:8px; margin-top:12px; background:var(--card); }
+  .legend i { width:10px; height:10px; border-radius:2px; display:inline-block; vertical-align:-1px; margin-right:5px; border:1px solid var(--line-2); }
+  .note { font-size:11.5px; color:var(--text-2); line-height:1.7; margin:10px 0 0; }
+
+  .pane { display:none; } .pane.on { display:block; }
+
+  .detail { max-width:720px; }
+  .detail .crumb { font-size:12px; color:var(--text-3); margin-bottom:5px; }
+  .detail .title { font-size:21px; font-weight:500; margin:0 0 12px; }
+  .detail .chips { display:flex; align-items:center; gap:11px; flex-wrap:wrap; font-size:12.5px; color:var(--text-2); padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .detail .chips .sp { width:1px; height:13px; background:var(--line); }
+  .detail .chips .st { color:var(--hol-t); }
+  .detail .desc { min-height:180px; font-size:13.5px; }
+  .attrs { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
+  .attrs .t { font-size:13.5px; font-weight:500; margin-bottom:14px; }
+  .attrs .g { font-size:12.5px; font-weight:500; margin:0 0 2px; color:var(--text-2); }
+  .attrs .r { display:flex; align-items:center; gap:12px; padding:7px 0; color:var(--text-2); }
+  .attrs .r .k { width:52px; flex-shrink:0; font-size:12.5px; }
+  .attrs .r .v { flex:1; color:var(--text-3); font-size:12.5px; min-width:0; }
+  .attrs .r .ic { width:13px; height:13px; border:1.5px solid currentColor; border-radius:3px; opacity:.45; flex-shrink:0; }
+  .attrs .r.hi { background:var(--brand-soft); margin:3px -8px; padding:7px 8px; border-radius:5px; }
+  .attrs .r.hi .v { color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">项目日历<span>方案原型 v3 · 非实际系统</span></div>
+  <nav>
+    <button class="on" data-pane="cal">项目内 · 日历</button>
+    <button data-pane="gantt">工作项 · 甘特视图</button>
+    <button data-pane="issue">工作项详情</button>
+  </nav>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="ws"><span class="av">A</span> A667 Cola</div>
+    <div class="grp">项目</div>
+    <a href="#"><span class="ic"></span> 工作项</a>
+    <a href="#"><span class="ic circle"></span> 周期</a>
+    <a href="#"><span class="ic"></span> 模块</a>
+    <a href="#"><span class="ic dash"></span> 视图</a>
+    <a href="#" class="on"><span class="ic circle"></span> 日历</a>
+    <a href="#"><span class="ic"></span> 页面</a>
+  </aside>
+
+  <main class="content">
+
+    <section class="pane on" id="pane-cal">
+      <div class="pagehead">
+        <h1>日历</h1>
+        <span class="muted">项目内的工作日定义，只有一个是默认日历</span>
+      </div>
+
+      <div class="calpage">
+        <div class="callist" id="callist"></div>
+
+        <div class="main">
+          <div class="calhead">
+            <div>
+              <div class="n" id="cur-name">中国 · 标准</div>
+              <div class="m">
+                <span class="tag" id="cur-tz">Asia/Shanghai</span>
+                <span class="tag" id="cur-mode">5 天工作制</span>
+                <span class="tag" id="cur-def" style="color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)">项目默认</span>
+              </div>
+            </div>
+            <div class="acts">
+              <select id="import-country" aria-label="导入公共假日">
+                <option value="">导入公共假日…</option>
+                <option value="CN">中国</option>
+                <option value="TH">泰国</option>
+                <option value="VN">越南</option>
+              </select>
+              <button class="btn icon" id="more-btn" aria-label="更多操作" onclick="toggleMore(event)">⋯</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ch"><span class="t">工作时间</span><span class="sub">点选哪几天上班，每个工作日算一整天</span></div>
+            <div class="weekrow">
+              <div class="seg" id="seg"></div>
+              <span class="tag" id="seg-mode" style="font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;background:var(--card)">双休制</span>
+            </div>
+          </div>
+
+          <div class="cols">
+            <div class="card">
+              <div class="ch"><span class="t">例外日期</span><span class="sub" id="ex-count"></span></div>
+              <table>
+                <thead><tr><th style="width:34%">名称</th><th style="white-space:nowrap">日期</th><th style="width:60px">类型</th><th style="width:74px">来源</th></tr></thead>
+                <tbody id="ex-body"></tbody>
+              </table>
+              <div class="foot2">
+                <span id="ex-hint">在月历上点日期即可添加</span>
+                <button class="btn sm" onclick="hint('添加例外')">+ 添加例外</button>
+              </div>
+            </div>
+
+            <div class="card calcard" id="calcard">
+              <div class="mhead">
+                <div class="m" id="cal-month">2027 年 4 月</div>
+                <div class="nav2">
+                  <button class="todaybtn" onclick="gotoToday()">今天</button>
+                  <button onclick="shiftMonth(-1)" aria-label="上个月">‹</button>
+                  <button onclick="shiftMonth(1)" aria-label="下个月">›</button>
+                </div>
+              </div>
+              <div class="grid" id="grid"></div>
+              <div class="foot2">
+                <div class="lg">
+                  <span><i style="background:var(--nowork)"></i>非工作</span>
+                  <span><i style="background:var(--hol);border-color:#F0CF72"></i>放假</span>
+                  <span><i style="background:var(--makeup);border-color:var(--brand-line)"></i>补班</span>
+                </div>
+                <span id="month-stat"></span>
+              </div>
+
+              <div class="popover" id="pop"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-gantt">
+      <div class="pagehead">
+        <h1>工作项 · 甘特视图</h1>
+        <span class="muted">每个任务按它自己的日历算工期，非工作日底纹随行绘制</span>
+      </div>
+
+      <div class="gwrap">
+        <div class="gleft" id="gleft"></div>
+        <div class="gright"><svg id="gsvg"></svg></div>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:var(--nowork)"></i>该行日历的非工作日</span>
+        <span><i style="background:var(--brand)"></i>中国 · 标准</span>
+        <span><i style="background:var(--teal)"></i>泰国 · 六天制 / 里程碑</span>
+      </div>
+
+      <p class="note">不需要选日历：每个任务条按自己的日历算工期，那一行的非工作日也按自己的日历画。</p>
+    </section>
+
+    <section class="pane" id="pane-issue">
+      <div class="pagehead">
+        <h1>工作项详情</h1>
+        <span class="muted">属性区在描述下方，「详情」分组里和父项、标签同级</span>
+      </div>
+
+      <div class="detail">
+        <div class="crumb">2222-1</div>
+        <div class="title">65265656</div>
+        <div class="chips">
+          <span class="st">◉ In Progress</span><span class="sp"></span>
+          <span>— 无</span><span class="sp"></span>
+          <span>添加负责人</span><span class="sp"></span>
+          <span>2027-03-01</span><span class="sp"></span>
+          <span>2027-03-31</span>
+        </div>
+        <div class="desc">SSD</div>
+        <div class="attrs">
+          <div class="t">属性</div>
+          <div class="g">详情 ▾</div>
+          <div class="r"><span class="ic"></span><span class="k">父项</span><span class="v">添加父工作项</span></div>
+          <div class="r"><span class="ic"></span><span class="k">标签</span><span class="v">选择标签</span></div>
+          <div class="r hi"><span class="ic"></span><span class="k">日历</span><span class="v">
+            <select style="min-width:0;width:100%" onchange="hint('切换工作项日历')">
+              <option>项目默认 · 中国 · 标准</option>
+              <option>中国 · 标准</option>
+              <option>泰国 · 六天制</option>
+            </select></span></div>
+        </div>
+      </div>
+      <p class="note">「日历」是「详情」分组里的新字段，位置、图标、行高和父项、标签一致；留空表示用项目默认日历。</p>
+    </section>
+
+  </main>
+</div>
+
+<script>
+const dow = ["一","二","三","四","五","六","日"];
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addD = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const iso = d => d.getDay() === 0 ? 7 : d.getDay();
+
+const CAL = {
+  cn: { name:"中国 · 标准", def:true, tz:"Asia/Shanghai", days:[1,2,3,4,5],
+        hol:{ "2027-04-03":"清明", "2027-04-04":"清明", "2027-04-05":"清明" },
+        extra:{ "2027-04-11":"调休上班" } },
+  th: { name:"泰国 · 六天制", def:false, tz:"Asia/Bangkok", days:[1,2,3,4,5,6],
+        hol:{ "2027-04-13":"泼水节", "2027-04-14":"泼水节", "2027-04-15":"泼水节" },
+        extra:{} }
+};
+
+const isWork = (d,k) => !!CAL[k].extra[fmt(d)] || (CAL[k].days.includes(iso(d)) && !CAL[k].hol[fmt(d)]);
+const DEMO_TODAY = new Date(2027, 3, 8);
+
+let cur = "cn", sel = null, month = new Date(2027, 3, 1);
+
+function hint(t){ alert(t + "：原型不保存数据。"); }
+function toggleMore(e){
+  e.stopPropagation();
+  hint("更多：重命名 / 删除（危险操作收在这里）");
+}
+
+document.querySelectorAll(".top nav button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll(".top nav button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    document.querySelectorAll(".pane").forEach(p => p.classList.remove("on"));
+    document.getElementById("pane-" + b.dataset.pane).classList.add("on");
+    const isCal = b.dataset.pane === "cal";
+    document.querySelector(".side").style.display = isCal ? "" : "none";
+    document.querySelector(".app").style.gridTemplateColumns = isCal ? "200px 1fr" : "1fr";
+    if (b.dataset.pane === "gantt") drawGantt();
+  };
+});
+
+function renderList() {
+  const box = document.getElementById("callist");
+  box.innerHTML = Object.entries(CAL).map(([k,v]) =>
+    `<div class="it ${k===cur?"on":""}" data-k="${k}"><span class="nm">${v.name}</span>${v.def?'<span class="bd">默认</span>':''}</div>`
+  ).join("") + `<div class="add" onclick="hint('新建日历')">+ 新建日历</div>`;
+  box.querySelectorAll(".it").forEach(el => {
+    el.onclick = () => { cur = el.dataset.k; sel = null; hidePop(); renderAll(); };
+  });
+}
+
+function renderHead() {
+  const c = CAL[cur];
+  document.getElementById("cur-name").textContent = c.name;
+  document.getElementById("cur-tz").textContent = c.tz;
+  document.getElementById("cur-mode").textContent = `${c.days.length} 天工作制`;
+  document.getElementById("cur-def").style.display = c.def ? "" : "none";
+}
+
+function renderSeg() {
+  const c = CAL[cur];
+  document.getElementById("seg").innerHTML =
+    dow.map((d,i) => `<button class="${c.days.includes(i+1)?"on":""}" data-d="${i+1}">${d}</button>`).join("");
+  document.getElementById("seg-mode").textContent = c.days.length === 5 ? "双休制" : c.days.length === 6 ? "六天工作制" : "自定义";
+  document.querySelectorAll("#seg button").forEach(b => {
+    b.onclick = () => {
+      const d = Number(b.dataset.d), arr = CAL[cur].days, i = arr.indexOf(d);
+      if (i >= 0) arr.splice(i,1); else arr.push(d);
+      arr.sort((x,y) => x-y);
+      renderAll();
+    };
+  });
+}
+
+function renderEx() {
+  const c = CAL[cur], rows = [];
+  Object.entries(c.hol).forEach(([d,n]) => rows.push({n, d, t:"放假", src:"公共假日"}));
+  Object.entries(c.extra).forEach(([d,n]) => rows.push({n, d, t:"补班", src:"自定义"}));
+  rows.sort((a,b) => a.d < b.d ? -1 : 1);
+  document.getElementById("ex-body").innerHTML = rows.length
+    ? rows.map(r => `<tr><td>${r.n}</td><td>${r.d}</td><td><span class="tagx ${r.t==="放假"?"off":"on"}">${r.t}</span></td><td class="src">${r.src}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted" style="height:44px">还没有例外日期</td></tr>`;
+  document.getElementById("ex-count").textContent = rows.length ? `${rows.length} 条` : "";
+}
+
+function shiftMonth(n){ month = new Date(month.getFullYear(), month.getMonth()+n, 1); sel = null; hidePop(); renderGrid(); }
+function gotoToday(){ month = new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth(), 1); renderGrid(); showPopFor(fmt(DEMO_TODAY)); }
+
+function renderGrid() {
+  const y = month.getFullYear(), m = month.getMonth();
+  document.getElementById("cal-month").textContent = `${y} 年 ${m+1} 月`;
+  const off = iso(new Date(y,m,1)) - 1, days = new Date(y,m+1,0).getDate();
+  const cells = [];
+  dow.forEach(d => cells.push(`<div class="dow">${d}</div>`));
+  for (let i=0;i<off;i++) cells.push(`<div class="cell pad"></div>`);
+  for (let d=1; d<=days; d++) {
+    const dt = new Date(y,m,d), k = fmt(dt);
+    const hol = CAL[cur].hol[k], extra = CAL[cur].extra[k];
+    const work = CAL[cur].days.includes(iso(dt));
+    let cls = "cell";
+    if (hol) cls += " hol"; else if (extra) cls += " except"; else if (!work) cls += " nonwork";
+    if (sel === k) cls += " sel";
+    if (k === fmt(DEMO_TODAY)) cls += " today";
+    const prev = CAL[cur].hol[fmt(addD(dt,-1))];
+    const label = (hol && !prev) ? hol : (extra || "");
+    cells.push(`<div class="${cls}" data-d="${k}"><span class="dnum">${d}</span>${label?`<span class="nm">${label}</span>`:""}</div>`);
+  }
+  const g = document.getElementById("grid");
+  g.innerHTML = cells.join("");
+  g.querySelectorAll(".cell[data-d]").forEach(el => {
+    el.onclick = () => showPopFor(el.dataset.d);
+  });
+  let on = 0;
+  for (let d=1; d<=days; d++) if (isWork(new Date(y,m,d), cur)) on++;
+  document.getElementById("month-stat").textContent = `${on} 工作日 · ${days-on} 休息`;
+}
+
+function showPopFor(key) {
+  const el = document.querySelector(`.cell[data-d="${key}"]`);
+  if (!el) return;
+  sel = key;
+  renderGrid();
+  const pop = document.getElementById("pop");
+  const card = document.getElementById("calcard").getBoundingClientRect();
+  const r = document.querySelector(`.cell[data-d="${key}"]`).getBoundingClientRect();
+  const dt = new Date(key + "T00:00:00"), c = CAL[cur];
+  const work = isWork(dt, cur), ex = c.hol[key] || c.extra[key] || "";
+
+  pop.innerHTML = `
+    <div class="ph"><span class="d">${key}</span><span class="w">周${dow[iso(dt)-1]}</span></div>
+    <div style="margin-bottom:8px">
+      <span class="tagx ${work?"on":"off"}">${work ? "工作日" : "非工作日"}</span>
+      ${ex ? `<span class="tagx off" style="margin-left:4px">${ex}</span>` : ""}
+    </div>
+    <div class="prow">
+      <button class="btn" onclick="hint('设为工作日')">设为工作日</button>
+      <button class="btn" onclick="hint('设为非工作日')">设为非工作</button>
+    </div>
+    <div class="psep"></div>
+    <div class="px" onclick="hint('删除例外')">删除例外${ex ? "（" + ex + "）" : ""}</div>`;
+
+  const width = 196;
+  let left = r.left - card.left + r.width / 2 - width / 2;
+  left = Math.max(8, Math.min(left, card.width - width - 8));
+  let top = r.bottom - card.top + 6;
+  if (top + 150 > card.height) top = r.top - card.top - 158;
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  pop.classList.add("on");
+}
+function hidePop(){ document.getElementById("pop").classList.remove("on"); }
+
+document.addEventListener("click", (e) => {
+  const pop = document.getElementById("pop");
+  if (!pop.classList.contains("on")) return;
+  if (pop.contains(e.target)) return;
+  if (e.target.closest(".cell")) return;
+  hidePop();
+});
+
+const D0 = new Date(2027,2,1), DAYS = 56, DW = 24, HEAD = 52, ROW = 38;
+const TASKS = [
+  { id:"T1", name:"结构件打样", cal:"cn", s:"2027-03-01", e:"2027-03-12" },
+  { id:"T2", name:"泰国工厂试产", cal:"th", s:"2027-03-12", e:"2027-03-26" },
+  { id:"T3", name:"认证测试（CE / FCC）", cal:"cn", s:"2027-03-15", e:"2027-03-31" },
+  { id:"T4", name:"泼水节停工", cal:"th", s:"2027-04-13", e:"2027-04-13", ms:true },
+  { id:"T5", name:"量产爬坡", cal:"th", s:"2027-04-01", e:"2027-04-20" },
+  { id:"T6", name:"结项评审", cal:"cn", s:"2027-04-21", e:"2027-04-23" }
+];
+const DEPS = [["T1","T2","FS"],["T2","T5","SS"],["T3","T6","FS"],["T5","T6","FS"]];
+const xOf = d => Math.round((d - D0)/864e5) * DW;
+
+function drawGantt() {
+  const left = document.getElementById("gleft"), svg = document.getElementById("gsvg");
+  const W = DAYS*DW, H = HEAD + TASKS.length*ROW + 6;
+
+  left.innerHTML = `<div class="h">任务名称 · ${TASKS.length}</div>` + TASKS.map(t =>
+    `<div class="r">${t.ms?`<span class="diamond"></span>`:`<span class="dot" style="background:${t.cal==="cn"?"var(--brand)":"var(--teal)"}"></span>`}
+     <span class="nm">${t.name}</span><span class="ctag">${t.cal==="cn"?"中国":"泰国"}</span></div>`).join("");
+
+  let cols = "", heads = "";
+  for (let i=0;i<DAYS;i++) {
+    const d = addD(D0,i), x = i*DW;
+    cols += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="var(--line)" stroke-width="1"/>`;
+    if (d.getDate()===1 || i===0)
+      cols += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="var(--line-2)" stroke-width="1"/>`;
+    heads += `<text x="${x+DW/2}" y="40" text-anchor="middle" font-size="10" fill="var(--text-2)">${d.getDate()}</text>`;
+  }
+  let lm=-1, months="";
+  for (let i=0;i<DAYS;i++) { const d=addD(D0,i); if (d.getMonth()!==lm){ lm=d.getMonth(); months += `<text x="${i*DW+4}" y="12" font-size="10" fill="var(--text-2)">${d.getFullYear()} 年 ${d.getMonth()+1} 月</text>`; } }
+
+  let shade = "";
+  TASKS.forEach((t, i) => {
+    const y0 = HEAD + i*ROW;
+    for (let k=0;k<DAYS;k++) {
+      if (!isWork(addD(D0,k), t.cal))
+        shade += `<rect x="${k*DW}" y="${y0}" width="${DW}" height="${ROW}" fill="var(--nowork)"/>`;
+    }
+  });
+
+  let bars = ""; const meta = [];
+  TASKS.forEach((t,i) => {
+    const y = HEAD + i*ROW + 11, color = t.cal==="cn"?"var(--brand)":"var(--teal)";
+    const s = new Date(t.s+"T00:00:00"), e = new Date(t.e+"T00:00:00");
+    if (t.ms) { const cx = xOf(s)+DW/2; bars += `<path d="M${cx} ${y-6} L${cx+6} ${y} L${cx} ${y+6} L${cx-6} ${y} Z" fill="${color}"/>`; meta.push({id:t.id,x1:cx,x2:cx,y}); }
+    else { const x = xOf(s), w = xOf(addD(e,1))-x-2; bars += `<rect x="${x+1}" y="${y-7}" width="${w}" height="14" rx="3" fill="${color}"/>`; meta.push({id:t.id,x1:x,x2:x+w,y}); }
+  });
+
+  let arrows = "";
+  DEPS.forEach(([f,to,type]) => {
+    const a = meta.find(m=>m.id===f), b = meta.find(m=>m.id===to); if (!a||!b) return;
+    const x1 = type==="SS"?a.x1:a.x2, mid = Math.max(x1+12, b.x1-14);
+    arrows += `<path d="M${x1} ${a.y} L${mid} ${a.y} L${mid} ${b.y} L${b.x1-2} ${b.y}" fill="none" stroke="var(--text-3)" stroke-width="1" marker-end="url(#a)"/>`;
+    arrows += `<text x="${mid+3}" y="${(a.y+b.y)/2+3}" font-size="9" fill="var(--text-3)">${type}</text>`;
+  });
+
+  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M1 1L7 5L1 9" fill="none" stroke="var(--text-3)" stroke-width="1.2"/></marker></defs>
+    ${cols}${heads}${months}${shade}${bars}${arrows}
+    <line x1="0" y1="${HEAD}" x2="${W}" y2="${HEAD}" stroke="var(--line-2)" stroke-width="1"/>`;
+}
+
+const importSel = document.getElementById("import-country");
+if (importSel)
+  importSel.onchange = (e) => {
+    if (!e.target.value) return;
+    hint("导入 " + e.target.value + " 公共假日（原型不实际导入）");
+    e.target.value = "";
+  };
+
+function renderAll(){ renderList(); renderHead(); renderSeg(); renderEx(); renderGrid(); }
+
+renderAll();
+drawGantt();
+</script>
+</body>
+</html>
