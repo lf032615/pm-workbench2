@@ -1,0 +1,226 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { useMemo } from "react";
+// plane imports
+import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
+import { setToast } from "@plane/blocks/toast";
+import { EPageAccess } from "@plane/types";
+import { copyUrlToClipboard } from "@plane/utils";
+// hooks
+// store types
+import type { TPageInstance } from "@/store/pages/base-page";
+// local storage
+import useLocalStorage from "./use-local-storage";
+
+export type TPageOperations = {
+  toggleLock: () => void;
+  toggleAccess: () => void;
+  toggleFavorite: () => void;
+  openInNewTab: () => void;
+  copyLink: () => void;
+  duplicate: () => void;
+  toggleArchive: () => void;
+};
+
+type Props = {
+  page: TPageInstance;
+};
+
+export const usePageOperations = (
+  props: Props
+): {
+  pageOperations: TPageOperations;
+} => {
+  const { page } = props;
+  // derived values
+  const {
+    access,
+    addToFavorites,
+    archived_at,
+    duplicate,
+    is_favorite,
+    is_locked,
+    getRedirectionLink,
+    removePageFromFavorites,
+    makePublic,
+    makePrivate,
+    lock,
+    unlock,
+    archive,
+  } = page;
+  // local storage
+  const { setValue: toggleFavoriteMenu, storedValue: isFavoriteMenuOpen } = useLocalStorage<boolean>(
+    IS_FAVORITE_MENU_OPEN,
+    false
+  );
+  // page operations
+  const pageOperations: TPageOperations = useMemo(() => {
+    const pageLink = getRedirectionLink();
+
+    return {
+      copyLink: async () => {
+        await copyUrlToClipboard(pageLink);
+        setToast({
+          type: "success",
+          title: "Link Copied!",
+          message: "Page link copied to clipboard.",
+        });
+      },
+      duplicate: async () => {
+        try {
+          await duplicate();
+          setToast({
+            type: "success",
+            title: "Success!",
+            message: "Page duplicated successfully.",
+          });
+        } catch (_error) {
+          setToast({
+            type: "error",
+            title: "Error!",
+            message: "Page could not be duplicated. Please try again later.",
+          });
+        }
+      },
+      move: async () => {},
+      openInNewTab: () => window.open(pageLink, "_blank"),
+      toggleAccess: async () => {
+        const changedPageType = access === EPageAccess.PUBLIC ? "private" : "public";
+        try {
+          if (access === EPageAccess.PUBLIC)
+            await makePrivate({});
+          else await makePublic({});
+          setToast({
+            type: "success",
+            title: "Success!",
+            message: `The page has been marked ${changedPageType} and moved to the ${changedPageType} section.`,
+          });
+        } catch (_error) {
+          setToast({
+            type: "error",
+            title: "Error!",
+            message: `The page couldn't be marked ${changedPageType}. Please try again.`,
+          });
+        }
+      },
+      toggleArchive: async () => {
+        if (archived_at) {
+          try {
+            await archive({ shouldSync: true, archived_at: null });
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page restored successfully.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be restored. Please try again later.",
+            });
+          }
+        } else {
+          try {
+            await archive({});
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page archived successfully.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be archived. Please try again later.",
+            });
+          }
+        }
+      },
+      toggleFavorite: async () => {
+        if (is_favorite) {
+          try {
+            await removePageFromFavorites();
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page removed from favorites.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be removed from favorites. Please try again later.",
+            });
+          }
+        } else {
+          try {
+            await addToFavorites();
+            if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page added to favorites.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be added to favorites. Please try again later.",
+            });
+          }
+        }
+      },
+      toggleLock: async () => {
+        if (is_locked) {
+          try {
+            await unlock({});
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page unlocked successfully.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be unlocked. Please try again later.",
+            });
+          }
+        } else {
+          try {
+            await lock({});
+            setToast({
+              type: "success",
+              title: "Success!",
+              message: "Page locked successfully.",
+            });
+          } catch (_error) {
+            setToast({
+              type: "error",
+              title: "Error!",
+              message: "Page could not be locked. Please try again later.",
+            });
+          }
+        }
+      },
+    };
+  }, [
+    access,
+    addToFavorites,
+    archived_at,
+    duplicate,
+    getRedirectionLink,
+    is_favorite,
+    is_locked,
+    isFavoriteMenuOpen,
+    removePageFromFavorites,
+    toggleFavoriteMenu,
+  ]);
+  return {
+    pageOperations,
+  };
+};

@@ -1,0 +1,94 @@
+[project]
+name = "Plane"
+version = "1.5.1"
+description = "Open-source project management that unlocks customer value"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # django
+    "Django==5.2.17",
+    # rest framework
+    "djangorestframework==3.18.3",
+    # cors
+    "django-cors-headers==4.9.0",
+    # celery (SQLite broker via SQLAlchemy transport; results in Django DB)
+    "celery==5.5.3",
+    "sqlalchemy==2.0.36",
+    "django-celery-results==2.6.0",
+    # file serve
+    "whitenoise==6.12.0",
+    # fake data
+    "faker==25.0.0",
+    # filters
+    "django-filter==25.2",
+    # json model
+    "jsonmodels==2.7.0",
+    # storage
+    # user management
+    "django-crum==0.7.9",
+    # web server
+    "uvicorn==0.29.0",
+    # ai
+    "openai==1.63.2",
+    # slack
+    "slack-sdk==3.27.1",
+    # xlsx generation
+    "openpyxl==3.1.2",
+    # logging
+    "python-json-logger==4.0.0",
+    # html parser
+    "beautifulsoup4==4.12.3",
+    # crypto
+    "cryptography==50.0.0",
+    # html validator
+    "lxml==6.1.0",
+    # s3
+    # http client (pinned to address CVE-2026-44431 and CVE-2026-44432)
+    "urllib3>=2.8.0",
+    # certifi arrives transitively via requests/httpx; floor at the bundle that
+    # drops the compromised emSign ECC Root CA - G3 (GHSA-6q48-6c7w-9gw2)
+    "certifi>=2026.10.19",
+    # requests — used directly for webhook delivery & link unfurling; pinned to
+    # >=2.32 for the get_connection_with_tls_context adapter hook (SSRF IP pinning)
+    "requests==2.33.0",
+    # password validator
+    "zxcvbn==4.4.28",
+    # timezone
+    "pytz==2024.1",
+    # jwt
+    "PyJWT==2.15.1",
+    # OpenAPI Specification
+    "drf-spectacular==0.29.0",
+    # html sanitizer
+    "nh3==0.2.18",
+]
+
+[dependency-groups]
+dev = [
+    # debug toolbar
+    "django-debug-toolbar==6.0.0",
+    # formatter
+    "ruff==0.9.7",
+]
+test = [
+    # test framework
+    "pytest==9.0.3",
+    "pytest-django==4.12.0",
+    "pytest-cov==4.1.0",
+    "pytest-xdist==3.3.1",
+    "pytest-mock==3.11.1",
+    "factory-boy==3.3.0",
+    "freezegun==1.2.2",
+    "coverage==7.2.7",
+    "httpx==0.28.1",
+]
+
+[tool.uv]
+# Single-user local build: CI/Docker pins no longer apply. Accept the pinned
+# dev version (0.12.21) and any newer uv so users can run the standard
+# `irm https://astral.sh/uv/install.ps1 | iex` installer (latest release).
+required-version = ">=0.12.21"
+# The API is a Django app, not an installable package: uv only manages its
+# environment and never builds or installs the project itself.
+package = false
+# A plain `uv sync` sets up everything needed to develop and run the tests.
+default-groups = ["dev", "test"]
