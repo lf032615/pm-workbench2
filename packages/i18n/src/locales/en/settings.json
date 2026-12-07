@@ -80,7 +80,7 @@
       "overview": "Overview",
       "created": "Work items created",
       "assigned": "Work items assigned",
-      "subscribed": "Work items subscribed",
+      "subscribed": "Work items you follow",
       "state_distribution": {
         "title": "Work items by state",
         "empty": "Create work items to view the them by states in the graph for better analysis."
@@ -109,7 +109,7 @@
       "summary": "Summary",
       "assigned": "Assigned",
       "created": "Created",
-      "subscribed": "Subscribed",
+      "subscribed": "Following",
       "activity": "Activity"
     },
     "empty_state": {
@@ -127,7 +127,7 @@
       },
       "subscribed": {
         "title": "No work items yet",
-        "description": "Subscribe to work items you are interested in, track all of them here."
+        "description": "Follow work items you care about and keep them all in one place."
       }
     }
   },

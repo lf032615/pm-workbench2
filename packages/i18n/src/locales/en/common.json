@@ -68,7 +68,7 @@
   "summary": "Summary",
   "assigned": "Assigned",
   "created": "Created",
-  "subscribed": "Subscribed",
+  "subscribed": "Following",
   "you_do_not_have_the_permission_to_access_this_page": "You do not have the permission to access this page.",
   "something_went_wrong_please_try_again": "Something went wrong. Please try again.",
   "load_more": "Load more",
@@ -300,7 +300,7 @@
   "members": "Members",
   "assignee": "Assignee",
   "assignees": "Assignees",
-  "subscriber": "{count, plural, one{# Subscriber} other{# Subscribers}}",
+  "subscriber": "{count, plural, one{# Follower} other{# Followers}}",
   "you": "You",
   "labels": "Labels",
   "create_new_label": "Create new label",
@@ -829,7 +829,7 @@
     "all_issues": "All work items",
     "assigned": "Assigned",
     "created": "Created",
-    "subscribed": "Subscribed"
+    "subscribed": "Following"
   },
   "description_versions": {
     "last_edited_by": "Last edited by",
@@ -904,7 +904,7 @@
       "between": "between"
     },
     "properties": {
-      "subscriber": "Subscriber"
+      "subscriber": "Follower"
     }
   }
 }
