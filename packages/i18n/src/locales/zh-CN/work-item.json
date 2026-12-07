@@ -216,8 +216,8 @@
     },
     "subscription": {
       "actions": {
-        "subscribed": "工作项订阅成功",
-        "unsubscribed": "工作项取消订阅成功"
+        "subscribed": "已关注该工作项",
+        "unsubscribed": "已取消关注该工作项"
       }
     },
     "select": {

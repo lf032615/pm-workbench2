@@ -19,14 +19,14 @@ type WithDockItemsProps = {
 export function withDockItems<P extends WithDockItemsProps>(WrappedComponent: React.ComponentType<P>) {
   const ComponentWithDockItems = observer(function ComponentWithDockItems(props: Omit<P, keyof WithDockItemsProps>) {
     const { workspaceSlug } = useParams();
-    const { isProjectsPath, isNotificationsPath } = useWorkspacePaths();
+    const { isProjectsPath } = useWorkspacePaths();
 
     const dockItems: (AppSidebarItemData & { shouldRender: boolean })[] = [
       {
         label: "Projects",
         icon: <Projects className="size-5" />,
         href: `/${workspaceSlug}/`,
-        isActive: isProjectsPath && !isNotificationsPath,
+        isActive: isProjectsPath,
         shouldRender: true,
       },
     ];

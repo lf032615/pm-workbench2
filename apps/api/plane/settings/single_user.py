@@ -53,6 +53,21 @@ WEB_BUILD_DIR = os.environ.get(
 )
 
 
+# Background jobs run inline in the web process. This build is one local user
+# and `start.bat` only runs `manage.py runserver`: nothing consumes the celery
+# queue (celery-broker.sqlite), so every `.delay()` call — recent visits, issue
+# activities, webhooks — silently never executes. Eager mode runs them
+# synchronously inside the request instead. Set CELERY_TASK_ALWAYS_EAGER=0 to
+# opt back into a real worker (start-full.bat).
+CELERY_TASK_ALWAYS_EAGER = os.environ.get("CELERY_TASK_ALWAYS_EAGER", "1") == "1"
+CELERY_TASK_EAGER_PROPAGATES = False
+
+# Notifications (in-app inbox + email) target collaborators. A single user is
+# always the actor of their own changes, and the notification fan-out excludes
+# the actor, so it can only ever produce noise. Off by default.
+NOTIFICATIONS_ENABLED = os.environ.get("NOTIFICATIONS_ENABLED", "0") == "1"
+
+
 def _setup_sqlite_pragmas(sender, connection, **kwargs):
     """Connection-created signal handler: tune pragmas per new connection.
 

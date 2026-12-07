@@ -10,6 +10,7 @@ import json
 from celery import shared_task
 
 # Django imports
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
@@ -1624,7 +1625,7 @@ def issue_activity(
         # Save all the values to database
         issue_activities_created = IssueActivity.objects.bulk_create(issue_activities)
 
-        if notification:
+        if notification and getattr(settings, "NOTIFICATIONS_ENABLED", True):
             notifications.delay(
                 type=type,
                 issue_id=issue_id,

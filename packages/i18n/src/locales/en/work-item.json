@@ -216,8 +216,8 @@
     },
     "subscription": {
       "actions": {
-        "subscribed": "Work item subscribed successfully",
-        "unsubscribed": "Work item unsubscribed successfully"
+        "subscribed": "Work item followed",
+        "unsubscribed": "Work item unfollowed"
       }
     },
     "select": {

@@ -35,7 +35,6 @@ function WorkspaceMembersSettingsPage() {
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.WORKSPACE
   );
-  const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.WORKSPACE);
   const pageTitle = currentWorkspace?.name
     ? `${currentWorkspace.name} - ${t("workspace_settings.settings.members.title")}`
     : undefined;
@@ -67,7 +66,7 @@ function WorkspaceMembersSettingsPage() {
             </div>
           }
         />
-        <WorkspaceMembersList searchQuery={searchQuery} isAdmin={isAdmin} />
+        <WorkspaceMembersList searchQuery={searchQuery} />
       </div>
     </SettingsContentWrapper>
   );

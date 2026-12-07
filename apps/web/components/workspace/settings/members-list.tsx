@@ -4,29 +4,27 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 // plane imports
-import { Collapsible } from "@makeplane/propel/components/collapsible";
 import { useTranslation } from "@plane/i18n";
 import { EmptyStateCompact } from "@plane/blocks/empty-state";
 // components
-import { CountChip } from "@/components/common/count-chip";
 import { MembersSettingsLoader } from "@/components/ui/loader/settings/members";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 // local imports
-import { WorkspaceInvitationsListItem } from "./invitations-list-item";
 import { WorkspaceMembersListItem } from "./members-list-item";
 
-export const WorkspaceMembersList = observer(function WorkspaceMembersList(props: {
-  searchQuery: string;
-  isAdmin: boolean;
-}) {
-  const { searchQuery, isAdmin } = props;
-  const [showPendingInvites, setShowPendingInvites] = useState<boolean>(true);
+/**
+ * Workspace member table.
+ *
+ * Single-user build: workspace invitations are not part of the product, so
+ * there is no "pending invites" section and no `isAdmin` prop here.
+ */
+export const WorkspaceMembersList = observer(function WorkspaceMembersList(props: { searchQuery: string }) {
+  const { searchQuery } = props;
 
   // router
   const { workspaceSlug } = useParams();
@@ -34,33 +32,24 @@ export const WorkspaceMembersList = observer(function WorkspaceMembersList(props
   const {
     workspace: {
       fetchWorkspaceMembers,
-      fetchWorkspaceMemberInvitations,
       workspaceMemberIds,
       getFilteredWorkspaceMemberIds,
       getSearchedWorkspaceMemberIds,
-      workspaceMemberInvitationIds,
-      getSearchedWorkspaceInvitationIds,
       getWorkspaceMemberDetails,
     },
   } = useMember();
   const { t } = useTranslation();
-  // fetching workspace invitations
+  // fetching workspace members
   useSWR(
-    workspaceSlug ? `WORKSPACE_MEMBERS_AND_MEMBER_INVITATIONS_${workspaceSlug.toString()}` : null,
-    workspaceSlug
-      ? async () => {
-          await fetchWorkspaceMemberInvitations(workspaceSlug.toString());
-          await fetchWorkspaceMembers(workspaceSlug.toString());
-        }
-      : null
+    workspaceSlug ? `WORKSPACE_MEMBERS_${workspaceSlug.toString()}` : null,
+    workspaceSlug ? async () => await fetchWorkspaceMembers(workspaceSlug.toString()) : null
   );
 
-  if (!workspaceMemberIds && !workspaceMemberInvitationIds) return <MembersSettingsLoader />;
+  if (!workspaceMemberIds) return <MembersSettingsLoader />;
 
   // derived values
   const filteredMemberIds = workspaceSlug ? getFilteredWorkspaceMemberIds(workspaceSlug.toString()) : [];
   const searchedMemberIds = searchQuery ? getSearchedWorkspaceMemberIds(searchQuery) : filteredMemberIds;
-  const searchedInvitationsIds = getSearchedWorkspaceInvitationIds(searchQuery);
   const memberDetails = searchedMemberIds
     ?.map((memberId) => getWorkspaceMemberDetails(memberId))
     .sort((a, b) => {
@@ -70,37 +59,16 @@ export const WorkspaceMembersList = observer(function WorkspaceMembersList(props
     });
 
   return (
-    <>
-      <div className="flex min-h-[50vh] grow flex-col overflow-hidden">
-        {searchedMemberIds?.length !== 0 && <WorkspaceMembersListItem memberDetails={memberDetails ?? []} />}
-        {searchedInvitationsIds?.length === 0 && searchedMemberIds?.length === 0 && (
-          <EmptyStateCompact
-            assetKey="search-compact"
-            title={t("no_matching_members")}
-            rootClassName="grow rounded-lg border border-subtle py-10"
-          />
-        )}
-      </div>
-      {isAdmin && searchedInvitationsIds && searchedInvitationsIds.length > 0 && (
-        <div className="shrink-0 pt-4">
-          <Collapsible
-            open={showPendingInvites}
-            onOpenChange={setShowPendingInvites}
-            trigger={
-              <span className="flex items-center gap-2">
-                <span className="text-h5-medium">{t("workspace_settings.settings.members.pending_invites")}</span>
-                {searchedInvitationsIds && <CountChip count={searchedInvitationsIds.length} />}
-              </span>
-            }
-          >
-            <div className="flex flex-col items-center gap-1.5 rounded-md bg-surface-1 py-1.5">
-              {searchedInvitationsIds?.map((invitationId) => (
-                <WorkspaceInvitationsListItem key={invitationId} invitationId={invitationId} />
-              ))}
-            </div>
-          </Collapsible>
-        </div>
+    <div className="flex min-h-[50vh] grow flex-col overflow-hidden">
+      {searchedMemberIds?.length !== 0 ? (
+        <WorkspaceMembersListItem memberDetails={memberDetails ?? []} />
+      ) : (
+        <EmptyStateCompact
+          assetKey="search-compact"
+          title={t("no_matching_members")}
+          rootClassName="grow rounded-lg border border-subtle py-10"
+        />
       )}
-    </>
+    </div>
   );
 });
