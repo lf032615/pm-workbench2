@@ -273,7 +273,7 @@
     "app_id_description": "您在 GitHub Enterprise 组织中创建的应用程序的 ID。",
     "app_id_placeholder": "例如，\"1234567890\"",
     "app_id_error": "App ID 是必需的",
-    "app_name_title": "App Slug",
+    "app_name_title": "应用短名",
     "app_name_description": "您在 GitHub Enterprise 组织中创建的应用程序的 slug。",
     "app_name_error": "App slug 是必需的",
     "app_name_placeholder": "例如，\"plane-github-enterprise\"",

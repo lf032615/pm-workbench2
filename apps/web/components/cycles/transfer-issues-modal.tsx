@@ -109,14 +109,14 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
         <DialogMain>
           <DialogHeader>
             <DialogHeading>
-              <DialogTitle>Transfer work items</DialogTitle>
+              <DialogTitle>转移工作项</DialogTitle>
             </DialogHeading>
           </DialogHeader>
           <div className="flex items-center gap-2 border-b border-subtle pb-3">
             <SearchOutline className="size-4 shrink-0 text-placeholder" />
             <input
               className="w-full bg-transparent text-body-xs-regular outline-none placeholder:text-placeholder"
-              placeholder="Search for a cycle..."
+              placeholder="搜索周期..."
               onChange={(e) => setQuery(e.target.value)}
               value={query}
             />
@@ -163,7 +163,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
                   </div>
                 )
               ) : (
-                <p className="text-center text-secondary">Loading...</p>
+                <p className="text-center text-secondary">加载中...</p>
               )}
             </div>
           </DialogBody>

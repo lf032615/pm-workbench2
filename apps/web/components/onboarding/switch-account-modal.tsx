@@ -61,7 +61,7 @@ export function SwitchAccountModal(props: Props) {
       handleSubmit={handleSwitchAccount}
       isSubmitting={switchingAccount}
       variant="primary"
-      title="Switch account"
+      title="切换账号"
       content={
         userData?.email ? (
           <>

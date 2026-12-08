@@ -169,7 +169,7 @@ export const MentionsListDropdown = forwardRef(function MentionsListDropdown(pro
         }
       >
         {isLoading ? (
-          <div className="p-2 text-center text-body-sm-regular text-placeholder">Loading...</div>
+          <div className="p-2 text-center text-body-sm-regular text-placeholder">加载中...</div>
         ) : sections.length ? (
           sections.map((section, sectionIndex) => (
             <SuggestionMenuGroup key={section.key}>
@@ -218,7 +218,7 @@ export const MentionsListDropdown = forwardRef(function MentionsListDropdown(pro
             </SuggestionMenuGroup>
           ))
         ) : (
-          <div className="p-2 text-center text-body-sm-regular text-placeholder">No results</div>
+          <div className="p-2 text-center text-body-sm-regular text-placeholder">未找到结果</div>
         )}
       </SuggestionMenu>
     </>

@@ -44,7 +44,7 @@ export const IssueLinkActivity = observer(function IssueLinkActivity(props: TIss
           </>
         ) : activity.verb === "updated" ? (
           <>
-            <span>updated the </span>
+            <span>更新了 </span>
             <a
               href={`${activity.old_value}`}
               target="_blank"
@@ -56,7 +56,7 @@ export const IssueLinkActivity = observer(function IssueLinkActivity(props: TIss
           </>
         ) : (
           <>
-            <span>removed this </span>
+            <span>移除了此 </span>
             <a
               href={`${activity.old_value}`}
               target="_blank"

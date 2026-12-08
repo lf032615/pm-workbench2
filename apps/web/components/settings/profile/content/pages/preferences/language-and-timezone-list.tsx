@@ -91,7 +91,7 @@ export const ProfileSettingsLanguageAndTimezonePreferencesList = observer(
               onValueChange={(value) => {
                 if (value !== null) void handleLanguageChange(value);
               }}
-              placeholder="Select a language"
+              placeholder="选择语言"
             />
           }
         />

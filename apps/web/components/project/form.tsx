@@ -206,7 +206,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     <form onSubmit={handleSubmit(onSubmit)}>
       <div className="relative h-44 w-full">
         <div className="absolute inset-0 rounded-md bg-gradient-to-t from-black/80 via-black/50 to-transparent" />
-        <CoverImage src={coverImage} alt="Project cover image" className="h-44 w-full rounded-md" />
+        <CoverImage src={coverImage} alt="项目封面图片" className="h-44 w-full rounded-md" />
         <div className="absolute bottom-4 z-5 flex w-full items-end justify-between gap-3 px-4">
           <div className="flex flex-grow gap-3 truncate">
             <Controller
@@ -346,7 +346,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                   id="identifier"
                   name="identifier"
                   type="text"
-                  label="Project ID"
+                  label="项目 ID"
                   value={value}
                   onChange={handleIdentifierChange}
                   ref={ref}

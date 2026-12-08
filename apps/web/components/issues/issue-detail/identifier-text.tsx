@@ -59,7 +59,7 @@ export function IdentifierText(props: TIdentifierTextProps) {
   }
 
   return (
-    <Tooltip label="Click to copy" disabled={!enableClickToCopyIdentifier}>
+    <Tooltip label="点击复制" disabled={!enableClickToCopyIdentifier}>
       <button
         type="button"
         className={cn("text-caption-md-medium whitespace-nowrap text-tertiary", textSizeClassName, variantClassName, {

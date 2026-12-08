@@ -150,7 +150,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-10">
       {/* Header */}
-      <CommonOnboardingHeader title="Create your profile." description="This is how you will appear in Plane." />
+      <CommonOnboardingHeader title="创建你的个人资料。" description="这是你在 Plane 中的显示方式。" />
 
       {/* Profile Picture Section */}
       <Controller
@@ -217,12 +217,12 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
                 size="xl"
                 orientation="vertical"
                 type="text"
-                label="Name"
+                label="名称"
                 required
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 autoFocus
-                placeholder="Enter your full name"
+                placeholder="输入你的全名"
                 autoComplete="on"
                 error={errors.first_name?.message}
               />
@@ -238,7 +238,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
           )}
         </div>
         {/* Continue Button */}
-        <Button variant="primary" type="submit" stretch="full" size="lg" disabled={isButtonDisabled} label="Continue" />
+        <Button variant="primary" type="submit" stretch="full" size="lg" disabled={isButtonDisabled} label="继续" />
       </div>
 
       {/* Marketing Consent */}

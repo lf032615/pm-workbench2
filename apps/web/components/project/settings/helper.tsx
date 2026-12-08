@@ -34,7 +34,7 @@ export function ProjectFeatureToggle(props: Props) {
       checked={value}
       onCheckedChange={() => handleSubmit(featureItem?.key, featureItem?.property)}
       disabled={disabled}
-      aria-label="Toggle project feature"
+      aria-label="切换项目功能"
     />
   );
 }

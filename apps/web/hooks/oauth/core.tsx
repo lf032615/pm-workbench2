@@ -41,7 +41,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
     {
       id: "google",
       text: `${oauthActionText} with Google`,
-      icon: <img src={googleLogo} height={18} width={18} alt="Google Logo" />,
+      icon: <img src={googleLogo} height={18} width={18} alt="Google 标志" />,
       onClick: () => {
         window.location.assign(`${API_BASE_URL}/auth/google/${nextPathQuery}`);
       },
@@ -55,7 +55,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
           src={resolvedTheme === "dark" ? GithubDarkLogo : GithubLightLogo}
           height={18}
           width={18}
-          alt="GitHub Logo"
+          alt="GitHub 标志"
         />
       ),
       onClick: () => {
@@ -66,7 +66,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
     {
       id: "gitlab",
       text: `${oauthActionText} with GitLab`,
-      icon: <img src={gitlabLogo} height={18} width={18} alt="GitLab Logo" />,
+      icon: <img src={gitlabLogo} height={18} width={18} alt="GitLab 标志" />,
       onClick: () => {
         window.location.assign(`${API_BASE_URL}/auth/gitlab/${nextPathQuery}`);
       },
@@ -75,7 +75,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
     {
       id: "gitea",
       text: `${oauthActionText} with Gitea`,
-      icon: <img src={giteaLogo} height={18} width={18} alt="Gitea Logo" />,
+      icon: <img src={giteaLogo} height={18} width={18} alt="Gitea 标志" />,
       onClick: () => {
         window.location.assign(`${API_BASE_URL}/auth/gitea/${nextPathQuery}`);
       },

@@ -49,7 +49,7 @@ export function TableDragHandleDropdownColorSelector(props: Props) {
     <Collapsible defaultOpen hug icon={<Icon icon={PaletteOutline} />} trigger="Color">
       <div className="pb-2">
         {/* <div className="space-y-1.5">
-          <p className="text-11 text-tertiary font-semibold">Text colors</p>
+          <p className="text-11 text-tertiary font-semibold">文字颜色</p>
           <div className="flex items-center flex-wrap gap-2">
             {COLORS_LIST.map((color) => (
               <button

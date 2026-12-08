@@ -83,7 +83,7 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
           {/* heading */}
           <DialogHeader>
             <DialogHeading>
-              <DialogTitle>Delete Estimate System</DialogTitle>
+              <DialogTitle>删除估算体系</DialogTitle>
             </DialogHeading>
           </DialogHeader>
 
@@ -104,7 +104,7 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
             onClick={handleClose}
             disabled={buttonLoader}
             stretch="auto"
-            label="Cancel"
+            label="取消"
           />
           <Button
             variant="danger"

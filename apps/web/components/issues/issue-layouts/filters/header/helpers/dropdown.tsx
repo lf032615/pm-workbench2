@@ -47,7 +47,7 @@ export function FiltersDropdown(props: Props) {
     children,
     miniIcon,
     icon,
-    title = "Dropdown",
+    title = "下拉菜单",
     placement,
     disabled = false,
     tabIndex,

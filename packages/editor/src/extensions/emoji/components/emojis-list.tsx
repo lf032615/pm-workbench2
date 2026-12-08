@@ -181,7 +181,7 @@ export const EmojisListDropdown = forwardRef(function EmojisListDropdown(
             })}
           </SuggestionMenuGroup>
         ) : (
-          <div className="p-2 text-center text-body-sm-regular text-placeholder">No emojis found</div>
+          <div className="p-2 text-center text-body-sm-regular text-placeholder">未找到表情</div>
         )}
       </SuggestionMenu>
     </>

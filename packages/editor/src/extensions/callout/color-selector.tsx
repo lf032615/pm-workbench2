@@ -51,7 +51,7 @@ export function CalloutBlockColorSelector(props: Props) {
           }}
           disabled={disabled}
         >
-          <span>Color</span>
+          <span>颜色</span>
           <Icon icon={ChevronDownOutline} />
         </Button>
         {isOpen && (

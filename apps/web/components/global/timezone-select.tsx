@@ -66,7 +66,7 @@ export const TimezoneSelect = observer(function TimezoneSelect(props: TTimezoneS
     error = false,
     errorMessage,
     fieldLabel,
-    label = "Select a timezone",
+    label = "选择时区",
     size = "lg",
     width,
     className = "",

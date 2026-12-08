@@ -56,7 +56,7 @@ export function ConfirmIssueDiscard(props: Props) {
         <DialogMain>
           <DialogHeader>
             <DialogHeading>
-              <DialogTitle>Save this draft?</DialogTitle>
+              <DialogTitle>保存此草稿？</DialogTitle>
               <DialogDescription>
                 You can save this work item to Drafts so you can come back to it later.
               </DialogDescription>
@@ -65,9 +65,9 @@ export function ConfirmIssueDiscard(props: Props) {
         </DialogMain>
         <DialogActions>
           <DialogInfo>
-            <Button variant="secondary" size="sm" stretch="auto" onClick={onDiscard} label="Discard" />
+            <Button variant="secondary" size="sm" stretch="auto" onClick={onDiscard} label="放弃" />
           </DialogInfo>
-          <Button variant="secondary" size="sm" stretch="auto" onClick={onClose} label="Cancel" />
+          <Button variant="secondary" size="sm" stretch="auto" onClick={onClose} label="取消" />
           <Button
             variant="primary"
             size="sm"

@@ -29,7 +29,7 @@ export function MultipleSelectGroupAction(props: Props) {
         checked={groupSelectionStatus === "complete"}
         indeterminate={groupSelectionStatus === "partial"}
         disabled={disabled}
-        aria-label="Select all in group"
+        aria-label="选择组内全部"
         onCheckedChange={() => selectionHelpers.handleGroupClick(groupID)}
       />
     </span>

@@ -21,7 +21,7 @@ export function LatestFeatureBlock() {
         <p className="text-left text-body-xs-regular text-primary">
           Pages gets a facelift! Write anything and use Galileo to help you start.{" "}
           <Link href="https://plane.so/changelog" target="_blank" rel="noopener noreferrer">
-            <span className="text-body-xs-medium underline hover:cursor-pointer">Learn more</span>
+            <span className="text-body-xs-medium underline hover:cursor-pointer">了解更多</span>
           </Link>
         </p>
       </div>
@@ -33,7 +33,7 @@ export function LatestFeatureBlock() {
         <div className="h-[90%]">
           <img
             src={latestFeatures}
-            alt="Plane Work items"
+            alt="Plane 工作项"
             className={`-mt-2 ml-10 h-full rounded-md ${resolvedTheme === "dark" ? "bg-surface-1" : "bg-layer-2"}`}
           />
         </div>

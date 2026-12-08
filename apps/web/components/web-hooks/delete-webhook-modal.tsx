@@ -64,7 +64,7 @@ export function DeleteWebhookModal(props: IDeleteWebhook) {
       handleSubmit={handleDelete}
       isSubmitting={isDeleting}
       isOpen={isOpen}
-      title="Delete webhook"
+      title="删除 Webhook"
       content={
         <>
           Are you sure you want to delete this webhook? Future events will not be delivered to this webhook. This action

@@ -69,7 +69,7 @@ export const ProductUpdatesChangelog = observer(function ProductUpdatesChangelog
   if (shouldShowFallback) {
     return (
       <ProductUpdatesFallback
-        description="We're having trouble fetching the updates. Please visit our changelog to view the latest updates."
+        description="获取更新时遇到问题。请访问更新日志查看最新动态。"
         variant={config?.is_self_managed ? "self-managed" : "cloud"}
       />
     );

@@ -23,14 +23,14 @@ function PageNotFound() {
         align="center"
         assetKey="error-404"
         assetClassName="size-40"
-        title="Oops! Something went wrong."
-        description="Sorry, the page you are looking for cannot be found. It may have been removed, had its name changed, or is temporarily unavailable."
+        title="哎呀！出了点问题。"
+        description="抱歉，找不到你要访问的页面。它可能已被移除、改名或暂时不可用。"
         customButton={
           <Button
             variant="primary"
             size="lg"
             stretch="auto"
-            label="Go to Home"
+            label="返回首页"
             nativeButton={false}
             render={<Link href="/" />}
           />

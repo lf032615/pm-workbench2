@@ -53,8 +53,8 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
           align="center"
           assetKey="module"
           assetClassName="size-40"
-          title="Module does not exist"
-          description="The module you are looking for does not exist or has been deleted."
+          title="模块不存在"
+          description="你查找的模块不存在或已被删除。"
           actions={[
             {
               label: "View other modules",

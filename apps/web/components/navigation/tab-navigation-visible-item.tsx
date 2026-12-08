@@ -64,7 +64,7 @@ export function TabNavigationVisibleItem({
                 onHide(item.key);
               }}
               icon={<Icon icon={UnpinOutline} />}
-              label="Hide in more menu"
+              label="在更多菜单中隐藏"
             />
           </ContextMenuContent>
         </ContextMenu>

@@ -22,9 +22,9 @@ export function WebhooksEmptyState(props: Props) {
     >
       <div className="flex w-full flex-col items-center text-center">
         <img src={EmptyWebhook} className="w-52 object-cover sm:w-60" alt="empty" />
-        <h6 className="mt-6 mb-3 text-h5-semibold sm:mt-8">No webhooks</h6>
-        <p className="mb-7 text-tertiary sm:mb-8">Create webhooks to receive real-time updates and automate actions</p>
-        <Button variant="primary" size="sm" stretch="auto" label="Add webhook" onClick={onClick} />
+        <h6 className="mt-6 mb-3 text-h5-semibold sm:mt-8">暂无 Webhook</h6>
+        <p className="mb-7 text-tertiary sm:mb-8">创建 Webhook 以接收实时更新并自动执行操作</p>
+        <Button variant="primary" size="sm" stretch="auto" label="添加 Webhook" onClick={onClick} />
       </div>
     </div>
   );

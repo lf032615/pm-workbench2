@@ -122,7 +122,7 @@ export function IssueLinkRoot(props: TIssueLinkRoot) {
 
       <div className="py-1 text-caption-sm-regular">
         <div className="flex items-center justify-between gap-2">
-          <h4>Links</h4>
+          <h4>链接</h4>
           {!disabled && (
             <button
               type="button"

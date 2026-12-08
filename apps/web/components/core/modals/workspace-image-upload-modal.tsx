@@ -127,7 +127,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
         <DialogMain>
           <DialogHeader>
             <DialogHeading>
-              <DialogTitle>Upload image</DialogTitle>
+              <DialogTitle>上传图片</DialogTitle>
             </DialogHeading>
           </DialogHeader>
           <DialogBody tabIndex={0}>
@@ -145,7 +145,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
                     {image !== null || (value && value !== "") ? (
                       <>
                         <div className="absolute top-2 right-2 z-40">
-                          <Button type="button" variant="secondary" size="xs" stretch="auto" label="Edit" />
+                          <Button type="button" variant="secondary" size="xs" stretch="auto" label="编辑" />
                         </div>
                         <img
                           src={image ? URL.createObjectURL(image) : value ? getFileURL(value) : ""}
@@ -173,7 +173,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
                   </p>
                 )}
               </div>
-              <p className="text-body-xs-regular text-secondary">File formats supported- .jpeg, .jpg, .png, .webp</p>
+              <p className="text-body-xs-regular text-secondary">支持的文件格式：.jpeg、.jpg、.png、.webp</p>
             </div>
           </DialogBody>
         </DialogMain>
@@ -189,7 +189,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
               loading={isRemoving}
             />
           </DialogInfo>
-          <Button variant="secondary" size="md" stretch="auto" label="Cancel" onClick={handleClose} />
+          <Button variant="secondary" size="md" stretch="auto" label="取消" onClick={handleClose} />
           <Button
             variant="primary"
             size="md"

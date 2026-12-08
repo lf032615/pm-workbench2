@@ -94,7 +94,7 @@ export function AskPiMenu(props: Props) {
             </div>
           </div>
         ) : (
-          <p className="text-body-xs-regular text-secondary">AI is answering...</p>
+          <p className="text-body-xs-regular text-secondary">AI 正在回答...</p>
         )}
       </div>
       <div className="px-4 py-3">

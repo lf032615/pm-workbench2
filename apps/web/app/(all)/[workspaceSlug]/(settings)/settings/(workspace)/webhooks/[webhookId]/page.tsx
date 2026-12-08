@@ -82,7 +82,7 @@ function WebhookDetailsPage({ params }: Route.ComponentProps) {
       <>
         <PageHead title={pageTitle} />
         <div className="mt-10 flex h-full w-full justify-center p-4">
-          <p className="text-body-xs-regular text-tertiary">You are not authorized to access this page.</p>
+          <p className="text-body-xs-regular text-tertiary">你没有权限访问此页面。</p>
         </div>
       </>
     );

@@ -128,7 +128,7 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
     <>
       {isSuspended ? (
         <div className="flex w-32">
-          <Badge variant="neutral" size="sm" label="Suspended" />
+          <Badge variant="neutral" size="sm" label="已停用" />
         </div>
       ) : isRoleNonEditable ? (
         <div className="flex w-32">

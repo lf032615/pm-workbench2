@@ -91,7 +91,7 @@ export function ColumnOptionsDropdown(props: Props) {
         }}
       >
         <MenuItemContent>
-          <MenuItemTitle>Header column</MenuItemTitle>
+          <MenuItemTitle>表头列</MenuItemTitle>
         </MenuItemContent>
         <MenuItemTrailing>
           <Icon icon={ToggleFilled} tint="secondary" />

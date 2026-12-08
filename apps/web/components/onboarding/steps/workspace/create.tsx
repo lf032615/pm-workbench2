@@ -124,7 +124,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({ user,
         void handleSubmit(handleCreateWorkspace)(e);
       }}
     >
-      <CommonOnboardingHeader title="Create your workspace" description="All your work — unified." />
+      <CommonOnboardingHeader title="创建你的工作区" description="所有工作，一目了然。" />
       <div className="flex flex-col gap-8">
         <Controller
           control={control}
@@ -154,7 +154,7 @@ export const WorkspaceCreateStep = observer(function WorkspaceCreateStep({ user,
                   shouldValidate: true,
                 });
               }}
-              placeholder="Enter workspace name"
+              placeholder="输入工作区名称"
               ref={ref}
               // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus

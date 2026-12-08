@@ -56,8 +56,8 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
           align="center"
           assetKey="cycle"
           assetClassName="size-40"
-          title="Cycle does not exist"
-          description="The cycle you are looking for does not exist or has been deleted."
+          title="周期不存在"
+          description="你查找的周期不存在或已被删除。"
           actions={[
             {
               label: "View other cycles",

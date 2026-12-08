@@ -105,7 +105,7 @@ function ImportsPage({ params }: Route.ComponentProps) {
   return (
     <SettingsContentWrapper
       title="Import issues"
-      description="Bulk-create issues from a local CSV or JSON file. Headers are mapped automatically (title, state, priority, assignee, labels, due date, description); the assignee must be your own account; everything is validated before any row is written."
+      description="从本地 CSV 或 JSON 文件批量创建工作项。表头会自动映射（标题、状态、优先级、负责人、标签、截止日期、描述）；负责人必须是你的账号；所有内容在写入前都会校验。"
     >
       <div className="space-y-6">
         <PageHead title="Import issues" />
@@ -138,7 +138,7 @@ function ImportsPage({ params }: Route.ComponentProps) {
               )}
               {validation.valid_rows > 0 && (
                 <>
-                  <p className="mt-3 text-custom-text-300">Preview (first 10):</p>
+                  <p className="mt-3 text-custom-text-300">预览（前 10 条）：</p>
                   <ul className="mt-1 list-inside list-disc">
                     {validation.preview.slice(0, 10).map((p, i) => (
                       <li key={i}>
@@ -162,7 +162,7 @@ function ImportsPage({ params }: Route.ComponentProps) {
         <section className="space-y-2">
           <h3 className="text-base font-medium">Import history</h3>
           {(history ?? []).length === 0 ? (
-            <p className="text-sm text-custom-text-300">No imports yet.</p>
+            <p className="text-sm text-custom-text-300">暂无导入记录。</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {(history ?? []).map((h) => (

@@ -44,8 +44,8 @@ export function ProdErrorComponent({ onGoHome, onReload }: ProdErrorComponentPro
           align="center"
           assetKey="server-error"
           assetClassName="size-40"
-          title="🚧 Looks like something went wrong!"
-          description="We track these errors automatically and working on getting things back up and running. If the problem persists feel free to contact us. In the meantime, try refreshing."
+          title="🚧 看起来出了点问题！"
+          description="我们会自动记录这些错误，并正在恢复服务。如果问题持续，欢迎联系我们。同时请尝试刷新页面。"
           customButton={
             <div className="flex flex-col items-center gap-4">
               <div className="flex flex-wrap items-center justify-center gap-6">
@@ -62,8 +62,8 @@ export function ProdErrorComponent({ onGoHome, onReload }: ProdErrorComponentPro
                 ))}
               </div>
               <div className="flex flex-col gap-4 sm:flex-row">
-                <Button variant="primary" size="lg" stretch="auto" label="Reload" onClick={onReload} />
-                <Button variant="secondary" size="lg" stretch="auto" label="Go to home" onClick={onGoHome} />
+                <Button variant="primary" size="lg" stretch="auto" label="重新加载" onClick={onReload} />
+                <Button variant="secondary" size="lg" stretch="auto" label="返回首页" onClick={onGoHome} />
               </div>
             </div>
           }

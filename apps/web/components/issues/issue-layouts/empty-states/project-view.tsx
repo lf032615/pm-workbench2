@@ -28,8 +28,8 @@ export const ProjectViewEmptyState = observer(function ProjectViewEmptyState() {
     // TODO: Add translation
     <EmptyStateDetailed
       assetKey="work-item"
-      title="View work items will appear here"
-      description="Work items help you track individual pieces of work. With work items, keep track of what's going on, who is working on it, and what's done."
+      title="视图工作项将显示在这里"
+      description="工作项帮助你跟踪各项具体工作。通过工作项，可以了解进展、负责人和完成情况。"
       actions={[
         {
           label: "New work item",

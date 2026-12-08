@@ -114,7 +114,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
         <DialogMain>
           <DialogHeader>
             <DialogHeading>
-              <DialogTitle>Upload Image</DialogTitle>
+              <DialogTitle>上传图片</DialogTitle>
             </DialogHeading>
           </DialogHeader>
           <DialogBody tabIndex={0}>
@@ -163,7 +163,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
                   </p>
                 )}
               </div>
-              <p className="text-body-xs-regular text-secondary">File formats supported- .jpeg, .jpg, .png, .webp</p>
+              <p className="text-body-xs-regular text-secondary">支持的文件格式：.jpeg、.jpg、.png、.webp</p>
             </div>
           </DialogBody>
         </DialogMain>
@@ -178,7 +178,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
               disabled={!value}
             />
           </DialogInfo>
-          <Button variant="secondary" size="md" stretch="auto" label="Cancel" onClick={handleClose} />
+          <Button variant="secondary" size="md" stretch="auto" label="取消" onClick={handleClose} />
           <Button
             variant="primary"
             size="md"

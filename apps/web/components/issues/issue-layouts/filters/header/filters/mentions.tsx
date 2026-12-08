@@ -19,7 +19,7 @@ export const FilterMentions = observer(function FilterMentions(props: Props) {
 
   return (
     <MemberFilterSubmenu
-      label="Mentions"
+      label="提及"
       memberIds={memberIds}
       appliedFilters={appliedFilters}
       onToggle={handleUpdate}

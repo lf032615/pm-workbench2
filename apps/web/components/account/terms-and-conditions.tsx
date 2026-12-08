@@ -37,8 +37,8 @@ export function TermsAndConditions({ authType = EAuthModes.SIGN_IN }: TermsAndCo
     <div className="flex items-center justify-center">
       <p className="text-center text-body-xs-regular whitespace-pre-line text-tertiary">
         {`${MESSAGES[authType]}, you understand and agree to \n our `}
-        <LegalLink href={LEGAL_LINKS.termsOfService}>Terms of Service</LegalLink> and{" "}
-        <LegalLink href={LEGAL_LINKS.privacyPolicy}>Privacy Policy</LegalLink>.
+        <LegalLink href={LEGAL_LINKS.termsOfService}>服务条款</LegalLink> and{" "}
+        <LegalLink href={LEGAL_LINKS.privacyPolicy}>隐私政策</LegalLink>.
       </p>
     </div>
   );

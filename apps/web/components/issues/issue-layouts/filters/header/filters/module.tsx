@@ -39,7 +39,7 @@ export const FilterModule = observer(function FilterModule(props: Props) {
 
   return (
     <FilterSubmenu
-      label="Module"
+      label="模块"
       options={options}
       appliedFilters={appliedFilters}
       onToggle={handleUpdate}

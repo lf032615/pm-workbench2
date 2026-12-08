@@ -225,7 +225,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
                   type="button"
                   className="flex shrink-0 rounded-full"
                   onClick={() => setIsImageUploadModalOpen(true)}
-                  aria-label="Upload profile image"
+                  aria-label="上传头像"
                 >
                   <Avatar
                     size="xl"
@@ -274,7 +274,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
                   onChange={onChange}
                   ref={ref}
                   error={errors.first_name?.message}
-                  placeholder="Enter your first name"
+                  placeholder="输入你的名字"
                   maxLength={50}
                   autoComplete="on"
                 />
@@ -298,7 +298,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
                   onChange={onChange}
                   ref={ref}
                   error={errors.last_name?.message}
-                  placeholder="Enter your last name"
+                  placeholder="输入你的姓氏"
                   maxLength={50}
                   autoComplete="on"
                 />
@@ -324,7 +324,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
                   onChange={onChange}
                   ref={ref}
                   error={errors?.display_name?.message}
-                  placeholder="Enter your display name"
+                  placeholder="输入你的显示名称"
                   maxLength={50}
                 />
               )}
@@ -348,7 +348,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
                     value={value}
                     ref={ref}
                     error={errors.email?.message}
-                    placeholder="Enter your email"
+                    placeholder="输入你的邮箱"
                     autoComplete="on"
                     disabled
                   />

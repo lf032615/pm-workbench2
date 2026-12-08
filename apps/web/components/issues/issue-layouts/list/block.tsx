@@ -218,7 +218,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
               {/* select checkbox */}
               {projectId && canSelectIssues && !isEpic && (
                 <Tooltip
-                  label="Only work items within the current project can be selected."
+                  label="只能选择当前项目内的工作项。"
                   layout="stacked"
                   disabled={issue.project_id === projectId}
                 >

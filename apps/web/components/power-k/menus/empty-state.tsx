@@ -10,6 +10,6 @@ type Props = {
   emptyText?: string;
 };
 
-export function PowerKMenuEmptyState({ emptyText = "No results found" }: Props) {
+export function PowerKMenuEmptyState({ emptyText = "未找到结果" }: Props) {
   return <div className="px-3 py-8 text-center text-body-xs-regular text-tertiary">{emptyText}</div>;
 }

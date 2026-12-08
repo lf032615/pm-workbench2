@@ -232,7 +232,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
                                       value={value}
                                       onChange={(e) => setFormData({ ...formData, search: e.target.value })}
                                       ref={ref}
-                                      placeholder="Search for images"
+                                      placeholder="搜索图片"
                                     />
                                   </InputGroup>
                                 )}
@@ -242,7 +242,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
                               variant="primary"
                               size="lg"
                               stretch="auto"
-                              label="Search"
+                              label="搜索"
                               onClick={() => setSearchParams(formData.search)}
                             />
                           </div>
@@ -272,7 +272,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
                               </div>
                             ) : (
                               <div className="flex min-h-0 flex-1 items-center justify-center">
-                                <p className="text-center text-caption-md-regular text-tertiary">No images found.</p>
+                                <p className="text-center text-caption-md-regular text-tertiary">未找到图片。</p>
                               </div>
                             )
                           ) : (
@@ -322,7 +322,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
                           }`}
                         >
                           <div className="absolute top-0 right-1 z-40">
-                            <Button type="button" variant="tertiary" size="xs" stretch="auto" label="Edit" />
+                            <Button type="button" variant="tertiary" size="xs" stretch="auto" label="编辑" />
                           </div>
                           {image !== null || (value && value !== "") ? (
                             <>
@@ -360,7 +360,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
                             variant="secondary"
                             size="md"
                             stretch="auto"
-                            label="Cancel"
+                            label="取消"
                             onClick={() => {
                               setIsOpen(false);
                               setImage(null);

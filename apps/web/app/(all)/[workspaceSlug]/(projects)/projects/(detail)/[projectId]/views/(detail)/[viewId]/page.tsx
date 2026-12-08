@@ -37,8 +37,8 @@ function ProjectViewIssuesPage({ params }: Route.ComponentProps) {
         align="center"
         assetKey="view"
         assetClassName="size-40"
-        title="View does not exist"
-        description="The view you are looking for does not exist or you don't have permission to view it."
+        title="视图不存在"
+        description="你查找的视图不存在，或你没有查看权限。"
         actions={[
           {
             label: "View other views",

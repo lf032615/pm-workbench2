@@ -19,7 +19,7 @@ export const FilterCreatedBy = observer(function FilterCreatedBy(props: Props) {
 
   return (
     <MemberFilterSubmenu
-      label="Created by"
+      label="创建者"
       memberIds={memberIds}
       appliedFilters={appliedFilters}
       onToggle={handleUpdate}

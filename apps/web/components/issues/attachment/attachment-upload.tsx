@@ -62,13 +62,13 @@ export const IssueAttachmentUpload = observer(function IssueAttachmentUpload(pro
       <input {...getInputProps()} />
       <span className="flex items-center gap-2">
         {isDragActive ? (
-          <p>Drop here...</p>
+          <p>拖放到这里...</p>
         ) : fileError ? (
           <p className="text-center text-danger-primary">{fileError}</p>
         ) : isLoading ? (
-          <p className="text-center">Uploading...</p>
+          <p className="text-center">上传中...</p>
         ) : (
-          <p className="text-center">Click or drag a file here</p>
+          <p className="text-center">点击或拖拽文件到此处</p>
         )}
       </span>
     </div>
