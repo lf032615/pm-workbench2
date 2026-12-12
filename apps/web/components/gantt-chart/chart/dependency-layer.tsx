@@ -1,0 +1,331 @@
+/**
+ * Copyright (c) 2023-present Plane Software, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
+// plane imports
+import type { IGanttBlock, IPlanDependency } from "@plane/types";
+import { setToast } from "@plane/blocks/toast";
+import { ProjectPlanService } from "@/services/project/project-plan.service";
+// hooks
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
+import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
+// local imports
+import { BLOCK_HEIGHT } from "../constants";
+import {
+  buildPath,
+  CHIP_SIZE,
+  PORT_OFFSET,
+  PORT_RADIUS,
+  relationFromDrop,
+  relationPath,
+  STUB,
+  type TBarBox,
+  type TPortEnd,
+} from "./dependency-path";
+
+const planService = new ProjectPlanService();
+
+type TDragState = {
+  sourceBlockId: string;
+  sourceIssueId: string;
+  end: TPortEnd;
+  originX: number;
+  originY: number;
+  x: number;
+  y: number;
+};
+
+export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
+  const { workspaceSlug, projectId } = useParams();
+  const { blockIds, getBlockById } = useTimeLineChartStore();
+  const { bumpVersion } = useProjectPlan();
+  // refs
+  const layerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<TDragState | null>(null);
+  // states
+  const [dependencies, setDependencies] = useState<IPlanDependency[]>([]);
+  const [chip, setChip] = useState<{ x: number; y: number; dependencyId: string } | null>(null);
+  const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
+  const [drag, setDrag] = useState<TDragState | null>(null);
+
+  const slug = workspaceSlug?.toString();
+  const currentProjectId = projectId?.toString();
+
+  const boxes = useMemo(() => {
+    const map = new Map<string, TBarBox>();
+    (blockIds ?? []).forEach((blockId, index) => {
+      const block: IGanttBlock | undefined = getBlockById(blockId);
+      const position = block?.position;
+      if (!block?.data || !position) return;
+
+      map.set(blockId, {
+        blockId,
+        issueId: block.id,
+        sequenceId: (block.data as { sequence_id?: number }).sequence_id ?? 0,
+        left: position.marginLeft,
+        right: position.marginLeft + position.width,
+        centerY: index * BLOCK_HEIGHT + BLOCK_HEIGHT / 2,
+      });
+    });
+    return map;
+  }, [blockIds, getBlockById]);
+
+  const boxBySequence = useMemo(() => {
+    const map = new Map<number, TBarBox>();
+    boxes.forEach((box) => map.set(box.sequenceId, box));
+    return map;
+  }, [boxes]);
+
+  const fetchDependencies = useCallback(async () => {
+    if (!slug || !currentProjectId) return;
+    try {
+      const response = await planService.getDependencies(slug, currentProjectId);
+      setDependencies(response.dependencies ?? []);
+    } catch {
+      // A project without plan data is a normal state, not an error worth a toast.
+      setDependencies([]);
+    }
+  }, [slug, currentProjectId]);
+
+  useEffect(() => {
+    void fetchDependencies();
+  }, [fetchDependencies, blockIds?.length]);
+
+  // Track which bar the pointer sits on so both ports can be revealed without touching the bar component.
+  useEffect(() => {
+    const handleMove = (event: MouseEvent) => {
+      const layer = layerRef.current;
+      if (!layer) return;
+      const rect = layer.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+
+      let hit: string | null = null;
+      boxes.forEach((box) => {
+        if (hit) return;
+        if (y >= box.centerY - BLOCK_HEIGHT / 2 && y <= box.centerY + BLOCK_HEIGHT / 2) {
+          if (x >= box.left - PORT_OFFSET && x <= box.right + PORT_OFFSET) hit = box.blockId;
+        }
+      });
+
+      setHoveredBlockId((current) => (current === hit ? current : hit));
+
+      const previous = dragRef.current;
+      if (previous) {
+        const nextDrag = { ...previous, x, y };
+        dragRef.current = nextDrag;
+        setDrag(nextDrag);
+      }
+    };
+
+    document.addEventListener("mousemove", handleMove);
+    return () => document.removeEventListener("mousemove", handleMove);
+  }, [boxes]);
+
+  const resolveTarget = (x: number, y: number) => {
+    const index = Math.floor(y / BLOCK_HEIGHT);
+    const blockId = blockIds?.[index];
+    const box = blockId ? boxes.get(blockId) : undefined;
+    if (!box) return null;
+    if (x < box.left - STUB * 2 || x > box.right + STUB * 2) return null;
+    return box;
+  };
+
+  const finishDrag = async (event: MouseEvent) => {
+    const layer = layerRef.current;
+    const source = dragRef.current;
+    if (!layer || !source) return;
+    const rect = layer.getBoundingClientRect();
+    const target = resolveTarget(event.clientX - rect.left, event.clientY - rect.top);
+
+    dragRef.current = null;
+    setDrag(null);
+
+    if (!target || target.blockId === source.sourceBlockId || !slug || !currentProjectId) return;
+
+    // The drop half decides the relation type, exactly like the validated model:
+    // from the finish port → left half FS, right half FF; from the start port → left half SS, right half SF.
+    const droppedOnLeftHalf = event.clientX - rect.left < (target.left + target.right) / 2;
+    const relationType = relationFromDrop(source.end, droppedOnLeftHalf);
+
+    try {
+      const result = await planService.createDependency(slug, currentProjectId, {
+        source_issue_id: source.sourceIssueId,
+        target_issue_id: target.issueId,
+        relation_type: relationType,
+        lag_days: 0,
+      });
+      await fetchDependencies();
+
+      const changed = result.changes?.length ?? 0;
+      if (changed > 0) {
+        // Dates moved server-side; ask every date-aware view to refetch.
+        bumpVersion();
+        setToast({
+          type: "success",
+          title: `已建立 ${relationType} 依赖`,
+          message: `${changed} 项工作项日期已自动顺延`,
+        });
+      } else {
+        setToast({ type: "success", title: `已建立 ${relationType} 依赖` });
+      }
+
+      if (result.conflicts?.length) {
+        setToast({
+          type: "warning",
+          title: "存在计划冲突",
+          message: result.conflicts.map((conflict) => conflict.message).join("；"),
+        });
+      }
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: (error as { error?: string })?.error ?? "无法创建依赖关系",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+
+    const handleUp = (event: MouseEvent) => void finishDrag(event);
+    document.addEventListener("mouseup", handleUp);
+    return () => document.removeEventListener("mouseup", handleUp);
+    // Only re-bind when a drag starts or stops; positions live in `dragRef`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(drag), slug, currentProjectId]);
+
+  const handleDelete = async (dependencyId: string) => {
+    if (!slug || !currentProjectId) return;
+    setChip(null);
+    try {
+      await planService.deleteDependency(slug, currentProjectId, dependencyId);
+      await fetchDependencies();
+      setToast({ type: "success", title: "已删除依赖关系", message: "日期保持不变" });
+    } catch {
+      setToast({ type: "error", title: "删除依赖失败" });
+    }
+  };
+
+  if (!slug || !currentProjectId || boxes.size === 0) return null;
+
+  const hoveredBox = hoveredBlockId ? boxes.get(hoveredBlockId) : undefined;
+
+  return (
+    <div ref={layerRef} className="pointer-events-none absolute inset-0 z-[6]">
+      <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        {dependencies.map((dependency) => {
+          const source = boxBySequence.get(dependency.source_sequence_id);
+          const target = boxBySequence.get(dependency.target_sequence_id);
+          if (!source || !target) return null;
+
+          const path = relationPath(source, target, dependency.relation_type);
+
+          return (
+            <g key={dependency.id}>
+              <path
+                d={path}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                className="pointer-events-none text-accent-primary"
+              />
+              <path
+                d={path}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={12}
+                className="pointer-events-auto cursor-pointer"
+                onMouseMove={(event) => {
+                  const rect = layerRef.current?.getBoundingClientRect();
+                  if (!rect) return;
+                  setChip({
+                    x: event.clientX - rect.left - CHIP_SIZE / 2,
+                    y: event.clientY - rect.top - CHIP_SIZE / 2,
+                    dependencyId: dependency.id,
+                  });
+                }}
+                onMouseLeave={() => setChip(null)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleDelete(dependency.id);
+                }}
+              >
+                <title>点击连线删除依赖</title>
+              </path>
+            </g>
+          );
+        })}
+
+        {drag && (
+          <path
+            d={buildPath([
+              { x: drag.originX, y: drag.originY },
+              { x: drag.x, y: drag.y },
+            ])}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            className="pointer-events-none text-accent-primary"
+          />
+        )}
+      </svg>
+
+      {hoveredBox && (
+        <>
+          {(["start", "end"] as TPortEnd[]).map((end) => (
+            <button
+              key={end}
+              type="button"
+              aria-label={end === "start" ? "拖出建立依赖（开始端）" : "拖出建立依赖（完成端）"}
+              className="border-accent-primary pointer-events-auto absolute rounded-full border bg-surface-1"
+              style={{
+                width: PORT_RADIUS * 2,
+                height: PORT_RADIUS * 2,
+                left:
+                  (end === "start" ? hoveredBox.left : hoveredBox.right) -
+                  PORT_RADIUS +
+                  (end === "start" ? -PORT_OFFSET : PORT_OFFSET),
+                top: hoveredBox.centerY - PORT_RADIUS,
+              }}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = layerRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                const nextDrag: TDragState = {
+                  sourceBlockId: hoveredBox.blockId,
+                  sourceIssueId: hoveredBox.issueId,
+                  end,
+                  originX:
+                    (end === "start" ? hoveredBox.left : hoveredBox.right) +
+                    (end === "start" ? -PORT_OFFSET : PORT_OFFSET),
+                  originY: hoveredBox.centerY,
+                  x: event.clientX - rect.left,
+                  y: event.clientY - rect.top,
+                };
+                dragRef.current = nextDrag;
+                setDrag(nextDrag);
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {chip && (
+        <span
+          className="border-red-300 text-red-500 shadow-sm pointer-events-none absolute grid place-items-center rounded-full border bg-surface-1 text-[12px] leading-none"
+          style={{ width: CHIP_SIZE, height: CHIP_SIZE, left: chip.x, top: chip.y }}
+        >
+          ×
+        </span>
+      )}
+    </div>
+  );
+});

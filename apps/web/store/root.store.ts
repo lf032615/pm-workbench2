@@ -58,6 +58,8 @@ import type { IWorkspacePageStore } from "./pages/workspace-page.store";
 import { WorkspacePageStore } from "./pages/workspace-page.store";
 import type { IProjectCalendarStore } from "./project-calendar.store";
 import { ProjectCalendarStore } from "./project-calendar.store";
+import type { IPlanStore as IProjectPlanStore } from "./project-plan.store";
+import { ProjectPlanStore } from "./project-plan.store";
 import type { IProjectRootStore } from "./project";
 import { ProjectRootStore } from "./project";
 import type { IProjectViewStore } from "./project-view.store";
@@ -92,6 +94,7 @@ export class CoreRootStore {
   projectPages: IProjectPageStore;
   workspacePages: IWorkspacePageStore;
   projectCalendars: IProjectCalendarStore;
+  projectPlan: IProjectPlanStore;
   router: IRouterStore;
   commandPalette: ICommandPaletteStore;
   theme: IThemeStore;
@@ -131,6 +134,7 @@ export class CoreRootStore {
     this.projectPages = new ProjectPageStore(this);
     this.workspacePages = new WorkspacePageStore(this);
     this.projectCalendars = new ProjectCalendarStore(this);
+    this.projectPlan = new ProjectPlanStore(this);
     this.projectEstimate = new ProjectEstimateStore(this);
     this.favorite = new FavoriteStore(this);
     this.stickyStore = new StickyStore();
@@ -166,6 +170,7 @@ export class CoreRootStore {
     this.projectPages = new ProjectPageStore(this);
     this.workspacePages = new WorkspacePageStore(this);
     this.projectCalendars = new ProjectCalendarStore(this);
+    this.projectPlan = new ProjectPlanStore(this);
     this.multipleSelect = new MultipleSelectStore();
     this.projectEstimate = new ProjectEstimateStore(this);
     this.favorite = new FavoriteStore(this);

@@ -30,6 +30,7 @@ import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 // local imports
 import { DEFAULT_BLOCK_WIDTH, GANTT_SELECT_GROUP, HEADER_HEIGHT } from "../constants";
 import { getItemPositionWidth } from "../views";
+import { GanttDependencyLayer } from "./dependency-layer";
 import { TimelineDragHelper } from "./timeline-drag-helper";
 
 type Props = {
@@ -225,6 +226,7 @@ export const GanttChartMainContent = observer(function GanttChartMainContent(pro
                       showAllBlocks={showAllBlocks}
                       updateBlockDates={updateBlockDates}
                     />
+                    {enableDependency !== false && <GanttDependencyLayer />}
                   </div>
                 )}
               </div>
