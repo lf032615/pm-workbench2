@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.30 |
+| 版本 | v1.31 |
 | 日期 | 2026-12-12 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.31 | 2026-12-12 | P3-g 真实数据库联调：用 `plane.settings.single_user`（SQLite + 文件缓存，无需 Docker／Postgres／Redis）跑通迁移 0133–0135，并新增 `apps/api/scripts/plan_api_smoke.py` 对字段／字段值／列布局／依赖／409 版本冲突／撤销／MSPDI 导出做 27 条断言，全部 PASS。 |
 | v1.30 | 2026-12-12 | P3-f 列顺序拖拽：表头列名可拖拽换位（名称列钉最左，与 ClickUp 一致），落位即写回 `PlanColumnPreference`，行内单元格按同一份列序渲染，改序后左栏与表头始终对齐。前端 tsc 改动文件 0 错误、oxlint 0 error。 |
 | v1.29 | 2026-12-12 | P3-e 字段库与可配置列：新增 `IssueCustomField`（文本／数字／日期／下拉／成员）、`IssueCustomFieldValue`（JSON 值 + 唯一约束）、`PlanColumnPreference`（按用户存列布局）；四个接口开放字段 CRUD、批量取值与单格写入、列布局读写；甘特表头加 ClickUp 式“＋”菜单（勾选列／建字段／删字段），行内单元格就地编辑，列宽随字段定义回写。迁移 0135，check／makemigrations --check／ruff／49 项单测通过，前端 tsc／oxlint 0 错误。 |
 | v1.28 | 2026-12-12 | P3-d 计划层收口：MSPDI 导出（08:00／17:00、Relation Type 0–3、Lag 按十分之一分钟）；plan_version 乐观锁（冲突 409 并回带当前版本）；PlanChangeBatch 撤销批次（连线与左栏 toast 可撤销）；非甘特视图订阅版本号自动重取；表头不写关系文本、左栏与 ＋ 列配置仍待下一批。后端 49 项单测通过，前端 tsc／oxlint 0 错误。 |
@@ -2926,3 +2927,27 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 4. 拖拽只改布局，不发计划写请求，因此不动 `plan_version`、不进撤销批次。
 
 验证：`tsc --noEmit` 两个改动文件 0 错误；`oxlint` 0 errors（1 条既有 perf 提示）；`oxfmt` 已格式化。
+
+### 28.12 P3-g 真实数据库联调（v1.31）
+
+本机没有 Docker／Postgres，但这套代码自带 `plane.settings.single_user`：数据库换 SQLite、缓存换文件缓存、Celery 走 eager，不需要任何外部服务。于是用它在真实数据库上把接口跑了一遍。
+
+运行方式（在 `apps/api` 下）：
+
+1. `manage.py migrate --settings=plane.settings.single_user`（环境变量 `SECRET_KEY`、`DATA_ROOT` 指向 `apps/api/data`）；
+2. `python scripts/plan_api_smoke.py` → 输出逐条 PASS/FAIL 与汇总。
+
+脚本做的是端到端调用，不是单元测试：建用户／工作区／项目／三个工作项，然后用 DRF APIClient 打真实 URL。27 条断言覆盖：
+
+| 组 | 断言 |
+| --- | --- |
+| 字段 | 建文本／数字字段 201；下拉无选项 400；同名 400；列表返回 2 条 |
+| 字段值 | 文本写入回读一致；数字写 `abc` 被 400；数字 12.5 落库；批量取值按 issue 聚合 |
+| 列布局 | 默认 `name/predecessors/duration`；拖拽后顺序原样保存；宽度回写字段定义；再读仍为新顺序；按用户存 |
+| 依赖与排期 | FS+2 建链成功并推后后继日期；回包带 `version` 与 `batch_id` |
+| 乐观锁 | 用旧版本再写返回 409，且回包带当前版本号 |
+| 导出 | `Content-Type` 为 XML、含 `<Project`/`<Tasks>`、含 `08:00:00`/`17:00:00`、`Lag` 为 9600 |
+| 撤销 | 撤销后后继日期回到建链前、新建的边被移除 |
+| 删除字段 | 204，且列表里不再出现 |
+
+结论：字段库、列布局、排期写入、版本冲突、撤销、MSPDI 导出在真实数据库上行为与设计一致；此前“只有静态检查”的风险已消除。仍未覆盖：浏览器端 UI 交互（拖端口、拖列头、单元格就地编辑）没有在运行中的前端里点过，只做到类型检查与逻辑对齐。

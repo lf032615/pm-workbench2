@@ -1,0 +1,218 @@
+"""Runtime smoke test for the plan API against the local SQLite database.
+
+Run from apps/api:
+    python scripts_plan_smoke.py
+Deletable: it only exists to prove the endpoints work against a real database.
+"""
+
+import os
+import sys
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "plane.settings.single_user")
+os.environ.setdefault("SECRET_KEY", "local-dev-key")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import django  # noqa: E402
+
+django.setup()
+
+from datetime import date, timedelta  # noqa: E402
+
+from django.contrib.auth import get_user_model  # noqa: E402
+from rest_framework.test import APIClient  # noqa: E402
+
+from plane.db.models import (  # noqa: E402
+    Issue,
+    IssueCustomField,
+    PlanColumnPreference,
+    Project,
+    ProjectMember,
+    Workspace,
+    WorkspaceMember,
+)
+
+FAILURES = []
+
+
+def check(label, condition, detail=""):
+    status = "PASS" if condition else "FAIL"
+    print(f"[{status}] {label}" + (f" — {detail}" if detail and not condition else ""))
+    if not condition:
+        FAILURES.append(label)
+
+
+def main():
+    User = get_user_model()
+    import time
+
+    slug = f"smoke-{int(time.time())}"
+    user, _ = User.objects.get_or_create(email="smoke@example.com")
+    workspace = Workspace.objects.create(name="Smoke", slug=slug, owner=user)
+    WorkspaceMember.objects.create(workspace=workspace, member=user, role=20)
+    project = Project.objects.create(name="Smoke Project", identifier="SMK", workspace=workspace, created_by=user)
+    ProjectMember.objects.create(project=project, member=user, workspace=workspace, role=20)
+
+    today = date.today()
+    issues = []
+    for index in range(3):
+        issues.append(
+            Issue.objects.create(
+                name=f"任务 {index + 1}",
+                project=project,
+                workspace=workspace,
+                sequence_id=index + 1,
+                start_date=today + timedelta(days=index * 3),
+                target_date=today + timedelta(days=index * 3 + 2),
+                created_by=user,
+            )
+        )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+    base = f"/api/workspaces/{slug}/projects/{project.id}/plan"
+
+    # --- custom fields -------------------------------------------------
+    response = client.post(f"{base}/fields/", {"name": "备注", "field_type": "text"}, format="json")
+    check("POST fields (text)", response.status_code == 201, f"{response.status_code} {response.content[:200]}")
+
+    response = client.post(f"{base}/fields/", {"name": "预算", "field_type": "number"}, format="json")
+    check("POST fields (number)", response.status_code == 201, f"{response.status_code}")
+
+    response = client.post(f"{base}/fields/", {"name": "空下拉", "field_type": "select"}, format="json")
+    check("POST fields rejects select without options", response.status_code == 400, f"{response.status_code}")
+
+    response = client.post(f"{base}/fields/", {"name": "备注", "field_type": "text"}, format="json")
+    check("POST fields rejects duplicate name", response.status_code == 400, f"{response.status_code}")
+
+    response = client.get(f"{base}/fields/")
+    fields = response.data.get("fields", [])
+    check("GET fields lists 2", response.status_code == 200 and len(fields) == 2, f"{len(fields)}")
+
+    memo_field = next(field for field in fields if field["name"] == "备注")
+    budget_field = next(field for field in fields if field["name"] == "预算")
+
+    # --- field values --------------------------------------------------
+    response = client.patch(
+        f"{base}/field-values/",
+        {"issue_id": str(issues[0].id), "field_id": memo_field["id"], "value": "初稿"},
+        format="json",
+    )
+    check("PATCH field value text", response.status_code == 200 and response.data["value"] == "初稿", f"{response.status_code}")
+
+    response = client.patch(
+        f"{base}/field-values/",
+        {"issue_id": str(issues[0].id), "field_id": budget_field["id"], "value": "abc"},
+        format="json",
+    )
+    check("PATCH field value rejects non-number", response.status_code == 400, f"{response.status_code}")
+
+    response = client.patch(
+        f"{base}/field-values/",
+        {"issue_id": str(issues[0].id), "field_id": budget_field["id"], "value": 12.5},
+        format="json",
+    )
+    check("PATCH field value number", response.status_code == 200 and response.data["value"] == 12.5, f"{response.status_code}")
+
+    response = client.get(f"{base}/field-values/", {"issue_ids": str(issues[0].id)})
+    stored = response.data.get("values", {}).get(str(issues[0].id), {})
+    check("GET field values bulk", response.status_code == 200 and len(stored) == 2, f"{stored}")
+
+    # --- column layout -------------------------------------------------
+    response = client.get(f"{base}/columns/")
+    default_keys = [column["key"] for column in response.data.get("columns", [])]
+    check("GET columns default", response.status_code == 200 and default_keys == ["name", "predecessors", "duration"], f"{default_keys}")
+
+    reordered = [
+        {"key": "duration", "width": 80, "visible": True},
+        {"key": f"field:{memo_field['id']}", "width": 200, "visible": True},
+        {"key": "predecessors", "width": 96, "visible": True},
+        {"key": "name", "width": 200, "visible": True},
+    ]
+    response = client.patch(f"{base}/columns/", {"columns": reordered}, format="json")
+    saved_keys = [column["key"] for column in response.data.get("columns", [])]
+    check(
+        "PATCH columns keeps drag order",
+        response.status_code == 200 and saved_keys == ["duration", f"field:{memo_field['id']}", "predecessors", "name"],
+        f"{saved_keys}",
+    )
+
+    field_row = IssueCustomField.objects.get(pk=memo_field["id"])
+    check("PATCH columns writes width back to field", field_row.width == 200, f"{field_row.width}")
+
+    response = client.get(f"{base}/columns/")
+    reread = [column["key"] for column in response.data.get("columns", [])]
+    check("GET columns returns persisted order", reread == saved_keys, f"{reread}")
+
+    preference = PlanColumnPreference.objects.filter(project=project, user=user).first()
+    check("column layout stored per user", preference is not None)
+
+    # --- dependencies / scheduling / lock -------------------------------
+    before = Issue.objects.get(pk=issues[1].id).start_date
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(issues[0].id),
+            "target_issue_id": str(issues[1].id),
+            "relation_type": "FS",
+            "lag_days": 2,
+            "plan_version": 0,
+        },
+        format="json",
+    )
+    check("POST dependency FS+2", response.status_code in (200, 201), f"{response.status_code} {response.content[:300]}")
+    dependency = response.data.get("dependency") or {}
+    version = response.data.get("version")
+    batch_id = response.data.get("batch_id")
+    after = Issue.objects.get(pk=issues[1].id).start_date
+    check("FS+2 pushed successor", after > before, f"{before} -> {after}")
+    check("dependency returns version and batch", version is not None and batch_id, f"version={version} batch={batch_id}")
+
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(issues[0].id),
+            "target_issue_id": str(issues[2].id),
+            "relation_type": "SS",
+            "lag_days": 0,
+            "plan_version": 0,
+        },
+        format="json",
+    )
+    check("stale plan_version is rejected with 409", response.status_code == 409, f"{response.status_code}")
+    check("409 carries current version", isinstance(response.data.get("version"), int), f"{response.data}")
+
+    # --- export ---------------------------------------------------------
+    response = client.get(f"{base}/export/")
+    body = response.content.decode("utf-8")
+    check("GET export returns XML", response.status_code == 200 and response["Content-Type"].startswith("application/xml"), f"{response.status_code}")
+    check("export contains MSPDI project element", "<Project" in body and "<Tasks>" in body, body[:200])
+    check("export uses 08:00/17:00 default times", "08:00:00" in body and "17:00:00" in body)
+    check("export writes LinkLag in tenths of a minute", "<Lag>9600</Lag>" in body or "LinkLag>9600" in body, body[-600:])
+
+    # --- undo -----------------------------------------------------------
+    if batch_id:
+        response = client.post(f"{base}/batches/{batch_id}/undo/", {}, format="json")
+        restored = Issue.objects.get(pk=issues[1].id).start_date
+        check("undo restore dates", response.status_code == 200 and restored == before, f"{restored} vs {before}")
+        check(
+            "undo removes the created edge",
+            not dependency or not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
+            .IssueScheduleDependency.objects.filter(pk=dependency.get("id")).exists(),
+        )
+
+    # --- delete field ---------------------------------------------------
+    response = client.delete(f"{base}/fields/{memo_field['id']}/")
+    check("DELETE field", response.status_code == 204, f"{response.status_code}")
+    response = client.get(f"{base}/fields/")
+    check("deleted field disappears", all(field["name"] != "备注" for field in response.data.get("fields", [])))
+
+    print("\n=== summary ===")
+    if FAILURES:
+        print(f"{len(FAILURES)} failure(s): {FAILURES}")
+        return 1
+    print("all smoke checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
