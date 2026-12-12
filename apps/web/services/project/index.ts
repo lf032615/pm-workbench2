@@ -14,3 +14,4 @@ export * from "./project-overview.service";
 export * from "./project-update.service";
 export * from "./project-attachment.service";
 export * from "./project-milestone.service";
+export * from "./project-plan.service";

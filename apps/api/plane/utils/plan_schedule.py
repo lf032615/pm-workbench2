@@ -1,0 +1,373 @@
+# Copyright (c) 2023-present Plane Software, Inc. and contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+# See the LICENSE file for details.
+
+"""Day-precision scheduling engine for gantt dependencies.
+
+The engine is deliberately free of Django imports so it can be unit tested
+without a database and reused by both the Plan API and the export pipeline.
+
+Rules implemented here (see the design document, chapters 24–28):
+
+* dates are day precision; the 08:00–17:00 window only matters when exporting;
+* durations are counted in **working days**, inclusive of the start day;
+* ``FS``/``SS``/``FF``/``SF`` all support integer working-day lag;
+* a single user gesture only pushes successors later; pulling a successor
+  earlier happens either through an explicitly drawn ``SF`` link or through an
+  explicit "recalculate everything" request (``allow_pull=True``);
+* rows pinned with ``SNET`` never move before their pinned start date; when a
+  dependency demands an earlier date the row stays put and a violation is
+  reported instead of silently breaking the constraint;
+* dependency cycles that keep flipping dates stop after a bounded number of
+  rounds and are reported as ``oscillated`` instead of writing a half result.
+"""
+
+# Python imports
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+RELATION_TYPES = ("FS", "SS", "FF", "SF")
+CONSTRAINT_ASAP = "ASAP"
+CONSTRAINT_SNET = "SNET"
+
+# A dependency chain can be long; the guard only exists to stop pathological cycles.
+MAX_ROUNDS = 500
+CALENDAR_SEARCH_LIMIT = 4000
+ONE_DAY = timedelta(days=1)
+
+
+@dataclass(frozen=True)
+class WorkingCalendar:
+    """Weekly rhythm plus explicit exceptions, expressed in ISO weekday numbers."""
+
+    working_days: tuple = (1, 2, 3, 4, 5)
+    holidays: frozenset = frozenset()
+    extra_working_days: frozenset = frozenset()
+
+    def __post_init__(self):
+        normalised = tuple(sorted(set(self.working_days or (1, 2, 3, 4, 5))))
+        object.__setattr__(self, "working_days", normalised)
+
+    def works(self, day):
+        if day in self.holidays:
+            return False
+        if day in self.extra_working_days:
+            return True
+        return day.isoweekday() in self.working_days
+
+    def next_working(self, day):
+        cursor = day
+        for _ in range(CALENDAR_SEARCH_LIMIT):
+            if self.works(cursor):
+                return cursor
+            cursor += ONE_DAY
+        raise ValueError("工作日历没有可用工作日，请检查工作日与例外设置")
+
+    def prev_working(self, day):
+        cursor = day
+        for _ in range(CALENDAR_SEARCH_LIMIT):
+            if self.works(cursor):
+                return cursor
+            cursor -= ONE_DAY
+        raise ValueError("工作日历没有可用工作日，请检查工作日与例外设置")
+
+    def shift(self, day, offset):
+        """Move ``offset`` working days away from ``day`` (``0`` aligns forward)."""
+
+        if offset == 0:
+            return self.next_working(day)
+
+        cursor = day
+        remaining = abs(offset)
+        step = ONE_DAY if offset > 0 else -ONE_DAY
+        for _ in range(CALENDAR_SEARCH_LIMIT):
+            cursor += step
+            if self.works(cursor):
+                remaining -= 1
+                if remaining == 0:
+                    return cursor
+        raise ValueError("Lag 超出工作日历可计算范围")
+
+    def working_days_between(self, start, finish):
+        """Inclusive count of working days from ``start`` to ``finish``."""
+
+        if not start or not finish or finish < start:
+            return 0
+
+        total = 0
+        cursor = start
+        for _ in range((finish - start).days + 1):
+            if self.works(cursor):
+                total += 1
+            cursor += ONE_DAY
+        return total
+
+    def finish_from_start(self, start, duration):
+        return self.shift(self.next_working(start), max(1, int(duration)) - 1)
+
+    def start_from_finish(self, finish, duration):
+        return self.shift(self.prev_working(finish), -(max(1, int(duration)) - 1))
+
+
+@dataclass
+class PlanTask:
+    """One schedulable row. Summaries are read-only aggregates."""
+
+    id: int
+    start: object = None
+    finish: object = None
+    duration: int = None
+    constraint: str = CONSTRAINT_ASAP
+    summary: bool = False
+    parent_id: int = None
+    name: str = ""
+
+    @property
+    def anchor(self):
+        """Earliest allowed start for a pinned row (``SNET``)."""
+
+        if self.constraint == CONSTRAINT_SNET and self.start:
+            return self.start
+        return None
+
+    def resolve(self, calendar):
+        """Fill in whichever of duration / start / finish is missing."""
+
+        if self.summary:
+            return
+
+        if self.duration is None:
+            if self.start and self.finish:
+                self.duration = max(1, calendar.working_days_between(self.start, self.finish))
+            else:
+                self.duration = 1
+
+        if self.start and not self.finish:
+            self.finish = calendar.finish_from_start(self.start, self.duration)
+        elif self.finish and not self.start:
+            self.start = calendar.start_from_finish(self.finish, self.duration)
+        elif self.start and self.finish:
+            # Dates are what the user sees, so they win over a stale duration.
+            self.duration = max(1, calendar.working_days_between(self.start, self.finish))
+
+
+@dataclass(frozen=True)
+class PlanLink:
+    source: int
+    target: int
+    relation_type: str = "FS"
+    lag_days: int = 0
+    id: str = ""
+
+
+@dataclass(frozen=True)
+class PlanChange:
+    task_id: int
+    old_start: object
+    old_finish: object
+    new_start: object
+    new_finish: object
+    reason: str = ""
+
+
+@dataclass(frozen=True)
+class PlanViolation:
+    task_id: int
+    message: str
+    link: PlanLink = None
+
+
+@dataclass
+class PlanResult:
+    tasks: list = field(default_factory=list)
+    changes: list = field(default_factory=list)
+    violations: list = field(default_factory=list)
+    oscillated: bool = False
+    rounds: int = 0
+
+    @property
+    def has_conflict(self):
+        return bool(self.violations) or self.oscillated
+
+
+def _boundary(link, source, calendar):
+    """Return the boundary the link imposes: ``("start"|"finish", date)``."""
+
+    lag = link.lag_days
+
+    if link.relation_type == "FS":
+        if lag == 0:
+            return "start", calendar.next_working(source.finish + ONE_DAY)
+        return "start", calendar.next_working(calendar.shift(source.finish, lag))
+
+    if link.relation_type == "SS":
+        return "start", calendar.next_working(calendar.shift(source.start, lag))
+
+    if link.relation_type == "FF":
+        return "finish", calendar.prev_working(calendar.shift(source.finish, lag))
+
+    if link.relation_type == "SF":
+        return "finish", calendar.prev_working(calendar.shift(source.start, lag))
+
+    raise ValueError(f"不支持的依赖类型：{link.relation_type}")
+
+
+def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
+    """Push (and optionally pull) successors until every link is satisfied.
+
+    ``tasks`` is mutated in place and returned inside :class:`PlanResult` together
+    with the list of changes and violations.
+    """
+
+    calendar = calendar or WorkingCalendar()
+    by_id = {task.id: task for task in tasks}
+
+    for task in tasks:
+        task.resolve(calendar)
+
+    original = {task.id: (task.start, task.finish) for task in tasks}
+    violations = []
+    seen_signatures = set()
+    touch_count = {}
+    change_budget = max(8, 4 * max(1, len(links)))
+    oscillated = False
+    rounds = 0
+
+    for rounds in range(1, MAX_ROUNDS + 1):
+        changed = False
+
+        for link in links:
+            source = by_id.get(link.source)
+            target = by_id.get(link.target)
+            if not source or not target or target.summary:
+                continue
+            if not source.start or not source.finish:
+                continue
+            if not target.start or not target.finish:
+                # A row without dates cannot be scheduled automatically; the caller
+                # decides whether to seed it from the project start date.
+                continue
+
+            kind, boundary = _boundary(link, source, calendar)
+
+            if kind == "start":
+                if boundary == target.start:
+                    continue
+                if boundary < target.start and not allow_pull:
+                    # §26.5: a drag only pushes successors; only an explicit SF link may
+                    # pull a successor earlier without an explicit recalculation.
+                    continue
+                new_start = calendar.next_working(boundary)
+                new_finish = calendar.finish_from_start(new_start, target.duration)
+            else:
+                if boundary == target.finish:
+                    continue
+                if boundary < target.finish and not allow_pull:
+                    continue
+                new_finish = calendar.prev_working(boundary)
+                new_start = calendar.start_from_finish(new_finish, target.duration)
+
+            if not allow_pull and link.relation_type != "SF":
+                if new_start < target.start or new_finish < target.finish:
+                    continue
+
+            if min_start and new_start < min_start:
+                new_start = calendar.next_working(min_start)
+                new_finish = calendar.finish_from_start(new_start, target.duration)
+
+            anchor = target.anchor
+            if anchor and new_start < anchor:
+                violations.append(
+                    PlanViolation(
+                        task_id=target.id,
+                        link=link,
+                        message=(
+                            f"Task {target.id} 固定开始日 {anchor.isoformat()}，"
+                            "依赖要求更早开始，已保持不动"
+                        ),
+                    )
+                )
+                new_start = anchor
+                new_finish = calendar.finish_from_start(new_start, target.duration)
+
+            if new_start == target.start and new_finish == target.finish:
+                continue
+
+            target.start = new_start
+            target.finish = new_finish
+            changed = True
+
+            touch_count[target.id] = touch_count.get(target.id, 0) + 1
+            if touch_count[target.id] > change_budget:
+                # A dependency loop keeps pushing the same rows; stop instead of
+                # writing thousands of rounds of drift.
+                oscillated = True
+                break
+
+        if oscillated:
+            break
+
+        signature = tuple(
+            (task.id, task.start, task.finish)
+            for task in sorted(tasks, key=lambda item: item.id)
+            if not task.summary
+        )
+        if signature in seen_signatures:
+            oscillated = True
+            break
+        seen_signatures.add(signature)
+
+        if not changed:
+            break
+
+    changes = []
+    for task in tasks:
+        if task.summary:
+            continue
+        old_start, old_finish = original.get(task.id, (None, None))
+        if old_start == task.start and old_finish == task.finish:
+            continue
+        reason = "依赖约束 · 推移"
+        if old_start and task.start and task.start < old_start:
+            reason = "自动排期 · 提前"
+        changes.append(
+            PlanChange(
+                task_id=task.id,
+                old_start=old_start,
+                old_finish=old_finish,
+                new_start=task.start,
+                new_finish=task.finish,
+                reason=reason,
+            )
+        )
+
+    return PlanResult(tasks=tasks, changes=changes, violations=violations, oscillated=oscillated, rounds=rounds)
+
+
+def rollup_summaries(tasks):
+    """Recompute start / finish of summary rows from their children."""
+
+    children_by_parent = {}
+    for task in tasks:
+        if task.parent_id:
+            children_by_parent.setdefault(task.parent_id, []).append(task)
+
+    def rollup(task, depth=0):
+        children = children_by_parent.get(task.id, [])
+        if not children or depth > 32:
+            return
+        for child in children:
+            rollup(child, depth + 1)
+        starts = [child.start for child in children if child.start]
+        finishes = [child.finish for child in children if child.finish]
+        if starts:
+            task.start = min(starts)
+        if finishes:
+            task.finish = max(finishes)
+
+    for task in tasks:
+        if task.summary or task.id in children_by_parent:
+            task.summary = True
+            rollup(task)
+
+    return tasks

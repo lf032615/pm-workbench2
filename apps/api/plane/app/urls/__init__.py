@@ -15,6 +15,7 @@ from .integrations import urlpatterns as integration_urls
 from .issue import urlpatterns as issue_urls
 from .module import urlpatterns as module_urls
 from .page import urlpatterns as page_urls
+from .plan import urlpatterns as plan_urls
 from .project import urlpatterns as project_urls
 from .search import urlpatterns as search_urls
 from .state import urlpatterns as state_urls
@@ -42,6 +43,7 @@ urlpatterns = [
     *module_urls,
     *workspace_page_urls,
     *page_urls,
+    *plan_urls,
     *project_urls,
     *search_urls,
     *state_urls,

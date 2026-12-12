@@ -145,6 +145,13 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
     )
     start_date = models.DateField(null=True, blank=True)
     target_date = models.DateField(null=True, blank=True)
+    # How the plan scheduler is allowed to move this row.
+    # ASAP = derive dates from dependencies (default); SNET = never start before start_date.
+    plan_constraint = models.CharField(
+        max_length=8,
+        choices=(("ASAP", "As soon as possible"), ("SNET", "Start no earlier than")),
+        default="ASAP",
+    )
     assignees = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

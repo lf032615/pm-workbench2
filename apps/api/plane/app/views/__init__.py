@@ -278,3 +278,10 @@ from .user.base import AccountEndpoint, ProfileEndpoint, UserSessionEndpoint
 
 from .timezone.base import TimezoneEndpoint
 from .wiki.base import WorkspaceWikiPageEndpoint
+
+from .plan.base import (
+    IssuePredecessorsEndpoint,
+    ProjectPlanDependenciesEndpoint,
+    ProjectPlanDependencyDetailEndpoint,
+    ProjectPlanRecalculateEndpoint,
+)
