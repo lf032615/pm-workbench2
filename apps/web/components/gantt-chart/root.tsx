@@ -35,6 +35,7 @@ type GanttChartRootProps = {
   showAllBlocks?: boolean;
   showToday?: boolean;
   isEpic?: boolean;
+  showPredecessorColumn?: boolean;
 };
 
 export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChartRootProps) {
@@ -61,6 +62,7 @@ export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChart
     quickAdd,
     updateBlockDates,
     isEpic = false,
+    showPredecessorColumn = false,
   } = props;
 
   const { setBlockIds } = useTimeLineChartStore();
@@ -94,6 +96,7 @@ export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChart
       showToday={showToday}
       updateBlockDates={updateBlockDates}
       isEpic={isEpic}
+      showPredecessorColumn={showPredecessorColumn}
     />
   );
 });

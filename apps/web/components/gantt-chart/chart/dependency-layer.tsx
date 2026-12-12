@@ -8,9 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
-import type { IGanttBlock, IPlanDependency } from "@plane/types";
+import type { IGanttBlock } from "@plane/types";
 import { setToast } from "@plane/blocks/toast";
-import { ProjectPlanService } from "@/services/project/project-plan.service";
 // hooks
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
@@ -28,8 +27,6 @@ import {
   type TPortEnd,
 } from "./dependency-path";
 
-const planService = new ProjectPlanService();
-
 type TDragState = {
   sourceBlockId: string;
   sourceIssueId: string;
@@ -43,18 +40,18 @@ type TDragState = {
 export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const { workspaceSlug, projectId } = useParams();
   const { blockIds, getBlockById } = useTimeLineChartStore();
-  const { bumpVersion } = useProjectPlan();
+  const { fetchPlan, createDependency, removeDependency, getDependencies } = useProjectPlan();
   // refs
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TDragState | null>(null);
   // states
-  const [dependencies, setDependencies] = useState<IPlanDependency[]>([]);
   const [chip, setChip] = useState<{ x: number; y: number; dependencyId: string } | null>(null);
   const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
   const [drag, setDrag] = useState<TDragState | null>(null);
 
   const slug = workspaceSlug?.toString();
   const currentProjectId = projectId?.toString();
+  const dependencies = currentProjectId ? getDependencies(currentProjectId) : [];
 
   const boxes = useMemo(() => {
     const map = new Map<string, TBarBox>();
@@ -81,20 +78,10 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
     return map;
   }, [boxes]);
 
-  const fetchDependencies = useCallback(async () => {
-    if (!slug || !currentProjectId) return;
-    try {
-      const response = await planService.getDependencies(slug, currentProjectId);
-      setDependencies(response.dependencies ?? []);
-    } catch {
-      // A project without plan data is a normal state, not an error worth a toast.
-      setDependencies([]);
-    }
-  }, [slug, currentProjectId]);
-
   useEffect(() => {
-    void fetchDependencies();
-  }, [fetchDependencies, blockIds?.length]);
+    if (!slug || !currentProjectId) return;
+    void fetchPlan(slug, currentProjectId);
+  }, [fetchPlan, slug, currentProjectId, blockIds]);
 
   // Track which bar the pointer sits on so both ports can be revealed without touching the bar component.
   useEffect(() => {
@@ -136,76 +123,62 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
     return box;
   };
 
-  const finishDrag = async (event: MouseEvent) => {
-    const layer = layerRef.current;
-    const source = dragRef.current;
-    if (!layer || !source) return;
-    const rect = layer.getBoundingClientRect();
-    const target = resolveTarget(event.clientX - rect.left, event.clientY - rect.top);
+  const finishDrag = useCallback(
+    async (event: MouseEvent) => {
+      const layer = layerRef.current;
+      const source = dragRef.current;
+      if (!layer || !source) return;
+      const rect = layer.getBoundingClientRect();
+      const target = resolveTarget(event.clientX - rect.left, event.clientY - rect.top);
 
-    dragRef.current = null;
-    setDrag(null);
+      dragRef.current = null;
+      setDrag(null);
 
-    if (!target || target.blockId === source.sourceBlockId || !slug || !currentProjectId) return;
+      if (!target || target.blockId === source.sourceBlockId || !slug || !currentProjectId) return;
 
-    // The drop half decides the relation type, exactly like the validated model:
-    // from the finish port → left half FS, right half FF; from the start port → left half SS, right half SF.
-    const droppedOnLeftHalf = event.clientX - rect.left < (target.left + target.right) / 2;
-    const relationType = relationFromDrop(source.end, droppedOnLeftHalf);
+      // The drop half decides the relation type, exactly like the validated model:
+      // from the finish port → left half FS, right half FF; from the start port → left half SS, right half SF.
+      const droppedOnLeftHalf = event.clientX - rect.left < (target.left + target.right) / 2;
+      const relationType = relationFromDrop(source.end, droppedOnLeftHalf);
 
-    try {
-      const result = await planService.createDependency(slug, currentProjectId, {
-        source_issue_id: source.sourceIssueId,
-        target_issue_id: target.issueId,
-        relation_type: relationType,
-        lag_days: 0,
-      });
-      await fetchDependencies();
-
-      const changed = result.changes?.length ?? 0;
-      if (changed > 0) {
-        // Dates moved server-side; ask every date-aware view to refetch.
-        bumpVersion();
+      try {
+        const dependency = await createDependency(slug, currentProjectId, {
+          source_issue_id: source.sourceIssueId,
+          target_issue_id: target.issueId,
+          relation_type: relationType,
+          lag_days: 0,
+        });
         setToast({
           type: "success",
-          title: `已建立 ${relationType} 依赖`,
-          message: `${changed} 项工作项日期已自动顺延`,
+          title: dependency ? `已建立 ${relationType} 依赖` : "依赖已存在",
+          message: dependency ? "后续任务日期已按依赖自动重排" : undefined,
         });
-      } else {
-        setToast({ type: "success", title: `已建立 ${relationType} 依赖` });
-      }
-
-      if (result.conflicts?.length) {
+      } catch (error) {
         setToast({
-          type: "warning",
-          title: "存在计划冲突",
-          message: result.conflicts.map((conflict) => conflict.message).join("；"),
+          type: "error",
+          title: (error as { error?: string })?.error ?? "无法创建依赖关系",
         });
       }
-    } catch (error) {
-      setToast({
-        type: "error",
-        title: (error as { error?: string })?.error ?? "无法创建依赖关系",
-      });
-    }
-  };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [blockIds, boxes, slug, currentProjectId]
+  );
+
+  const isDraggingDependency = drag !== null;
 
   useEffect(() => {
-    if (!drag) return;
+    if (!isDraggingDependency) return;
 
     const handleUp = (event: MouseEvent) => void finishDrag(event);
     document.addEventListener("mouseup", handleUp);
     return () => document.removeEventListener("mouseup", handleUp);
-    // Only re-bind when a drag starts or stops; positions live in `dragRef`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(drag), slug, currentProjectId]);
+  }, [isDraggingDependency, finishDrag]);
 
   const handleDelete = async (dependencyId: string) => {
     if (!slug || !currentProjectId) return;
     setChip(null);
     try {
-      await planService.deleteDependency(slug, currentProjectId, dependencyId);
-      await fetchDependencies();
+      await removeDependency(slug, currentProjectId, dependencyId);
       setToast({ type: "success", title: "已删除依赖关系", message: "日期保持不变" });
     } catch {
       setToast({ type: "error", title: "删除依赖失败" });

@@ -51,6 +51,7 @@ type ChartViewRootProps = {
   quickAdd?: React.ReactNode | undefined;
   showToday: boolean;
   isEpic?: boolean;
+  showPredecessorColumn?: boolean;
 };
 
 const timelineViewHelpers = {
@@ -83,6 +84,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
     showToday,
     updateBlockDates,
     isEpic = false,
+    showPredecessorColumn = false,
   } = props;
   // states
   const [itemsContainerWidth, setItemsContainerWidth] = useState(0);
@@ -241,6 +243,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
         quickAdd={quickAdd}
         updateBlockDates={updateBlockDates}
         isEpic={isEpic}
+        showPredecessorColumn={showPredecessorColumn}
       />
     </div>
   );

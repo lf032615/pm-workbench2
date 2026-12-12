@@ -31,6 +31,7 @@ type Props = {
   selectionHelpers: TSelectionHelper;
   showAllBlocks?: boolean;
   isEpic?: boolean;
+  showPredecessorColumn?: boolean;
 };
 
 export const GanttChartSidebar = observer(function GanttChartSidebar(props: Props) {
@@ -48,6 +49,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
     selectionHelpers,
     showAllBlocks = false,
     isEpic = false,
+    showPredecessorColumn = false,
   } = props;
 
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
@@ -85,7 +87,10 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
           )}
           <h6>{title}</h6>
         </div>
-        <h6>{t("common.duration")}</h6>
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {showPredecessorColumn && <h6 className="w-[96px] text-right">{"前置任务"}</h6>}
+          <h6>{t("common.duration")}</h6>
+        </div>
       </Row>
 
       <Row variant={ERowVariant.HUGGING} className="h-max min-h-full bg-surface-1">
@@ -102,6 +107,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
             selectionHelpers,
             showAllBlocks,
             isEpic,
+            showPredecessorColumn,
           })}
       </Row>
     </Row>

@@ -39,6 +39,7 @@ type Props = {
   showAllBlocks?: boolean;
   selectionHelpers?: TSelectionHelper;
   isEpic?: boolean;
+  showPredecessorColumn?: boolean;
 };
 
 export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Props) {
@@ -53,6 +54,7 @@ export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Prop
     showAllBlocks = false,
     selectionHelpers,
     isEpic = false,
+    showPredecessorColumn = false,
   } = props;
 
   const { getBlockById } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
@@ -138,6 +140,7 @@ export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Prop
                           isDragging={isDragging}
                           selectionHelpers={selectionHelpers}
                           isEpic={isEpic}
+                          showPredecessorColumn={showPredecessorColumn}
                         />
                       )}
                     </GanttDnDHOC>

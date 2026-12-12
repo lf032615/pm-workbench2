@@ -193,6 +193,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
               showAllBlocks
               enableDependency
               isEpic={isEpic}
+              showPredecessorColumn={!isEpic}
             />
           </div>
         </IssueHierarchyContext.Provider>
