@@ -22,6 +22,7 @@ export interface IPlanDependency {
 
 export interface IPlanDependencyListResponse {
   dependencies: IPlanDependency[];
+  version?: number;
   /** `target sequence id -> "3FS+2D,5SS"` for the gantt left column. */
   expressions: Record<string, string>;
 }
@@ -42,6 +43,10 @@ export interface IPlanConflict {
 
 /** What every write endpoint returns after the engine ran: the changes to show as a toast. */
 export interface IPlanResult {
+  /** Monotonic plan version after the write; used as the optimistic-lock token. */
+  version?: number;
+  /** Undo receipt of this write, when the server recorded one. */
+  batch_id?: string | null;
   changes: IPlanChange[];
   conflicts: IPlanConflict[];
   oscillated: boolean;
@@ -58,6 +63,8 @@ export interface IPlanPredecessorResult extends IPlanResult {
 }
 
 export interface IPlanDependencyPayload {
+  /** Optimistic-lock token; omitted for the first write of a session. */
+  plan_version?: number;
   source_issue_id: string;
   target_issue_id: string;
   relation_type?: TPlanRelationType;
@@ -65,6 +72,7 @@ export interface IPlanDependencyPayload {
 }
 
 export interface IPlanDependencyUpdatePayload {
+  plan_version?: number;
   relation_type?: TPlanRelationType;
   lag_days?: number;
 }

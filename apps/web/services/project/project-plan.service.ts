@@ -59,8 +59,15 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async deleteDependency(workspaceSlug: string, projectId: string, dependencyId: string): Promise<void> {
-    return this.delete(`${this.basePath(workspaceSlug, projectId)}/dependencies/${dependencyId}/`)
+  async deleteDependency(
+    workspaceSlug: string,
+    projectId: string,
+    dependencyId: string,
+    planVersion?: number
+  ): Promise<{ batch_id?: string | null; version?: number }> {
+    return this.delete(`${this.basePath(workspaceSlug, projectId)}/dependencies/${dependencyId}/`, undefined, {
+      params: { plan_version: planVersion },
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -79,9 +86,13 @@ export class ProjectPlanService extends APIService {
     workspaceSlug: string,
     projectId: string,
     issueId: string,
-    expression: string
+    expression: string,
+    planVersion?: number
   ): Promise<IPlanPredecessorResult> {
-    return this.put(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/predecessors/`, { expression })
+    return this.put(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/predecessors/`, {
+      expression,
+      plan_version: planVersion,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -90,6 +101,25 @@ export class ProjectPlanService extends APIService {
 
   async recalculate(workspaceSlug: string, projectId: string): Promise<IPlanResult & { tasks: number; links: number }> {
     return this.post(`${this.basePath(workspaceSlug, projectId)}/recalculate/`, {})
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+  async undoBatch(
+    workspaceSlug: string,
+    projectId: string,
+    batchId: string
+  ): Promise<{ version: number; tasks: number; links: number }> {
+    return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {})
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async exportMspdi(workspaceSlug: string, projectId: string): Promise<Blob> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/export/`, {}, { responseType: "blob" })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

@@ -92,3 +92,42 @@ class IssueScheduleDependency(ProjectBaseModel):
         if not self.project_id and self.target_issue_id:
             self.project_id = self.target_issue.project_id
         super().save(*args, **kwargs)
+
+BATCH_KIND_DEPENDENCY_CREATE = "dependency_create"
+BATCH_KIND_DEPENDENCY_DELETE = "dependency_delete"
+BATCH_KIND_DEPENDENCY_UPDATE = "dependency_update"
+BATCH_KIND_EXPRESSION = "expression"
+BATCH_KIND_RESCHEDULE = "reschedule"
+
+BATCH_KIND_CHOICES = (
+    (BATCH_KIND_DEPENDENCY_CREATE, "Create dependency"),
+    (BATCH_KIND_DEPENDENCY_DELETE, "Delete dependency"),
+    (BATCH_KIND_DEPENDENCY_UPDATE, "Update dependency"),
+    (BATCH_KIND_EXPRESSION, "Edit predecessors"),
+    (BATCH_KIND_RESCHEDULE, "Reschedule"),
+)
+
+
+class PlanChangeBatch(ProjectBaseModel):
+    """一次写入的撤销凭据。
+
+    排期写入是"改一个格子、动一串日期"，用户需要一次撤回整批影响而不是逐条拖回去。
+    因此每次写入都把"旧日期 + 依赖增删的反向操作"存成一条批次记录，撤销时照单回放。
+    """
+
+    batch_id = models.UUIDField(db_index=True)
+    kind = models.CharField(max_length=32, choices=BATCH_KIND_CHOICES)
+    payload = models.JSONField(default=dict, blank=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Plan Change Batch"
+        verbose_name_plural = "Plan Change Batches"
+        db_table = "plan_change_batches"
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["project", "batch_id"], name="idx_plan_batch_project"),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.batch_id}"

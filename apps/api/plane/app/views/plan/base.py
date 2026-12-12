@@ -3,7 +3,10 @@
 # See the LICENSE file for details.
 
 # Django imports
+from types import SimpleNamespace
+
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 
 # Third party imports
@@ -17,19 +20,74 @@ from plane.app.serializers.plan import (
     PlanDependencyWriteSerializer,
     PredecessorExpressionSerializer,
 )
-from plane.db.models import Issue, IssueScheduleDependency
+from plane.db.models import Issue, IssueScheduleDependency, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
+from plane.utils.plan_mspdi import build_mspdi
 from plane.utils.plan_service import (
     apply_reschedule,
+    build_batch_payload,
+    build_working_calendar,
+    bump_plan_version,
     dependency_map,
+    dependency_snapshot,
     load_plan,
+    plan_version,
+    record_batch,
     save_expression,
+    undo_batch,
     would_create_cycle,
 )
 
 from ..base import BaseAPIView
 
 CYCLE_ERROR_MESSAGE = "依赖关系会形成循环，请先断开已有依赖"
+STALE_VERSION_MESSAGE = "计划已被他人修改，请刷新后再试"
+
+
+def _empty_result():
+    """Stand-in result for writes that move no dates (e.g. deleting an edge)."""
+
+    return SimpleNamespace(changes=[], violations=[], oscillated=False, rounds=0)
+
+
+def _guard_version(request, project_id):
+    """Optimistic lock: reject a write drafted against an older plan version."""
+
+    expected = None
+    if hasattr(request, "data") and hasattr(request.data, "get"):
+        expected = request.data.get("plan_version")
+    if expected in (None, "") and hasattr(request, "query_params"):
+        expected = request.query_params.get("plan_version")
+    if expected in (None, ""):
+        return None
+
+    try:
+        expected = int(expected)
+    except (TypeError, ValueError):
+        return Response({"error": "plan_version 必须为整数"}, status=status.HTTP_400_BAD_REQUEST)
+
+    current = plan_version(project_id)
+    if expected != current:
+        return Response(
+            {"error": STALE_VERSION_MESSAGE, "version": current},
+            status=status.HTTP_409_CONFLICT,
+        )
+    return None
+
+
+def _version_payload(project_id, batch_id=None):
+    payload = {"version": plan_version(project_id)}
+    if batch_id:
+        payload["batch_id"] = str(batch_id)
+    return payload
+
+
+def _issue_map(project_id):
+    """``sequence id -> issue id`` for undo receipts (no full row load)."""
+
+    return dict(
+        Issue.objects.filter(project_id=project_id, archived_at__isnull=True).values_list("sequence_id", "id")
+    )
 
 
 def _serialise_result(result):
@@ -67,12 +125,17 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
             {
                 "dependencies": PlanDependencySerializer(dependencies, many=True).data,
                 "expressions": dependency_map(project_id),
+                "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
         )
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def post(self, request, slug, project_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
         serializer = PlanDependencyWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -84,6 +147,10 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
             return Response({"error": "工作项不能依赖自身"}, status=status.HTTP_400_BAD_REQUEST)
         if would_create_cycle(source.id, target.id, project_id):
             return Response({"error": CYCLE_ERROR_MESSAGE}, status=status.HTTP_400_BAD_REQUEST)
+
+        existing = IssueScheduleDependency.objects.filter(
+            project_id=project_id, source_issue=source, target_issue=target, deleted_at__isnull=True
+        ).first()
 
         with transaction.atomic():
             dependency, created = IssueScheduleDependency.objects.update_or_create(
@@ -98,11 +165,24 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 },
             )
             result = apply_reschedule(project_id, allow_pull=data["relation_type"] == "SF")
+            batch_id = record_batch(
+                project_id,
+                "dependency_create",
+                build_batch_payload(
+                    result,
+                    _issue_map(project_id),                    delete_ids=[dependency.id] if created else [],
+                    restore=[dependency_snapshot(existing)] if existing else [],
+                ),
+                user=request.user,
+            )
+            version = bump_plan_version(project_id)
 
         return Response(
             {
                 "dependency": PlanDependencySerializer(dependency).data,
                 "created": created,
+                "batch_id": str(batch_id),
+                "version": version,
                 **_serialise_result(result),
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
@@ -122,6 +202,10 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def patch(self, request, slug, project_id, dependency_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
         dependency = self._get_dependency(slug, project_id, dependency_id)
         serializer = PlanDependencyWriteSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -129,25 +213,56 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
 
         relation_type = data.get("relation_type", dependency.relation_type)
         lag_days = data.get("lag_days", dependency.lag_days)
+        before = dependency_snapshot(dependency)
 
         with transaction.atomic():
             dependency.relation_type = relation_type
             dependency.lag_days = lag_days
             dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
             result = apply_reschedule(project_id, allow_pull=relation_type == "SF")
+            batch_id = record_batch(
+                project_id,
+                "dependency_update",
+                build_batch_payload(result, _issue_map(project_id), restore=[before]),
+                user=request.user,
+            )
+            version = bump_plan_version(project_id)
 
         return Response(
-            {"dependency": PlanDependencySerializer(dependency).data, **_serialise_result(result)},
+            {
+                "dependency": PlanDependencySerializer(dependency).data,
+                "batch_id": str(batch_id),
+                "version": version,
+                **_serialise_result(result),
+            },
             status=status.HTTP_200_OK,
         )
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def delete(self, request, slug, project_id, dependency_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
         dependency = self._get_dependency(slug, project_id, dependency_id)
-        # Deleting an edge keeps dates where they are: the user asked to drop the
-        # constraint, not to move rows back to some earlier state.
-        dependency.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        before = dependency_snapshot(dependency)
+
+        with transaction.atomic():
+            # Deleting an edge keeps dates where they are: the user asked to drop the
+            # constraint, not to move rows back to some earlier state.
+            dependency.delete()
+            batch_id = record_batch(
+                project_id,
+                "dependency_delete",
+                build_batch_payload(_empty_result(), {}, restore=[before]),
+                user=request.user,
+            )
+            version = bump_plan_version(project_id)
+
+        return Response(
+            {"batch_id": str(batch_id), "version": version},
+            status=status.HTTP_200_OK,
+        )
 
 
 class IssuePredecessorsEndpoint(BaseAPIView):
@@ -170,6 +285,10 @@ class IssuePredecessorsEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def put(self, request, slug, project_id, issue_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
         issue = self._get_issue(slug, project_id, issue_id)
         serializer = PredecessorExpressionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -198,17 +317,73 @@ class IssuePredecessorsEndpoint(BaseAPIView):
             if would_create_cycle(sources[predecessor.sequence_id].id, issue.id, project_id):
                 return Response({"error": CYCLE_ERROR_MESSAGE}, status=status.HTTP_400_BAD_REQUEST)
 
+        previous = [
+            dependency_snapshot(item)
+            for item in IssueScheduleDependency.objects.filter(
+                project_id=project_id, target_issue=issue, deleted_at__isnull=True
+            ).select_related("source_issue", "target_issue")
+        ]
+
         with transaction.atomic():
-            save_expression(issue, predecessors)
+            created = save_expression(issue, predecessors)
             result = apply_reschedule(project_id, allow_pull="SF" in {item.relation_type for item in predecessors})
+            batch_id = record_batch(
+                project_id,
+                "expression",
+                build_batch_payload(
+                    result,
+                    _issue_map(project_id),
+                    delete_ids=[item.id for item in created],
+                    restore=previous,
+                ),
+                user=request.user,
+            )
+            version = bump_plan_version(project_id)
 
         return Response(
             {
                 "expression": format_expression(predecessors),
+                "batch_id": str(batch_id),
+                "version": version,
                 **_serialise_result(result),
             },
             status=status.HTTP_200_OK,
         )
+
+
+class ProjectPlanUndoEndpoint(BaseAPIView):
+    """Roll one write back: dates, added edges and removed edges, as one batch."""
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def post(self, request, slug, project_id, batch_id):
+        version = undo_batch(project_id, batch_id)
+        if version is None:
+            return Response(
+                {"error": "该批次不存在或已撤销", "version": plan_version(project_id)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tasks, links, _ = load_plan(project_id)
+        return Response(
+            {"batch_id": str(batch_id), "version": version, "tasks": len(tasks), "links": len(links)},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProjectPlanExportEndpoint(BaseAPIView):
+    """Download the plan as MSPDI (Microsoft Project XML), dates 08:00 → 17:00."""
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id):
+        project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
+        tasks, links, _ = load_plan(project_id)
+        calendar = build_working_calendar(project_id)
+        document = build_mspdi(tasks, links, calendar=calendar, project_name=project.name)
+
+        response = HttpResponse(document, content_type="application/xml; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="project-{project_id}.xml"'
+        response["X-Plan-Version"] = str(plan_version(project_id))
+        return response
 
 
 class ProjectPlanRecalculateEndpoint(BaseAPIView):
@@ -216,9 +391,29 @@ class ProjectPlanRecalculateEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def post(self, request, slug, project_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
         tasks, links, _ = load_plan(project_id)
         result = apply_reschedule(project_id, allow_pull=True)
+
+        batch_id = None
+        if result.changes:
+            batch_id = record_batch(
+                project_id,
+                "reschedule",
+                build_batch_payload(result, _issue_map(project_id)),
+                user=request.user,
+            )
+
         return Response(
-            {"tasks": len(tasks), "links": len(links), **_serialise_result(result)},
+            {
+                "tasks": len(tasks),
+                "links": len(links),
+                "batch_id": str(batch_id) if batch_id else None,
+                "version": bump_plan_version(project_id) if batch_id else plan_version(project_id),
+                **_serialise_result(result),
+            },
             status=status.HTTP_200_OK,
         )

@@ -39,7 +39,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   // store hooks
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
   const { getIsIssuePeeked } = useIssueDetail();
-  const { getExpressionForSequence, savePredecessors } = useProjectPlan();
+  const { getExpressionForSequence, savePredecessors, undoBatch } = useProjectPlan();
   // states
   const [isEditingPredecessors, setIsEditingPredecessors] = useState(false);
   const [predecessorDraft, setPredecessorDraft] = useState("");
@@ -66,13 +66,26 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
 
     try {
       const result = await savePredecessors(String(workspaceSlug), projectId, block.id, nextExpression);
+      const batchId = result.batch_id;
       setToast({
         type: "success",
         title: nextExpression ? "前置任务已更新" : "已清空前置任务",
         message: result.changes?.length ? `${result.changes.length} 项工作项日期已自动重排` : undefined,
+        actionItems:
+          batchId && workspaceSlug
+            ? [{ label: "撤销", onClick: () => void undoBatch(String(workspaceSlug), projectId, batchId) }]
+            : undefined,
       });
     } catch (error) {
-      const detail = error as { error?: string; expression?: string[] };
+      const detail = error as { error?: string; expression?: string[]; stale?: boolean };
+      if (detail?.stale) {
+        setToast({
+          type: "warning",
+          title: "计划已被他人修改，已刷新",
+          message: "请确认最新排期后再改一次",
+        });
+        return;
+      }
       setToast({
         type: "error",
         title: "前置任务格式有误",

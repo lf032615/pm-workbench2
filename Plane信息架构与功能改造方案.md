@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.27 |
+| 版本 | v1.28 |
 | 日期 | 2026-12-12 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.28 | 2026-12-12 | P3-d 计划层收口：MSPDI 导出（08:00／17:00、Relation Type 0–3、Lag 按十分之一分钟）；plan_version 乐观锁（冲突 409 并回带当前版本）；PlanChangeBatch 撤销批次（连线与左栏 toast 可撤销）；非甘特视图订阅版本号自动重取；表头不写关系文本、左栏与 ＋ 列配置仍待下一批。后端 49 项单测通过，前端 tsc／oxlint 0 错误。 |
 | v1.27 | 2026-12-12 | P3-c 左栏落地：计划数据收进 `projectPlan` store（按项目缓存依赖与前置表达式，写后按需 bump）；左栏名称与工期之间加固定 96px“前置任务”列，点击即改 `3FS+2D` 简写、Enter 提交、错误按后端提示；表头加同宽列名，Epic 甘特不显示。tsc／oxlint 0 错误。 |
 | v1.26 | 2026-12-12 | P3-b 前端接线第二批：甘特内容区叠加 SVG 依赖层（四种关系锚点、圆角正交折线、12px 命中带、悬停跟随光标的 ×、端口拖拽建链按落点定关系）；新增 `projectPlan` 刷新令牌与拖动工期后的 `/plan/recalculate/` 调用，建链即按最新日期重排；未改任何现有甘特外观。几何断言 4 条关系 + 落点矩阵通过，tsc／oxlint 0 错误。 |
 | v1.25 | 2026-12-12 | 按 v1.24 定稿开始落代码（P3-a 后端第一批）：新增 `IssueScheduleDependency` 表与 `Issue.plan_constraint`（ASAP／SNET）及迁移 `0133`；新增表达式解析、纯函数排期引擎（FS／SS／FF／SF＋整工作日 Lag、SNET 锚点、只后推、循环保护）与 Django 适配层；开放依赖 CRUD、前置表达式读写、整项目重算四组 API；前端补类型与服务。39 项单测、`manage.py check`、`makemigrations --check`、ruff、oxlint 全部通过。下一批做甘特连线与左栏表达式单元格。
@@ -2852,3 +2853,33 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 3. 保存成功后若服务端推后了任务，返回 `changes` 非空即刷新所有日期相关视图；格式错误不落库、不改日期。
 
 验证结果：`tsc --noEmit`（apps/web）目标文件 0 错误；`oxlint`（store + 连线层 + 单元格）0 warnings，0 errors；`oxfmt` 已格式化。仍未做：表头“＋”任意增删列与列配置持久化、`batch_id` 撤销、`plan_version` 乐观锁、MSPDI 导出、列表／看板订阅刷新令牌。
+
+
+### 28.9 P3-d 计划层收口：MSPDI 导出、版本锁与撤销（v1.28）
+
+第四批只补“能交付出去”的三块能力，仍然不动甘特外观：导出给客户／甲方、多人同时改不打架、改错了能回退。
+
+| 能力 | 后端 | 前端 |
+| --- | --- | --- |
+| MSPDI 导出 | `plane/utils/plan_mspdi.py` 纯函数 `build_mspdi(tasks, links, calendar, project_name)`；`GET /projects/<id>/plan/export/` 返回 `application/xml` 附件，带 `X-Plan-Version` | 甘特头部“导出 MS Project”按钮，按 blob 下载 `project-<id>.xml` |
+| 版本锁 | `Project.plan_version`；每个写接口从 `request.data.plan_version`／查询串取期望值，不匹配回 409 `{error, version}` | store 的 `write()` 统一带令牌，成功采纳新版本，409 采纳服务端版本并强制重取后提示“计划已被他人修改，已刷新” |
+| 撤销 | `PlanChangeBatch`（`batch_id`、`kind`、`payload`、`undone_at`）+ `POST /plan/batches/<uuid>/undo/` | 连线删除与左栏保存的 toast 都带“撤销”动作 |
+
+导出字段口径（与 §26 的日期精度一致）：
+
+1. `DefaultStartTime=08:00:00`、`DefaultFinishTime=17:00:00`，`DurationFormat=7`（天）；
+2. `RELATION_TYPE_CODES = {FF:0, FS:1, SF:2, SS:3}`，`LinkLag = lag_days × 4800`（十分之一分钟，1 天 = 8 小时 = 4800）；
+3. 工期／工时写 `PT{n×8}H0M0S`，零工期即里程碑（`Milestone=1`、`PT0H0M0S`）；摘要行 `Summary=1` 并带 WBS／OutlineNumber／OutlineLevel；
+4. 无日期任务输出空 `<Start></Start>`，无完成日期用开始日期兜底，保证 XML 良构不丢行。
+
+撤销批次只回放“日期、边”两类事实：`{dates:[{issue_id,start,finish}], delete_dependencies:[id], restore_dependencies:[{source,target,relation_type,lag_days}]}`；撤销后重新 bump 版本，别的视图照样刷新。
+
+跨视图一致性：`IssueLayoutHOC` 订阅 `projectPlan.version`，非 GANTT 布局（列表／看板／日历等）在版本变化时用 `useIssuesActions(storeType).fetchIssues("init-loader", …)` 重取；甘特内已有自己的刷新路径，不重复拉取。
+
+验证结果：
+
+1. `pytest test_plan_mspdi.py + test_plan_expression.py + test_plan_schedule.py` → 49 passed；
+2. `manage.py check` 0 issues；`makemigrations --check --dry-run` No changes detected；`ruff` 六个后端文件 All checks passed；
+3. `tsc --noEmit`（apps/web）改动文件 0 错误；`oxlint` 六个前端文件 0 warnings 0 errors；`oxfmt` 已格式化。
+
+仍未做（下一批唯一剩余项）：表头“＋”任意增删列与列配置持久化（ClickUp 式）。当前“前置任务”列由 `showPredecessorColumn` 固定开关控制，列顺序与宽度尚无用户级配置；这条要落到 §22 的字段体系里一起做，避免先做一个读不到自定义字段的空壳。

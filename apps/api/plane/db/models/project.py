@@ -101,6 +101,10 @@ class Project(ChangeTrackerMixin, BaseModel):
     is_time_tracking_enabled = models.BooleanField(default=False)
     is_issue_type_enabled = models.BooleanField(default=False)
     guest_view_all_features = models.BooleanField(default=False)
+
+    # 计划层（甘特依赖／自动排期）的单调版本号：任何会改动日期的写入都会 +1，
+    # 写接口带上旧版本时用 409 拒绝，避免两个人同时拖动时互相覆盖。
+    plan_version = models.IntegerField(default=0)
     cover_image = models.TextField(blank=True, null=True)
     cover_image_asset = models.ForeignKey(
         "db.FileAsset",

@@ -220,6 +220,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
         handleToday={handleToday}
         loaderTitle={loaderTitle}
         showToday={showToday}
+        showPlanActions={showPredecessorColumn}
       />
       <GanttChartMainContent
         blockIds={blockIds}

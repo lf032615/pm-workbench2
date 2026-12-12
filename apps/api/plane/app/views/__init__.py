@@ -283,5 +283,7 @@ from .plan.base import (
     IssuePredecessorsEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,
+    ProjectPlanExportEndpoint,
     ProjectPlanRecalculateEndpoint,
+    ProjectPlanUndoEndpoint,
 )

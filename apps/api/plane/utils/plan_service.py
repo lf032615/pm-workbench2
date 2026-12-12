@@ -10,10 +10,21 @@ all read the plan the same way.
 """
 
 # Django imports
+import uuid
+
 from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
 
 # Module imports
-from plane.db.models import Issue, IssueScheduleDependency, ProjectCalendar, ProjectCalendarException
+from plane.db.models import (
+    Issue,
+    IssueScheduleDependency,
+    PlanChangeBatch,
+    Project,
+    ProjectCalendar,
+    ProjectCalendarException,
+)
 from plane.utils.plan_schedule import (
     PlanLink,
     PlanTask,
@@ -189,3 +200,114 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
             )
 
     return result
+
+
+def plan_version(project_id):
+    """Current version of the project plan (0 for a project nobody scheduled yet)."""
+
+    return Project.objects.filter(pk=project_id).values_list("plan_version", flat=True).first() or 0
+
+
+def bump_plan_version(project_id):
+    """Monotonic increment; returns the new value."""
+
+    Project.objects.filter(pk=project_id).update(plan_version=F("plan_version") + 1)
+    return plan_version(project_id)
+
+
+def dependency_snapshot(dependency):
+    """The minimum needed to put one edge back exactly as it was."""
+
+    return {
+        "source_issue_id": str(dependency.source_issue_id),
+        "target_issue_id": str(dependency.target_issue_id),
+        "relation_type": dependency.relation_type,
+        "lag_days": dependency.lag_days,
+    }
+
+
+def build_batch_payload(result, by_sequence, delete_ids=None, restore=None):
+    """Everything needed to put the plan back exactly where it was."""
+
+    dates = []
+    for change in result.changes:
+        issue = by_sequence.get(change.task_id)
+        if not issue:
+            continue
+        dates.append(
+            {
+                "issue_id": str(getattr(issue, "id", issue)),
+                "start": change.old_start.isoformat() if change.old_start else None,
+                "finish": change.old_finish.isoformat() if change.old_finish else None,
+            }
+        )
+
+    return {
+        "dates": dates,
+        "delete_dependencies": [str(item) for item in (delete_ids or [])],
+        "restore_dependencies": list(restore or []),
+    }
+
+
+def record_batch(project_id, kind, payload, user=None, batch_id=None):
+    """Persist the undo receipt of one write and return its id."""
+
+    batch_id = batch_id or uuid.uuid4()
+    PlanChangeBatch.objects.create(
+        project_id=project_id,
+        batch_id=batch_id,
+        kind=kind,
+        payload=payload,
+        created_by=user if getattr(user, "is_authenticated", False) else None,
+    )
+    return batch_id
+
+
+def undo_batch(project_id, batch_id):
+    """Replay a batch backwards: restore dates, drop added edges, rebuild removed ones."""
+
+    try:
+        batch_uuid = uuid.UUID(str(batch_id))
+    except (TypeError, ValueError):
+        return None
+
+    batch = (
+        PlanChangeBatch.objects.filter(project_id=project_id, batch_id=batch_uuid, undone_at__isnull=True)
+        .order_by("-created_at")
+        .first()
+    )
+    if not batch:
+        return None
+
+    payload = batch.payload or {}
+
+    with transaction.atomic():
+        for entry in payload.get("dates", []):
+            Issue.objects.filter(pk=entry.get("issue_id"), project_id=project_id).update(
+                start_date=entry.get("start"),
+                target_date=entry.get("finish"),
+            )
+
+        for dependency_id in payload.get("delete_dependencies", []):
+            IssueScheduleDependency.objects.filter(pk=dependency_id, project_id=project_id).delete()
+
+        for item in payload.get("restore_dependencies", []):
+            source_id = item.get("source_issue_id")
+            target_id = item.get("target_issue_id")
+            if not source_id or not target_id:
+                continue
+            IssueScheduleDependency.objects.update_or_create(
+                project_id=project_id,
+                source_issue_id=source_id,
+                target_issue_id=target_id,
+                deleted_at__isnull=True,
+                defaults={
+                    "relation_type": item.get("relation_type", "FS"),
+                    "lag_days": item.get("lag_days", 0),
+                },
+            )
+
+        batch.undone_at = timezone.now()
+        batch.save(update_fields=["undone_at", "updated_at"])
+
+    return bump_plan_version(project_id)

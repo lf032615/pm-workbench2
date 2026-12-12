@@ -40,7 +40,7 @@ type TDragState = {
 export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const { workspaceSlug, projectId } = useParams();
   const { blockIds, getBlockById } = useTimeLineChartStore();
-  const { fetchPlan, createDependency, removeDependency, getDependencies } = useProjectPlan();
+  const { fetchPlan, createDependency, removeDependency, undoBatch, getDependencies } = useProjectPlan();
   // refs
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TDragState | null>(null);
@@ -142,21 +142,30 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       const relationType = relationFromDrop(source.end, droppedOnLeftHalf);
 
       try {
-        const dependency = await createDependency(slug, currentProjectId, {
+        const result = await createDependency(slug, currentProjectId, {
           source_issue_id: source.sourceIssueId,
           target_issue_id: target.issueId,
           relation_type: relationType,
           lag_days: 0,
         });
+        const batchId = result?.batch_id;
         setToast({
           type: "success",
-          title: dependency ? `已建立 ${relationType} 依赖` : "依赖已存在",
-          message: dependency ? "后续任务日期已按依赖自动重排" : undefined,
+          title: result?.dependency ? `已建立 ${relationType} 依赖` : "依赖已存在",
+          message: result?.changes?.length
+            ? `${result.changes.length} 项工作项日期已按依赖自动重排`
+            : "后续任务日期无需调整",
+          actionItems:
+            batchId && slug && currentProjectId
+              ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+              : undefined,
         });
       } catch (error) {
+        const stale = (error as { stale?: boolean }).stale;
         setToast({
-          type: "error",
-          title: (error as { error?: string })?.error ?? "无法创建依赖关系",
+          type: stale ? "warning" : "error",
+          title: stale ? "计划已被他人修改，已刷新" : ((error as { error?: string })?.error ?? "无法创建依赖关系"),
+          message: stale ? "请确认最新排期后再拖一次" : undefined,
         });
       }
     },
@@ -178,10 +187,23 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
     if (!slug || !currentProjectId) return;
     setChip(null);
     try {
-      await removeDependency(slug, currentProjectId, dependencyId);
-      setToast({ type: "success", title: "已删除依赖关系", message: "日期保持不变" });
-    } catch {
-      setToast({ type: "error", title: "删除依赖失败" });
+      const result = await removeDependency(slug, currentProjectId, dependencyId);
+      const batchId = result?.batch_id;
+      setToast({
+        type: "success",
+        title: "已删除依赖关系",
+        message: "日期保持不变",
+        actionItems:
+          batchId && slug && currentProjectId
+            ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+            : undefined,
+      });
+    } catch (error) {
+      const stale = (error as { stale?: boolean }).stale;
+      setToast({
+        type: stale ? "warning" : "error",
+        title: stale ? "计划已被他人修改，已刷新" : "删除依赖失败",
+      });
     }
   };
 

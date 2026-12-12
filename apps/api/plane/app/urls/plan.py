@@ -8,7 +8,9 @@ from plane.app.views import (
     IssuePredecessorsEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,
+    ProjectPlanExportEndpoint,
     ProjectPlanRecalculateEndpoint,
+    ProjectPlanUndoEndpoint,
 )
 
 urlpatterns = [
@@ -31,5 +33,15 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/recalculate/",
         ProjectPlanRecalculateEndpoint.as_view(),
         name="project-plan-recalculate",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/batches/<uuid:batch_id>/undo/",
+        ProjectPlanUndoEndpoint.as_view(),
+        name="project-plan-undo",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/export/",
+        ProjectPlanExportEndpoint.as_view(),
+        name="project-plan-export",
     ),
 ]
