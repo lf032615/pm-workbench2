@@ -39,7 +39,16 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   // store hooks
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
   const { getIsIssuePeeked } = useIssueDetail();
-  const { getExpressionForSequence, savePredecessors, undoBatch } = useProjectPlan();
+  const {
+    getExpressionForSequence,
+    savePredecessors,
+    undoBatch,
+    getColumns,
+    getFields,
+    getFieldValue,
+    setFieldValue,
+    fetchFieldLibrary,
+  } = useProjectPlan();
   // states
   const [isEditingPredecessors, setIsEditingPredecessors] = useState(false);
   const [predecessorDraft, setPredecessorDraft] = useState("");
@@ -54,6 +63,34 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const projectId = (block?.data as { project_id?: string } | undefined)?.project_id;
   const sequenceId = (block?.data as { sequence_id?: number } | undefined)?.sequence_id ?? 0;
   const predecessorExpression = projectId ? getExpressionForSequence(projectId, sequenceId) : "";
+
+  useEffect(() => {
+    if (!projectId || !workspaceSlug || !showPredecessorColumn) return;
+    void fetchFieldLibrary(String(workspaceSlug), projectId).catch(() => undefined);
+  }, [projectId, workspaceSlug, showPredecessorColumn, fetchFieldLibrary]);
+
+  const customColumns =
+    showPredecessorColumn && projectId
+      ? getColumns(projectId).filter((column) => column.key.startsWith("field:") && column.visible)
+      : [];
+  const fieldList = projectId ? getFields(projectId) : [];
+  const fieldById: Record<string, (typeof fieldList)[number]> = {};
+  fieldList.forEach((field) => {
+    fieldById[field.id] = field;
+  });
+
+  const handleFieldCommit = async (fieldId: string, fieldName: string, next: unknown) => {
+    if (!projectId || !workspaceSlug) return;
+    try {
+      await setFieldValue(String(workspaceSlug), projectId, block.id, fieldId, next);
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: `「${fieldName}」保存失败`,
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    }
+  };
 
   const isBlockComplete = !!block?.start_date && !!block?.target_date;
   const duration = isBlockComplete ? getNumberOfDaysFromPosition(block?.position?.width) : undefined;
@@ -189,8 +226,118 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
               </span>
             </div>
           )}
+          {projectId &&
+            customColumns.map((column) => {
+              const field = fieldById[column.key.split(":")[1]];
+              if (!field) return null;
+              return (
+                <div
+                  key={column.key}
+                  className="flex flex-shrink-0 items-center"
+                  style={{ width: `${column.width}px` }}
+                >
+                  <PlanFieldCell
+                    type={field.field_type}
+                    options={field.options}
+                    value={getFieldValue(projectId, block.data.id, field.id)}
+                    onCommit={(next) => handleFieldCommit(field.id, field.name, next)}
+                  />
+                </div>
+              );
+            })}
         </div>
       </Row>
     </div>
   );
 });
+
+/**
+ * 自定义字段单元格：点一下就地编辑，回车／失焦提交，Esc 放弃。
+ * 下拉字段直接用原生 select，选中即写；都是图形内操作，不弹窗。
+ */
+function PlanFieldCell(props: {
+  type: string;
+  options: string[];
+  value: unknown;
+  onCommit: (next: unknown) => void | Promise<void>;
+}) {
+  const { type, options, value, onCommit } = props;
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [isEditing]);
+
+  const commit = () => {
+    setIsEditing(false);
+    const trimmed = draft.trim();
+    if (String(value ?? "") === trimmed) return;
+    void onCommit(trimmed === "" ? null : trimmed);
+  };
+
+  if (type === "select") {
+    return (
+      <select
+        className="h-6 w-full truncate rounded-xs border border-transparent bg-transparent px-1 text-body-xs-regular text-secondary outline-none hover:border-subtle focus:border-accent-strong"
+        value={typeof value === "string" ? value : ""}
+        onChange={(event) => void onCommit(event.target.value || null)}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <option value="">—</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
+  if (isEditing) {
+    return (
+      <input
+        ref={inputRef}
+        type={type === "number" ? "number" : type === "date" ? "date" : "text"}
+        className="h-6 w-full rounded-xs border border-subtle bg-surface-1 px-1 text-body-xs-regular text-primary outline-none focus:border-accent-strong"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setIsEditing(false);
+          }
+        }}
+      />
+    );
+  }
+
+  const display = value === null || value === undefined || value === "" ? "—" : String(value);
+
+  return (
+    <button
+      type="button"
+      title={display}
+      className={cn(
+        "h-6 w-full truncate rounded-xs px-1 text-left text-body-xs-regular hover:bg-layer-transparent-hover",
+        display === "—" ? "text-tertiary" : "text-secondary"
+      )}
+      onClick={(event) => {
+        event.stopPropagation();
+        setDraft(display === "—" ? "" : display);
+        setIsEditing(true);
+      }}
+    >
+      {display}
+    </button>
+  );
+}

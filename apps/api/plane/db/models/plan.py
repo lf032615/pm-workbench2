@@ -131,3 +131,106 @@ class PlanChangeBatch(ProjectBaseModel):
 
     def __str__(self):
         return f"{self.kind} {self.batch_id}"
+
+
+FIELD_TYPE_TEXT = "text"
+FIELD_TYPE_NUMBER = "number"
+FIELD_TYPE_DATE = "date"
+FIELD_TYPE_SELECT = "select"
+FIELD_TYPE_MEMBER = "member"
+
+FIELD_TYPE_CHOICES = (
+    (FIELD_TYPE_TEXT, "Text"),
+    (FIELD_TYPE_NUMBER, "Number"),
+    (FIELD_TYPE_DATE, "Date"),
+    (FIELD_TYPE_SELECT, "Select"),
+    (FIELD_TYPE_MEMBER, "Member"),
+)
+
+DEFAULT_FIELD_WIDTH = 120
+MIN_FIELD_WIDTH = 64
+MAX_FIELD_WIDTH = 480
+MAX_FIELDS_PER_PROJECT = 50
+
+
+class IssueCustomField(ProjectBaseModel):
+    """项目级自定义字段定义（ClickUp 式“字段库”）。
+
+    与 Plane 自带属性（状态／优先级／负责人等）并列，不替换它们：自带属性仍是列，
+    这里只补充“项目想记、Plane 没有”的字段，甘特左栏按这个表渲染可配置列。
+    """
+
+    name = models.CharField(max_length=255)
+    field_type = models.CharField(max_length=16, choices=FIELD_TYPE_CHOICES, default=FIELD_TYPE_TEXT)
+    options = models.JSONField(default=list, blank=True, help_text="下拉字段的可选值")
+    width = models.PositiveIntegerField(default=DEFAULT_FIELD_WIDTH)
+    sort_order = models.FloatField(default=65535)
+    show_in_gantt = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Issue Custom Field"
+        verbose_name_plural = "Issue Custom Fields"
+        db_table = "issue_custom_fields"
+        ordering = ("sort_order", "created_at")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "name"],
+                condition=Q(deleted_at__isnull=True),
+                name="uniq_active_custom_field_name",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.field_type})"
+
+
+class IssueCustomFieldValue(ProjectBaseModel):
+    """一条工作项字段值。值统一存 JSON，按字段类型解释，避免为每种类型加一列。"""
+
+    issue = models.ForeignKey("db.Issue", on_delete=models.CASCADE, related_name="custom_field_values")
+    field = models.ForeignKey(IssueCustomField, on_delete=models.CASCADE, related_name="values")
+    value = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Issue Custom Field Value"
+        verbose_name_plural = "Issue Custom Field Values"
+        db_table = "issue_custom_field_values"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["issue", "field"],
+                condition=Q(deleted_at__isnull=True),
+                name="uniq_active_custom_field_value",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["project", "field"], name="idx_custom_value_field"),
+        ]
+
+    def __str__(self):
+        return f"{self.issue_id}.{self.field_id}"
+
+
+class PlanColumnPreference(ProjectBaseModel):
+    """某个人在某个项目甘特左栏的列布局（顺序、宽度、显隐）。
+
+    列 key 有两种：Plane 自带列 name/predecessors/duration/assignees/dates，
+    以及自定义字段列 field:<uuid>。按用户存，避免一个人调宽度影响全组。
+    """
+
+    user = models.ForeignKey("db.User", on_delete=models.CASCADE, related_name="plan_column_preferences")
+    columns = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        verbose_name = "Plan Column Preference"
+        verbose_name_plural = "Plan Column Preferences"
+        db_table = "plan_column_preferences"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "user"],
+                condition=Q(deleted_at__isnull=True),
+                name="uniq_active_plan_column_pref",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.project_id}.{self.user_id}"

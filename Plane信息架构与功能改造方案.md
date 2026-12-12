@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.28 |
+| 版本 | v1.29 |
 | 日期 | 2026-12-12 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.29 | 2026-12-12 | P3-e 字段库与可配置列：新增 `IssueCustomField`（文本／数字／日期／下拉／成员）、`IssueCustomFieldValue`（JSON 值 + 唯一约束）、`PlanColumnPreference`（按用户存列布局）；四个接口开放字段 CRUD、批量取值与单格写入、列布局读写；甘特表头加 ClickUp 式“＋”菜单（勾选列／建字段／删字段），行内单元格就地编辑，列宽随字段定义回写。迁移 0135，check／makemigrations --check／ruff／49 项单测通过，前端 tsc／oxlint 0 错误。 |
 | v1.28 | 2026-12-12 | P3-d 计划层收口：MSPDI 导出（08:00／17:00、Relation Type 0–3、Lag 按十分之一分钟）；plan_version 乐观锁（冲突 409 并回带当前版本）；PlanChangeBatch 撤销批次（连线与左栏 toast 可撤销）；非甘特视图订阅版本号自动重取；表头不写关系文本、左栏与 ＋ 列配置仍待下一批。后端 49 项单测通过，前端 tsc／oxlint 0 错误。 |
 | v1.27 | 2026-12-12 | P3-c 左栏落地：计划数据收进 `projectPlan` store（按项目缓存依赖与前置表达式，写后按需 bump）；左栏名称与工期之间加固定 96px“前置任务”列，点击即改 `3FS+2D` 简写、Enter 提交、错误按后端提示；表头加同宽列名，Epic 甘特不显示。tsc／oxlint 0 错误。 |
 | v1.26 | 2026-12-12 | P3-b 前端接线第二批：甘特内容区叠加 SVG 依赖层（四种关系锚点、圆角正交折线、12px 命中带、悬停跟随光标的 ×、端口拖拽建链按落点定关系）；新增 `projectPlan` 刷新令牌与拖动工期后的 `/plan/recalculate/` 调用，建链即按最新日期重排；未改任何现有甘特外观。几何断言 4 条关系 + 落点矩阵通过，tsc／oxlint 0 错误。 |
@@ -2883,3 +2884,26 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 3. `tsc --noEmit`（apps/web）改动文件 0 错误；`oxlint` 六个前端文件 0 warnings 0 errors；`oxfmt` 已格式化。
 
 仍未做（下一批唯一剩余项）：表头“＋”任意增删列与列配置持久化（ClickUp 式）。当前“前置任务”列由 `showPredecessorColumn` 固定开关控制，列顺序与宽度尚无用户级配置；这条要落到 §22 的字段体系里一起做，避免先做一个读不到自定义字段的空壳。
+
+### 28.10 P3-e 字段库与可配置列（v1.29，§28.9 遗留项已补）
+
+这一批把“＋”从空壳做成真东西：先有字段，再有列。
+
+| 层 | 文件 | 内容 |
+| --- | --- | --- |
+| 字段定义 | `db/models/plan.py` `IssueCustomField` | 项目级字段：名称、类型（text／number／date／select／member）、下拉选项、列宽、排序、是否进甘特；同名唯一、单项目上限 50 |
+| 字段值 | `db/models/plan.py` `IssueCustomFieldValue` | `issue + field` 唯一，值统一存 JSON，按类型解释，不为每种类型加列 |
+| 列布局 | `db/models/plan.py` `PlanColumnPreference` | 按“项目 + 用户”存 `[{key, width, visible}]`，key 可为 `name/predecessors/duration/assignees/dates` 或 `field:<uuid>` |
+| 接口 | `app/views/plan/fields.py` | `GET/POST /plan/fields/`、`PATCH/DELETE /plan/fields/<id>/`、`GET/PATCH /plan/field-values/`、`GET/PATCH /plan/columns/` |
+| 表头 | `components/gantt-chart/sidebar/plan-columns-menu.tsx` | 贴在表头最后的“＋”：勾选即显隐列、可新建字段（名 + 类型）、可删字段，全部贴着表头展开，无弹窗 |
+| 行内 | `components/gantt-chart/sidebar/issues/block.tsx` | 自定义列按存下来的宽度渲染；文本／数字／日期点一下就地输入（Enter 提交、Esc 取消、失焦提交），下拉用原生 select 选中即写；写入乐观更新，失败回滚并 toast |
+
+口径与约束：
+
+1. 字段值写入不动 `plan_version`——它不改日期、不触发重排，也不进撤销批次。
+2. 列宽写回字段定义（`PATCH /plan/columns/` 里同步 `IssueCustomField.width`），别人第一次打开拿到同一宽度；显隐仍按人存。
+3. 值按类型校验：数字、`YYYY-MM-DD`、下拉值必须在选项内，越界直接返回中文错误而不是静默丢值。
+4. 删字段连带删值并把它从列布局里摘掉，避免留下指向空字段的列。
+5. “前置任务”列仍由 `showPredecessorColumn` 决定是否出现（Epic 甘特不显示），自定义列跟随同一开关。
+
+验证：迁移 `0135_custom_fields_and_columns`；`manage.py check` 0 issues；`makemigrations --check` No changes detected；ruff 三个文件 All checks passed；计划单测 49 passed；前端 `tsc --noEmit` 改动文件 0 错误，`oxlint` 0 errors（5 条 perf 提示为既有规则风格）。

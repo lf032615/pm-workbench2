@@ -76,3 +76,37 @@ export interface IPlanDependencyUpdatePayload {
   relation_type?: TPlanRelationType;
   lag_days?: number;
 }
+
+/** ClickUp 式字段库：项目自定义字段 + 每人的左栏列布局。 */
+export type TCustomFieldType = "text" | "number" | "date" | "select" | "member";
+
+export interface IPlanCustomField {
+  id: string;
+  name: string;
+  field_type: TCustomFieldType;
+  options: string[];
+  width: number;
+  sort_order: number;
+  show_in_gantt: boolean;
+  value?: unknown;
+}
+
+export interface IPlanCustomFieldListResponse {
+  fields: IPlanCustomField[];
+  types: TCustomFieldType[];
+}
+
+export interface IPlanColumn {
+  /** `name` / `predecessors` / `duration` / `assignees` / `dates` / `field:<uuid>` */
+  key: string;
+  width: number;
+  visible: boolean;
+}
+
+export interface IPlanColumnListResponse {
+  columns: IPlanColumn[];
+  builtin_keys: string[];
+}
+
+/** `issue_id -> field_id -> value` */
+export type TCustomFieldValueMap = Record<string, Record<string, unknown>>;

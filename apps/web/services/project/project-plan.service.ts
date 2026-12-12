@@ -7,12 +7,18 @@
 // plane imports
 import { API_BASE_URL } from "@plane/constants";
 import type {
+  IPlanColumn,
+  IPlanColumnListResponse,
+  IPlanCustomField,
+  IPlanCustomFieldListResponse,
   IPlanDependencyListResponse,
   IPlanDependencyPayload,
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
   IPlanResult,
+  TCustomFieldType,
+  TCustomFieldValueMap,
 } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -120,6 +126,91 @@ export class ProjectPlanService extends APIService {
 
   async exportMspdi(workspaceSlug: string, projectId: string): Promise<Blob> {
     return this.get(`${this.basePath(workspaceSlug, projectId)}/export/`, {}, { responseType: "blob" })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getFields(workspaceSlug: string, projectId: string): Promise<IPlanCustomFieldListResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/fields/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async createField(
+    workspaceSlug: string,
+    projectId: string,
+    data: { name: string; field_type: TCustomFieldType; options?: string[] }
+  ): Promise<IPlanCustomField> {
+    return this.post(`${this.basePath(workspaceSlug, projectId)}/fields/`, data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async updateField(
+    workspaceSlug: string,
+    projectId: string,
+    fieldId: string,
+    data: Partial<{ name: string; width: number; options: string[]; show_in_gantt: boolean }>
+  ): Promise<IPlanCustomField> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/fields/${fieldId}/`, data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async deleteField(workspaceSlug: string, projectId: string, fieldId: string): Promise<void> {
+    return this.delete(`${this.basePath(workspaceSlug, projectId)}/fields/${fieldId}/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getFieldValues(
+    workspaceSlug: string,
+    projectId: string,
+    issueIds: string[]
+  ): Promise<{ values: TCustomFieldValueMap }> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/field-values/`, { issue_ids: issueIds.join(",") })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async setFieldValue(
+    workspaceSlug: string,
+    projectId: string,
+    data: { issue_id: string; field_id: string; value: unknown }
+  ): Promise<{ issue_id: string; field_id: string; value: unknown }> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/field-values/`, data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getColumns(workspaceSlug: string, projectId: string): Promise<IPlanColumnListResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/columns/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async saveColumns(
+    workspaceSlug: string,
+    projectId: string,
+    columns: IPlanColumn[]
+  ): Promise<IPlanColumnListResponse> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/columns/`, { columns })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

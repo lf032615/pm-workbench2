@@ -6,6 +6,7 @@
 
 import type { RefObject } from "react";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 import { useTranslation } from "@plane/i18n";
 // components
 import type { IBlockUpdateData } from "@plane/types";
@@ -15,8 +16,10 @@ import { MultipleSelectGroupAction } from "@/components/core/multiple-select";
 // helpers
 // hooks
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // constants
 import { GANTT_SELECT_GROUP, HEADER_HEIGHT, SIDEBAR_WIDTH } from "../constants";
+import { PlanColumnsMenu } from "./plan-columns-menu";
 
 type Props = {
   blockIds: string[];
@@ -53,6 +56,18 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
   } = props;
 
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
+  const { projectId } = useParams();
+  const { getFields, getColumns } = useProjectPlan();
+  const currentProjectId = projectId ? String(projectId) : "";
+  const fieldById: Record<string, { name: string }> = {};
+  getFields(currentProjectId).forEach((field) => {
+    fieldById[field.id] = field;
+  });
+  const customColumns = showPredecessorColumn
+    ? getColumns(currentProjectId)
+        .filter((column) => column.key.startsWith("field:") && column.visible)
+        .map((column) => ({ ...column, name: fieldById[column.key.split(":")[1]]?.name ?? "字段" }))
+    : [];
 
   return (
     <Row
@@ -90,6 +105,18 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
         <div className="flex flex-shrink-0 items-center gap-2">
           {showPredecessorColumn && <h6 className="w-[96px] text-right">{"前置任务"}</h6>}
           <h6>{t("common.duration")}</h6>
+          {showPredecessorColumn &&
+            customColumns.map((column) => (
+              <h6
+                key={column.key}
+                className="truncate text-left"
+                style={{ width: `${column.width}px` }}
+                title={column.name}
+              >
+                {column.name}
+              </h6>
+            ))}
+          {showPredecessorColumn && <PlanColumnsMenu />}
         </div>
       </Row>
 

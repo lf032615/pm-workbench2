@@ -6,6 +6,10 @@ from django.urls import path
 
 from plane.app.views import (
     IssuePredecessorsEndpoint,
+    ProjectCustomFieldDetailEndpoint,
+    ProjectCustomFieldEndpoint,
+    ProjectCustomFieldValuesEndpoint,
+    ProjectPlanColumnsEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,
     ProjectPlanExportEndpoint,
@@ -43,5 +47,25 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/export/",
         ProjectPlanExportEndpoint.as_view(),
         name="project-plan-export",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/fields/",
+        ProjectCustomFieldEndpoint.as_view(),
+        name="project-custom-fields",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/fields/<uuid:field_id>/",
+        ProjectCustomFieldDetailEndpoint.as_view(),
+        name="project-custom-field-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/field-values/",
+        ProjectCustomFieldValuesEndpoint.as_view(),
+        name="project-custom-field-values",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/columns/",
+        ProjectPlanColumnsEndpoint.as_view(),
+        name="project-plan-columns",
     ),
 ]

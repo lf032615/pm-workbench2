@@ -7,10 +7,14 @@
 import { action, makeObservable, observable, runInAction } from "mobx";
 // plane imports
 import type {
+  IPlanColumn,
+  IPlanCustomField,
   IPlanDependency,
   IPlanDependencyPayload,
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
+  TCustomFieldType,
+  TCustomFieldValueMap,
 } from "@plane/types";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // store
@@ -24,6 +28,12 @@ type TProjectPlanState = {
   expressions: Record<string, string>;
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
   version: number;
+  /** ClickUp 式字段库：项目自定义字段定义。 */
+  fields: IPlanCustomField[];
+  /** `issue_id -> field_id -> value`，甘特左栏自定义列直接读这里。 */
+  fieldValues: TCustomFieldValueMap;
+  /** 每个用户在本项目左栏的列顺序／宽度／显隐。 */
+  columns: IPlanColumn[];
   loaded: boolean;
   loading: boolean;
 };
@@ -32,6 +42,9 @@ const emptyState = (): TProjectPlanState => ({
   dependencies: [],
   expressions: {},
   version: 0,
+  fields: [],
+  fieldValues: {},
+  columns: [],
   loaded: false,
   loading: false,
 });
@@ -74,6 +87,31 @@ export interface IPlanStore {
     expression: string
   ) => Promise<IPlanPredecessorResult>;
   undoBatch: (workspaceSlug: string, projectId: string, batchId: string) => Promise<void>;
+  getFields: (projectId: string) => IPlanCustomField[];
+  getColumns: (projectId: string) => IPlanColumn[];
+  getFieldValue: (projectId: string, issueId: string, fieldId: string) => unknown;
+  fetchFieldLibrary: (workspaceSlug: string, projectId: string, force?: boolean) => Promise<void>;
+  fetchFieldValues: (workspaceSlug: string, projectId: string, issueIds: string[]) => Promise<void>;
+  createField: (
+    workspaceSlug: string,
+    projectId: string,
+    data: { name: string; field_type: TCustomFieldType; options?: string[] }
+  ) => Promise<IPlanCustomField>;
+  updateField: (
+    workspaceSlug: string,
+    projectId: string,
+    fieldId: string,
+    data: Partial<{ name: string; width: number; options: string[]; show_in_gantt: boolean }>
+  ) => Promise<void>;
+  deleteField: (workspaceSlug: string, projectId: string, fieldId: string) => Promise<void>;
+  setFieldValue: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    fieldId: string,
+    value: unknown
+  ) => Promise<void>;
+  saveColumns: (workspaceSlug: string, projectId: string, columns: IPlanColumn[]) => Promise<void>;
   reset: () => void;
 }
 
@@ -212,5 +250,127 @@ export class ProjectPlanStore implements IPlanStore {
     });
     await this.fetchPlan(workspaceSlug, projectId, true);
     this.bumpVersion();
+  };
+
+  getFields = (projectId: string) => this.planByProject[projectId]?.fields ?? [];
+
+  getColumns = (projectId: string) => this.planByProject[projectId]?.columns ?? [];
+
+  getFieldValue = (projectId: string, issueId: string, fieldId: string) =>
+    this.planByProject[projectId]?.fieldValues?.[issueId]?.[fieldId] ?? null;
+
+  /** 字段定义 + 列布局一次拉齐：左栏表头与行都依赖这两份数据。 */
+  fetchFieldLibrary = async (workspaceSlug: string, projectId: string, force = false) => {
+    const state = this.ensureState(projectId);
+    if (!force && state.fields.length > 0 && state.columns.length > 0) return;
+
+    const [fieldResponse, columnResponse] = await Promise.all([
+      planService.getFields(workspaceSlug, projectId),
+      planService.getColumns(workspaceSlug, projectId),
+    ]);
+
+    runInAction(() => {
+      state.fields = fieldResponse.fields ?? [];
+      state.columns = columnResponse.columns ?? [];
+    });
+  };
+
+  fetchFieldValues = async (workspaceSlug: string, projectId: string, issueIds: string[]) => {
+    if (!issueIds.length) return;
+    const state = this.ensureState(projectId);
+    const response = await planService.getFieldValues(workspaceSlug, projectId, issueIds);
+    runInAction(() => {
+      state.fieldValues = { ...state.fieldValues, ...(response.values ?? {}) };
+    });
+  };
+
+  createField = async (
+    workspaceSlug: string,
+    projectId: string,
+    data: { name: string; field_type: TCustomFieldType; options?: string[] }
+  ) => {
+    const field = await planService.createField(workspaceSlug, projectId, data);
+    await this.fetchFieldLibrary(workspaceSlug, projectId, true);
+    return field;
+  };
+
+  updateField = async (
+    workspaceSlug: string,
+    projectId: string,
+    fieldId: string,
+    data: Partial<{ name: string; width: number; options: string[]; show_in_gantt: boolean }>
+  ) => {
+    await planService.updateField(workspaceSlug, projectId, fieldId, data);
+    await this.fetchFieldLibrary(workspaceSlug, projectId, true);
+  };
+
+  deleteField = async (workspaceSlug: string, projectId: string, fieldId: string) => {
+    const state = this.ensureState(projectId);
+    await planService.deleteField(workspaceSlug, projectId, fieldId);
+    const remaining = state.columns.filter((column) => column.key !== `field:${fieldId}`);
+    if (remaining.length !== state.columns.length) {
+      await planService.saveColumns(workspaceSlug, projectId, remaining);
+    }
+    await this.fetchFieldLibrary(workspaceSlug, projectId, true);
+  };
+
+  setFieldValue = async (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    fieldId: string,
+    value: unknown
+  ) => {
+    const state = this.ensureState(projectId);
+    const previous = state.fieldValues?.[issueId]?.[fieldId] ?? null;
+
+    // 乐观写入：输入即生效，失败回滚并抛给调用方提示。
+    runInAction(() => {
+      state.fieldValues = {
+        ...state.fieldValues,
+        [issueId]: { ...(state.fieldValues?.[issueId] ?? {}), [fieldId]: value },
+      };
+    });
+
+    try {
+      const response = await planService.setFieldValue(workspaceSlug, projectId, {
+        issue_id: issueId,
+        field_id: fieldId,
+        value,
+      });
+      runInAction(() => {
+        state.fieldValues = {
+          ...state.fieldValues,
+          [issueId]: { ...(state.fieldValues?.[issueId] ?? {}), [fieldId]: response.value },
+        };
+      });
+    } catch (error) {
+      runInAction(() => {
+        state.fieldValues = {
+          ...state.fieldValues,
+          [issueId]: { ...(state.fieldValues?.[issueId] ?? {}), [fieldId]: previous },
+        };
+      });
+      throw error;
+    }
+  };
+
+  saveColumns = async (workspaceSlug: string, projectId: string, columns: IPlanColumn[]) => {
+    const state = this.ensureState(projectId);
+    const previous = state.columns;
+    runInAction(() => {
+      state.columns = columns;
+    });
+    try {
+      const response = await planService.saveColumns(workspaceSlug, projectId, columns);
+      runInAction(() => {
+        state.columns = response.columns ?? columns;
+      });
+    } catch (error) {
+      runInAction(() => {
+        state.columns = previous;
+      });
+      throw error;
+    }
   };
 }

@@ -287,3 +287,9 @@ from .plan.base import (
     ProjectPlanRecalculateEndpoint,
     ProjectPlanUndoEndpoint,
 )
+from .plan.fields import (
+    ProjectCustomFieldDetailEndpoint,
+    ProjectCustomFieldEndpoint,
+    ProjectCustomFieldValuesEndpoint,
+    ProjectPlanColumnsEndpoint,
+)
