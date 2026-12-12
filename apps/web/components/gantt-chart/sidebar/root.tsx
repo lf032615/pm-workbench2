@@ -5,12 +5,14 @@
  */
 
 import type { RefObject } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@plane/i18n";
 // components
 import type { IBlockUpdateData } from "@plane/types";
 import { Row, ERowVariant } from "@plane/blocks/layout";
+import { setToast } from "@plane/blocks/toast";
 import { cn } from "@plane/utils";
 import { MultipleSelectGroupAction } from "@/components/core/multiple-select";
 // helpers
@@ -56,18 +58,49 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
   } = props;
 
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
-  const { projectId } = useParams();
-  const { getFields, getColumns } = useProjectPlan();
+  const { workspaceSlug, projectId } = useParams();
+  const { getFields, getColumns, saveColumns } = useProjectPlan();
   const currentProjectId = projectId ? String(projectId) : "";
   const fieldById: Record<string, { name: string }> = {};
   getFields(currentProjectId).forEach((field) => {
     fieldById[field.id] = field;
   });
-  const customColumns = showPredecessorColumn
+  /** 名称列钉在最左（与 ClickUp 一致），其余列可拖拽换位。 */
+  const orderedColumns = showPredecessorColumn
     ? getColumns(currentProjectId)
-        .filter((column) => column.key.startsWith("field:") && column.visible)
-        .map((column) => ({ ...column, name: fieldById[column.key.split(":")[1]]?.name ?? "字段" }))
+        .filter((column) => column.key !== "name" && column.visible)
+        .map((column) => ({
+          ...column,
+          name:
+            column.key === "predecessors"
+              ? "前置任务"
+              : column.key === "duration"
+                ? t("common.duration")
+                : (fieldById[column.key.split(":")[1]]?.name ?? "字段"),
+        }))
     : [];
+
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
+  const handleDropOn = async (targetKey: string) => {
+    const sourceKey = draggingKey;
+    setDraggingKey(null);
+    if (!sourceKey || sourceKey === targetKey || !currentProjectId || !workspaceSlug) return;
+
+    const columns = [...getColumns(currentProjectId)];
+    const sourceIndex = columns.findIndex((column) => column.key === sourceKey);
+    const targetIndex = columns.findIndex((column) => column.key === targetKey);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    const [moved] = columns.splice(sourceIndex, 1);
+    columns.splice(targetIndex, 0, moved);
+
+    try {
+      await saveColumns(String(workspaceSlug), currentProjectId, columns);
+    } catch {
+      setToast({ type: "error", title: "列顺序保存失败" });
+    }
+  };
 
   return (
     <Row
@@ -103,19 +136,33 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
           <h6>{title}</h6>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
-          {showPredecessorColumn && <h6 className="w-[96px] text-right">{"前置任务"}</h6>}
-          <h6>{t("common.duration")}</h6>
-          {showPredecessorColumn &&
-            customColumns.map((column) => (
-              <h6
-                key={column.key}
-                className="truncate text-left"
-                style={{ width: `${column.width}px` }}
-                title={column.name}
-              >
-                {column.name}
-              </h6>
-            ))}
+          {orderedColumns.map((column) => (
+            <div
+              key={column.key}
+              draggable
+              title={`${column.name}（拖拽调整列顺序）`}
+              className={cn(
+                "flex cursor-grab items-center overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
+                draggingKey === column.key && "opacity-50"
+              )}
+              style={{ width: `${column.width}px` }}
+              onDragStart={(event) => {
+                setDraggingKey(column.key);
+                event.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+              }}
+              onDragEnd={() => setDraggingKey(null)}
+              onDrop={(event) => {
+                event.preventDefault();
+                void handleDropOn(column.key);
+              }}
+            >
+              <h6 className="truncate">{column.name}</h6>
+            </div>
+          ))}
           {showPredecessorColumn && <PlanColumnsMenu />}
         </div>
       </Row>

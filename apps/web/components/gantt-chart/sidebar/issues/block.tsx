@@ -69,9 +69,9 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     void fetchFieldLibrary(String(workspaceSlug), projectId).catch(() => undefined);
   }, [projectId, workspaceSlug, showPredecessorColumn, fetchFieldLibrary]);
 
-  const customColumns =
+  const orderedCells =
     showPredecessorColumn && projectId
-      ? getColumns(projectId).filter((column) => column.key.startsWith("field:") && column.visible)
+      ? getColumns(projectId).filter((column) => column.key !== "name" && column.visible)
       : [];
   const fieldList = projectId ? getFields(projectId) : [];
   const fieldById: Record<string, (typeof fieldList)[number]> = {};
@@ -179,72 +179,83 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
           <div className="flex-grow truncate">
             <IssueGanttSidebarBlock issueId={block.data.id} isEpic={isEpic} />
           </div>
-          {showPredecessorColumn && (
-            <div className="flex w-[96px] flex-shrink-0 items-center justify-end">
-              {isEditingPredecessors ? (
-                <input
-                  ref={predecessorInputRef}
-                  className="w-full rounded-xs border border-subtle bg-surface-1 px-1 py-0.5 text-right text-body-xs-regular text-primary outline-none focus:border-accent-strong"
-                  value={predecessorDraft}
-                  placeholder="3FS+2D"
-                  onChange={(event) => setPredecessorDraft(event.target.value)}
-                  onBlur={() => void handleSavePredecessors()}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      void handleSavePredecessors();
-                    }
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      setIsEditingPredecessors(false);
-                    }
-                  }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  title={predecessorExpression || "点击填写前置任务，如 3FS+2D,5SS"}
-                  className={cn(
-                    "max-w-full truncate rounded-xs px-1 py-0.5 text-right text-body-xs-regular hover:bg-layer-transparent-hover",
-                    predecessorExpression ? "text-secondary" : "text-tertiary"
+          {orderedCells.map((column) => {
+            const widthStyle = { width: `${column.width}px` };
+
+            if (column.key === "predecessors") {
+              return (
+                <div key={column.key} className="flex flex-shrink-0 items-center justify-end" style={widthStyle}>
+                  {isEditingPredecessors ? (
+                    <input
+                      ref={predecessorInputRef}
+                      className="w-full rounded-xs border border-subtle bg-surface-1 px-1 py-0.5 text-right text-body-xs-regular text-primary outline-none focus:border-accent-strong"
+                      value={predecessorDraft}
+                      placeholder="3FS+2D"
+                      onChange={(event) => setPredecessorDraft(event.target.value)}
+                      onBlur={() => void handleSavePredecessors()}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void handleSavePredecessors();
+                        }
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          setIsEditingPredecessors(false);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      title={predecessorExpression || "点击填写前置任务，如 3FS+2D,5SS"}
+                      className={cn(
+                        "max-w-full truncate rounded-xs px-1 py-0.5 text-right text-body-xs-regular hover:bg-layer-transparent-hover",
+                        predecessorExpression ? "text-secondary" : "text-tertiary"
+                      )}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setPredecessorDraft(predecessorExpression);
+                        setIsEditingPredecessors(true);
+                      }}
+                    >
+                      {predecessorExpression || "—"}
+                    </button>
                   )}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setPredecessorDraft(predecessorExpression);
-                    setIsEditingPredecessors(true);
-                  }}
-                >
-                  {predecessorExpression || "—"}
-                </button>
-              )}
-            </div>
-          )}
-          {duration && (
-            <div className="flex-shrink-0 text-body-xs-regular text-secondary">
-              <span>
-                {duration} day{duration > 1 ? "s" : ""}
-              </span>
-            </div>
-          )}
-          {projectId &&
-            customColumns.map((column) => {
-              const field = fieldById[column.key.split(":")[1]];
-              if (!field) return null;
+                </div>
+              );
+            }
+
+            if (column.key === "duration") {
               return (
                 <div
                   key={column.key}
-                  className="flex flex-shrink-0 items-center"
-                  style={{ width: `${column.width}px` }}
+                  className="flex flex-shrink-0 items-center justify-end text-body-xs-regular text-secondary"
+                  style={widthStyle}
                 >
-                  <PlanFieldCell
-                    type={field.field_type}
-                    options={field.options}
-                    value={getFieldValue(projectId, block.data.id, field.id)}
-                    onCommit={(next) => handleFieldCommit(field.id, field.name, next)}
-                  />
+                  {duration ? (
+                    <span>
+                      {duration} day{duration > 1 ? "s" : ""}
+                    </span>
+                  ) : null}
                 </div>
               );
-            })}
+            }
+
+            if (!column.key.startsWith("field:") || !projectId) return null;
+            const field = fieldById[column.key.split(":")[1]];
+            if (!field) return null;
+
+            return (
+              <div key={column.key} className="flex flex-shrink-0 items-center" style={widthStyle}>
+                <PlanFieldCell
+                  type={field.field_type}
+                  options={field.options}
+                  value={getFieldValue(projectId, block.data.id, field.id)}
+                  onCommit={(next) => handleFieldCommit(field.id, field.name, next)}
+                />
+              </div>
+            );
+          })}
         </div>
       </Row>
     </div>
