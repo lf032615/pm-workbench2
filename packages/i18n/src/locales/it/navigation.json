@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Clienti",
     "more": "Altro",
     "hide": "Nascondi",
     "stickies": "Stickies",
     "your_work": "Il tuo lavoro",
     "projects": "Progetti",
     "pages": "Pagine",
+    "calendars": "Calendari",
     "new_work_item": "Nuovo elemento di lavoro",
     "home": "Home",
     "inbox": "Posta in arrivo",
@@ -31,6 +34,10 @@
     "epics": "Epiche",
     "upgrade_plan": "Piano di aggiornamento",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "Panoramica",
+    "templates": "Modelli",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

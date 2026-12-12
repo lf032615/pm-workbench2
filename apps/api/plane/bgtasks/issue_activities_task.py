@@ -29,6 +29,7 @@ from plane.db.models import (
     Label,
     Module,
     Project,
+    ProjectCalendar,
     State,
     User,
     EstimatePoint,
@@ -165,6 +166,61 @@ def track_parent(
                 epoch=epoch,
             )
         )
+
+
+# Track changes in the working calendar of a work item
+def track_calendar(
+    requested_data,
+    current_instance,
+    issue_id,
+    project_id,
+    workspace_id,
+    actor_id,
+    issue_activities,
+    epoch,
+):
+    current_calendar_id = current_instance.get("calendar_id")
+    requested_calendar_id = requested_data.get("calendar_id")
+
+    if current_calendar_id == requested_calendar_id:
+        return
+
+    if current_calendar_id is not None and not is_valid_uuid(current_calendar_id):
+        return
+    if requested_calendar_id is not None and not is_valid_uuid(requested_calendar_id):
+        return
+
+    old_calendar = (
+        ProjectCalendar.objects.filter(pk=current_calendar_id, project_id=project_id).first()
+        if current_calendar_id is not None
+        else None
+    )
+    new_calendar = (
+        ProjectCalendar.objects.filter(pk=requested_calendar_id, project_id=project_id).first()
+        if requested_calendar_id is not None
+        else None
+    )
+
+    default_calendar = ProjectCalendar.objects.filter(project_id=project_id, is_default=True).first()
+    old_value = old_calendar.name if old_calendar is not None else (default_calendar.name if default_calendar else "")
+    new_value = new_calendar.name if new_calendar is not None else (default_calendar.name if default_calendar else "")
+
+    issue_activities.append(
+        IssueActivity(
+            issue_id=issue_id,
+            actor_id=actor_id,
+            verb="updated",
+            old_value=old_value,
+            new_value=new_value,
+            field="calendar",
+            project_id=project_id,
+            workspace_id=workspace_id,
+            comment="updated the working calendar to",
+            old_identifier=(old_calendar.id if old_calendar is not None else None),
+            new_identifier=(new_calendar.id if new_calendar is not None else None),
+            epoch=epoch,
+        )
+    )
 
 
 # Track changes in priority
@@ -644,6 +700,7 @@ def update_issue_activity(
         "label_ids": track_labels,
         "assignee_ids": track_assignees,
         "estimate_point": track_estimate_points,
+        "calendar_id": track_calendar,
         "archived_at": track_archive_at,
         "closed_to": track_closed_to,
         # External endpoint keys

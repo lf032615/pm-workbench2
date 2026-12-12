@@ -328,6 +328,62 @@
         "work_item": "Nie znaleziono szablonów.",
         "project": "Nie znaleziono szablonów."
       }
+    },
+    "list": {
+      "updated_by": "Zmienione przez {name}",
+      "updated_by_unknown": "Zmienione przez nieznanego użytkownika",
+      "updated_at": "Zmieniono {date}",
+      "duplicate": "Duplikuj",
+      "more": "Więcej akcji",
+      "copy_name": "Kopia {name}",
+      "empty": {
+        "archived": "Zarchiwizowane szablony pojawią się tutaj."
+      },
+      "tabs": {
+        "all": "Wszystkie",
+        "work_item": "Elementy pracy",
+        "page": "Strony",
+        "archived": "Zarchiwizowane",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Element pracy",
+        "page": "Strona",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Nie udało się zapisać szablonu.",
+        "action_failed": "Akcja nie powiodła się. Spróbuj ponownie."
+      },
+      "toasts": {
+        "duplicated": "Szablon zduplikowany",
+        "archived": "Szablon zarchiwizowany",
+        "restored": "Szablon przywrócony",
+        "page_created": "Strona utworzona z szablonu"
+      },
+      "fields": {
+        "default_title": "Domyślny tytuł",
+        "default_content": "Domyślna treść"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "Search wiki pages",
+    "tabs": {
+      "all": "All",
+      "wiki": "Standalone",
+      "project": "Project pages",
+      "archived": "Archived"
+    },
+    "empty": {
+      "title": "No pages yet",
+      "description": "Pages created in this workspace's projects appear here.",
+      "page_body": "This page has no content yet.",
+      "page_not_found": "Không tìm thấy trang",
+      "page_not_found_hint": "Trang này không tồn tại hoặc bạn không có quyền xem.",
+      "filtered_title": "Không có trang phù hợp",
+      "filtered_description": "Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc."
+    },
+    "source": {
+      "wiki": "Standalone",
+      "project": "Project"
+    },
+    "badges": {
+      "page_archived": "Page archived",
+      "project_archived": "Project archived"
+    },
     "upgrade_flow": {
       "title": "Nâng cấp để mở khóa Wiki",
       "description": "Mở khóa trang công khai, lịch sử phiên bản, trang được chia sẻ, cộng tác thời gian thực và trang không gian làm việc cho wiki, tài liệu toàn công ty và cơ sở kiến thức với Plane Pro.",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "Trang lồng nhau yêu cầu gói trả phí. Nâng cấp để mở khóa."
+    },
+    "create": {
+      "button": "New wiki page",
+      "title": "New wiki page",
+      "name": "Title",
+      "name_placeholder": "Untitled",
+      "access": "Visibility",
+      "access_public": "All workspace members",
+      "access_private": "Only me",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "name_required": "Please enter a page title.",
+      "create_failed": "Could not create the page. Please try again.",
+      "created": "Page created"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Restore",
+      "archived_toast": "Page archived",
+      "unarchived_toast": "Page restored"
+    },
+    "toolbar": {
+      "favorites": "Chỉ mục yêu thích",
+      "project_filter": "Dự án",
+      "all_projects": "Tất cả dự án",
+      "grouped": "Đã nhóm theo nguồn",
+      "ungrouped": "Không nhóm",
+      "group_by_source": "Nhóm theo nguồn",
+      "sort_updated_at": "Sửa đổi lần cuối",
+      "sort_created_at": "Ngày tạo",
+      "sort_name": "Tên",
+      "expand": "Mở rộng",
+      "collapse": "Thu gọn",
+      "updated_by": "Được sửa bởi {name}",
+      "updated_by_unknown": "Được sửa bởi người dùng không xác định",
+      "updated_at": "Đã sửa {date}",
+      "add_to_folder": "Add to folder",
+      "no_folders": "No folders yet",
+      "folder_toast": "Added to {name}"
     }
   }
 }

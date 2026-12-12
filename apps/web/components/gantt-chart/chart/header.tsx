@@ -19,6 +19,7 @@ import { VIEWS_LIST } from "@/components/gantt-chart/data";
 // hooks
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
+import { MIN_CALENDAR_DAY_WIDTH } from "../blocks/bar-calendar-segments";
 import { GANTT_BREADCRUMBS_HEIGHT } from "../constants";
 
 type Props = {
@@ -36,13 +37,31 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const { blockIds, fullScreenMode, handleChartView, handleToday, loaderTitle, toggleFullScreenMode, showToday } =
     props;
   // chart hook
-  const { currentView } = useTimeLineChartStore();
+  const { currentView, currentViewData } = useTimeLineChartStore();
+  // day-level shading only reads as days from the month view up, so the key follows the same rule
+  const showCalendarKey = (currentViewData?.data.dayWidth ?? 0) >= MIN_CALENDAR_DAY_WIDTH;
 
   return (
     <Row
       className="relative flex w-full flex-shrink-0 flex-wrap items-center gap-2 bg-surface-1 py-2 whitespace-nowrap"
       style={{ height: `${GANTT_BREADCRUMBS_HEIGHT}px` }}
     >
+      <div className="ml-auto flex items-center gap-3 text-caption-sm-regular text-tertiary">
+        {/* Calendar key: the grey gap is a non-working day, the blue rule marks a make-up day that still counts */}
+        {showCalendarKey && (
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs border border-subtle bg-layer-1" />
+              {t("project_calendars.legend_non_working")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-info-primary" />
+              {t("project_calendars.legend_makeup_note")}
+            </span>
+          </div>
+        )}
+      </div>
+
       <div className="ml-auto">
         <div className="ml-auto text-caption-sm-medium text-tertiary">
           {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}

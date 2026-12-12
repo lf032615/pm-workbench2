@@ -49,7 +49,22 @@ class Page(BaseModel):
     view_props = models.JSONField(default=get_view_props)
     logo_props = models.JSONField(default=dict)
     is_global = models.BooleanField(default=False)
+    # 统一 Wiki：独立 Wiki 页面（wiki，不挂项目）与项目页面（project）的显式区分
+    page_kind = models.CharField(
+        max_length=10,
+        choices=(("wiki", "Wiki"), ("project", "Project")),
+        default="project",
+        db_index=True,
+    )
     projects = models.ManyToManyField("db.Project", related_name="pages", through="db.ProjectPage")
+    customer = models.ForeignKey(
+        "db.Customer",
+        on_delete=models.SET_NULL,
+        related_name="pages",
+        null=True,
+        blank=True,
+        db_index=True,
+    )
     moved_to_page = models.UUIDField(null=True, blank=True)
     moved_to_project = models.UUIDField(null=True, blank=True)
     sort_order = models.FloatField(default=DEFAULT_SORT_ORDER)

@@ -22,6 +22,7 @@ from plane.db.models import (
 )
 from plane.db.models.state import DEFAULT_STATES
 from plane.license.models import Instance
+from plane.utils.project_calendar import ensure_default_calendar
 
 User = get_user_model()
 logger = logging.getLogger("plane.console")
@@ -150,6 +151,7 @@ class Command(BaseCommand):
                 intake_view=False,
             )
             self.stdout.write(self.style.SUCCESS(f"Created project '{project.name}'"))
+            ensure_default_calendar(project, created_by=user)
             ProjectMember.objects.get_or_create(
                 project=project,
                 member=user,

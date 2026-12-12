@@ -328,6 +328,62 @@
         "work_item": "템플릿을 찾을 수 없습니다.",
         "project": "템플릿을 찾을 수 없습니다."
       }
+    },
+    "list": {
+      "updated_by": "수정한 사람: {name}",
+      "updated_by_unknown": "수정한 사람 알 수 없음",
+      "updated_at": "{date}에 수정됨",
+      "duplicate": "복제",
+      "more": "추가 작업",
+      "copy_name": "{name} 복사본",
+      "empty": {
+        "archived": "보관된 템플릿이 여기에 표시됩니다."
+      },
+      "tabs": {
+        "all": "전체",
+        "work_item": "작업 항목",
+        "page": "페이지",
+        "archived": "보관됨",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "작업 항목",
+        "page": "페이지",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "템플릿을 저장하지 못했습니다.",
+        "action_failed": "작업에 실패했습니다. 다시 시도하세요."
+      },
+      "toasts": {
+        "duplicated": "템플릿이 복제되었습니다",
+        "archived": "템플릿이 보관되었습니다",
+        "restored": "템플릿이 복원되었습니다",
+        "page_created": "템플릿으로 페이지를 만들었습니다"
+      },
+      "fields": {
+        "default_title": "기본 제목",
+        "default_content": "기본 내용"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

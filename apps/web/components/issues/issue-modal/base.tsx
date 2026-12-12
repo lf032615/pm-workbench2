@@ -62,6 +62,9 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   // states
   const [changesMade, setChangesMade] = useState<Partial<TIssue> | null>(null);
   const [createMore, setCreateMore] = useState(false);
+  // the composer opens as the wide dialog (size xl = 1000px, matching Plane's create work item
+  // surface); the header toggle expands it to the full viewport.
+  const [isExpanded, setIsExpanded] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [description, setDescription] = useState<string | undefined>(undefined);
   const [uploadedAssetIds, setUploadedAssetIds] = useState<string[]>([]);
@@ -405,12 +408,21 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
     isDuplicateModalOpen: isDuplicateModalOpen,
     handleDuplicateIssueModal: handleDuplicateIssueModal,
     isProjectSelectionDisabled: isProjectSelectionDisabled,
+    isExpanded,
+    onToggleExpanded: () => setIsExpanded((prev) => !prev),
   };
 
   return (
-    /* The modal it replaces passed no `handleClose`, so only its own form dismisses it. */
-    <Dialog open={isOpen} disablePointerDismissal onOpenChange={() => {}}>
-      <DialogContent size="lg">
+    /* One dismissal path for every close request: the X button (`DialogClose`), Escape. Backdrop
+       presses stay disabled so a stray click never discards a half-filled form. */
+    <Dialog
+      open={isOpen}
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
+      <DialogContent size={isExpanded ? "full" : "xl"} density="compact" aria-labelledby="issue-modal-title">
         {withDraftIssueWrapper ? (
           <DraftIssueLayout {...commonIssueModalProps} changesMade={changesMade} onChange={handleFormChange} />
         ) : (

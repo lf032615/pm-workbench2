@@ -192,7 +192,47 @@
       "imports": {
         "title": "导入",
         "heading": "导入",
-        "description": "连接并从现有的项目管理工具导入数据，以简化您的工作流集成。"
+        "description": "连接并从现有的项目管理工具导入数据，以简化您的工作流集成。",
+        "providers": {
+          "title": "可用导入源",
+          "csv": "CSV 文件",
+          "json": "JSON 文件",
+          "github": "GitHub",
+          "jira": "Jira",
+          "available": "可用",
+          "unavailable": "不可用",
+          "unsupported_hint": "本实例未开放远程导入，请先导出为 CSV/JSON。"
+        },
+        "form": {
+          "title": "导入工作项",
+          "select_project": "目标项目",
+          "choose_file": "选择文件",
+          "no_file": "尚未选择文件",
+          "validate": "校验",
+          "validating": "校验中…",
+          "import": "导入",
+          "importing": "导入中…",
+          "valid_rows": "{valid} / {total} 行有效",
+          "errors_title": "有问题的行",
+          "preview": "预览（前 10 行）",
+          "locked_hint": "请先选择目标项目。"
+        },
+        "history": {
+          "title": "导入记录",
+          "empty": "暂无导入记录。",
+          "project": "项目",
+          "created": "已创建 {count} 个工作项",
+          "status": {
+            "queued": "排队中",
+            "processing": "处理中",
+            "completed": "已完成",
+            "failed": "失败"
+          }
+        },
+        "toasts": {
+          "completed": "导入完成",
+          "failed": "导入失败"
+        }
       },
       "worklogs": {
         "title": "工作日志",
@@ -494,6 +534,38 @@
         "heading": "脚本",
         "new_script": "新建脚本",
         "description": "使用自定义脚本和自动化规则自动化您的工作流程。"
+      },
+      "page_labels": {
+        "title": "页面标签",
+        "description": "用于给 Wiki 页面分组和筛选的标签，管理员和成员都可以维护。",
+        "new": "新建标签",
+        "empty": "暂无页面标签。",
+        "fields": {
+          "name": "标签名称",
+          "color": "颜色",
+          "description": "描述"
+        },
+        "actions": {
+          "edit": "编辑",
+          "delete": "删除"
+        },
+        "delete": {
+          "description": "删除该标签？页面正文保留，仅移除标签关联。"
+        },
+        "toasts": {
+          "created": "标签已创建",
+          "updated": "标签已更新",
+          "deleted": "标签已删除"
+        },
+        "filter": {
+          "all": "全部标签",
+          "placeholder": "标签"
+        },
+        "page_selector": {
+          "title": "标签",
+          "empty": "暂无标签",
+          "manage": "管理标签"
+        }
       }
     },
     "empty_state": {

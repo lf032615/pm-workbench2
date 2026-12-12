@@ -143,4 +143,15 @@ apps/api/data/
 
 # Agent workspace notes and memory
 /.workbuddy/
+# 排期引擎验证用的 Python 虚拟环境与内置 JDK 运行时（约 230 MB）
+/schedule-engine-validation/.venv/
+/schedule-engine-validation/runtime/
 
+# 本地临时脚本与调试日志
+/.dev/
+/.scan_all_english.py
+/.scan_ui_fields.py
+*.log
+# 第三方（DHTMLX）商业组件包，仅本地验证用，不随仓库分发
+/ui-design-runs/gantt-component-validation/package/
+/ui-design-runs/gantt-component-validation/*.tgz

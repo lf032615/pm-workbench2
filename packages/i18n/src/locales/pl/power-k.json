@@ -192,7 +192,8 @@
       "account": "Konto",
       "miscellaneous": "Różne",
       "preferences": "Preferencje",
-      "help": "Pomoc"
+      "help": "Pomoc",
+      "recents": "Recently visited"
     }
   }
 }

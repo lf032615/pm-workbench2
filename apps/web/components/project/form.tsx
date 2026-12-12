@@ -21,6 +21,14 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { EFileAssetType } from "@plane/types";
 import type { IProject, IWorkspace } from "@plane/types";
 import { Select } from "@plane/blocks/select";
+import {
+  Select as PropelSelect,
+  SelectContent,
+  SelectItem,
+  SelectList,
+  SelectTrigger,
+} from "@makeplane/propel/components/select";
+import useSWR, { mutate as globalMutate } from "swr";
 import { renderFormattedDate } from "@plane/utils";
 import { CoverImage } from "@/components/common/cover-image";
 import { ImagePickerPopover } from "@/components/core/image-picker-popover";
@@ -34,6 +42,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { ProjectService } from "@/services/project";
 // local imports
 import { ProjectNetworkIcon } from "./project-network-icon";
+import { CustomerService } from "@/services/customer.service";
 
 export interface IProjectDetailsForm {
   project: IProject;
@@ -42,6 +51,7 @@ export interface IProjectDetailsForm {
   isAdmin: boolean;
 }
 const projectService = new ProjectService();
+const customerService = new CustomerService();
 
 export function ProjectDetailsForm(props: IProjectDetailsForm) {
   const { project, workspaceSlug, projectId, isAdmin } = props;
@@ -52,6 +62,11 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
   // store hooks
   const { updateProject } = useProject();
   const { isMobile } = usePlatformOS();
+  // The customer list is tiny and only needed for this one field; the shared customer
+  // page fetches it under the same SWR key, so opening settings reuses the cached copy.
+  const { data: customers } = useSWR(workspaceSlug ? `CUSTOMERS_${workspaceSlug}` : null, () =>
+    customerService.getCustomers(workspaceSlug)
+  );
 
   // form info
   const {
@@ -72,6 +87,10 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
   // derived values
   const currentNetwork = NETWORK_CHOICES.find((n) => n.key === project?.network);
   const coverImage = watch("cover_image_url");
+  const customerOptions = [
+    { label: t("customer.no_customer"), value: "" },
+    ...(customers ?? []).map((customer) => ({ label: customer.name, value: customer.id })),
+  ];
 
   useEffect(() => {
     if (project && projectId !== getValues("id")) {
@@ -95,6 +114,12 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     if (!workspaceSlug || !project) return;
     return updateProject(workspaceSlug.toString(), project.id, payload)
       .then(() => {
+        // 项目归属变化会影响客户列表的项目计数与客户详情聚合，跨页失效这两类缓存
+        void globalMutate(
+          (key) =>
+            typeof key === "string" &&
+            (key.startsWith(`CUSTOMERS_${workspaceSlug}`) || key.startsWith(`CUSTOMER_OVERVIEW_${workspaceSlug}`))
+        );
         setToast({
           type: "success",
           title: t("toast.success"),
@@ -164,6 +189,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
 
       logo_props: formData.logo_props,
       timezone: formData.timezone,
+      customer: formData.customer ?? null,
     };
 
     // Handle cover image changes
@@ -439,6 +465,41 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                     disabled={!isAdmin}
                   />
                 </>
+              )}
+            />
+          </div>
+          <div className="col-span-1 flex flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
+            <FieldLabel size="lg" inset={false} htmlFor="project-customer">
+              {t("customer.project_field")}
+            </FieldLabel>
+            <Controller
+              name="customer"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <PropelSelect<string>
+                  items={customerOptions}
+                  value={typeof value === "string" ? value : ""}
+                  onValueChange={(customerId) => onChange(customerId === "" ? null : customerId)}
+                  itemToStringLabel={(customerId: string) =>
+                    customerOptions.find((option) => option.value === customerId)?.label ?? customerId
+                  }
+                  disabled={!isAdmin}
+                >
+                  <SelectTrigger
+                    id="project-customer"
+                    size="lg"
+                    variant="secondary"
+                    placeholder={t("customer.no_customer")}
+                    disabled={!isAdmin}
+                  />
+                  <SelectContent side="bottom" align="start">
+                    <SelectList>
+                      {customerOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value} size="md" label={option.label} />
+                      ))}
+                    </SelectList>
+                  </SelectContent>
+                </PropelSelect>
               )}
             />
           </div>

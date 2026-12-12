@@ -96,6 +96,7 @@ class Project(ChangeTrackerMixin, BaseModel):
     cycle_view = models.BooleanField(default=False)
     issue_views_view = models.BooleanField(default=False)
     page_view = models.BooleanField(default=True)
+    calendar_view = models.BooleanField(default=True)
     intake_view = models.BooleanField(default=False)
     is_time_tracking_enabled = models.BooleanField(default=False)
     is_issue_type_enabled = models.BooleanField(default=False)
@@ -112,6 +113,14 @@ class Project(ChangeTrackerMixin, BaseModel):
     archive_in = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(12)])
     close_in = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(12)])
     logo_props = models.JSONField(default=dict)
+    customer = models.ForeignKey(
+        "db.Customer",
+        on_delete=models.SET_NULL,
+        related_name="projects",
+        null=True,
+        blank=True,
+        db_index=True,
+    )
     default_state = models.ForeignKey("db.State", on_delete=models.SET_NULL, null=True, related_name="default_state")
     archived_at = models.DateTimeField(null=True)
     # timezone
@@ -421,3 +430,115 @@ class ProjectUserProperty(ProjectBaseModel):
     def __str__(self):
         """Return properties status of the project"""
         return str(self.user)
+
+
+class ProjectUpdateHealth(models.TextChoices):
+    """Project health signal carried by an update, in the same vocabulary as status reporting."""
+
+    ON_TRACK = "on_track", "On track"
+    AT_RISK = "at_risk", "At risk"
+    OFF_TRACK = "off_track", "Off track"
+    NO_UPDATE = "no_update", "No update"
+
+
+class ProjectUpdate(BaseModel):
+    """A dated status note on the project.
+
+    Updates are what the overview page turns into a health signal: the newest
+    update's ``health`` is the project's current health, so the two never drift.
+    """
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="project_updates")
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="workspace_updates")
+    title = models.CharField(max_length=255)
+    description_html = models.TextField(blank=True, default="<p></p>")
+    health = models.CharField(max_length=16, choices=ProjectUpdateHealth.choices, default=ProjectUpdateHealth.NO_UPDATE)
+
+    class Meta:
+        verbose_name = "Project Update"
+        verbose_name_plural = "Project Updates"
+        db_table = "project_updates"
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["project", "created_at"], name="project_update_project_idx")]
+
+    def __str__(self):
+        return f"{self.title} <{self.project.name}>"
+
+    def save(self, *args, **kwargs):
+        self.workspace = self.project.workspace
+        super().save(*args, **kwargs)
+
+
+class ProjectLink(BaseModel):
+    """An external resource pinned to the project (spec, sheet, dashboard, ...)."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="project_links")
+    workspace = models.ForeignKey("db.Workspace", on_delete=models.CASCADE, related_name="workspace_links")
+    title = models.CharField(max_length=255)
+    url = models.URLField(max_length=2048)
+    sort_order = models.IntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Project Link"
+        verbose_name_plural = "Project Links"
+        db_table = "project_links"
+        ordering = ("sort_order", "-created_at")
+        indexes = [models.Index(fields=["project"], name="project_link_project_idx")]
+
+    def __str__(self):
+        return f"{self.title} <{self.project.name}>"
+
+    def save(self, *args, **kwargs):
+        self.workspace = self.project.workspace
+        super().save(*args, **kwargs)
+
+
+class Milestone(ProjectBaseModel):
+    """A dated delivery checkpoint inside a project (works like a coarser cycle)."""
+
+    class STATUS_CHOICES(models.TextChoices):
+        BACKLOG = "backlog", "Backlog"
+        PLANNED = "planned", "Planned"
+        IN_PROGRESS = "in_progress", "In progress"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    target_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CHOICES.PLANNED)
+    sort_order = models.FloatField(default=65535)
+
+    class Meta:
+        verbose_name = "Milestone"
+        verbose_name_plural = "Milestones"
+        db_table = "project_milestones"
+        ordering = ("sort_order", "target_date", "-created_at")
+        indexes = [models.Index(fields=["project"], name="milestone_project_idx")]
+
+    def __str__(self):
+        return f"{self.name} <{self.project.name}>"
+
+
+class Release(ProjectBaseModel):
+    """A shippable version of the project; work items can be pinned to one release."""
+
+    class STATUS_CHOICES(models.TextChoices):
+        UNRELEASED = "unreleased", "Unreleased"
+        RELEASED = "released", "Released"
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    target_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_CHOICES.UNRELEASED)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Release"
+        verbose_name_plural = "Releases"
+        db_table = "project_releases"
+        ordering = ("-target_date", "-created_at")
+        indexes = [models.Index(fields=["project"], name="release_project_idx")]
+
+    def __str__(self):
+        return f"{self.name} <{self.project.name}>"

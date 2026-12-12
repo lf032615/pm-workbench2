@@ -328,6 +328,62 @@
         "work_item": "Aucun modèle trouvé.",
         "project": "Aucun modèle trouvé."
       }
+    },
+    "list": {
+      "updated_by": "Modifié par {name}",
+      "updated_by_unknown": "Modifié par un utilisateur inconnu",
+      "updated_at": "Modifié le {date}",
+      "duplicate": "Dupliquer",
+      "more": "Plus d'actions",
+      "copy_name": "Copie de {name}",
+      "empty": {
+        "archived": "Les modèles archivés apparaissent ici."
+      },
+      "tabs": {
+        "all": "Tous",
+        "work_item": "Éléments de travail",
+        "page": "Pages",
+        "archived": "Archivés",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Élément de travail",
+        "page": "Page",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Impossible d'enregistrer le modèle.",
+        "action_failed": "L'action a échoué. Réessayez."
+      },
+      "toasts": {
+        "duplicated": "Modèle dupliqué",
+        "archived": "Modèle archivé",
+        "restored": "Modèle restauré",
+        "page_created": "Page créée à partir du modèle"
+      },
+      "fields": {
+        "default_title": "Titre par défaut",
+        "default_content": "Contenu par défaut"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

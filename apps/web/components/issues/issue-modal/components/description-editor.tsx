@@ -17,7 +17,7 @@ import { setToast } from "@plane/blocks/toast";
 import type { TIssue } from "@plane/types";
 import { EFileAssetType } from "@plane/types";
 import { Loader } from "@plane/blocks/skeleton";
-import { getDescriptionPlaceholderI18n, getTabIndex } from "@plane/utils";
+import { getDescriptionPlaceholderI18n, getTabIndex, cn } from "@plane/utils";
 // components
 import { GptAssistantPopover } from "@/components/core/modals/gpt-assistant-popover";
 import { RichTextEditor } from "@/components/editor/rich-text";
@@ -52,6 +52,8 @@ type TIssueDescriptionEditorProps = {
   handleGptAssistantClose: () => void;
   onAssetUpload: (assetId: string) => void;
   onClose: () => void;
+  /** Drop the own border/box and fill the parent column, so the editor reads as the page body. */
+  borderless?: boolean;
 };
 
 export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(props: TIssueDescriptionEditorProps) {
@@ -72,6 +74,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
     handleGptAssistantClose,
     onAssetUpload,
     onClose,
+    borderless = false,
   } = props;
   // i18n
   const { t } = useTranslation();
@@ -154,9 +157,21 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
   };
 
   return (
-    <div className="relative rounded-lg border border-subtle-1 bg-layer-2 transition-[background-color,border-color,box-shadow] focus-within:border-accent-strong focus-within:bg-layer-2 focus-within:ring-2 focus-within:ring-accent-strong/20 hover:border-strong hover:bg-layer-2-hover focus-within:hover:border-accent-strong focus-within:hover:bg-layer-2">
+    <div
+      className={cn(
+        "relative",
+        borderless
+          ? "flex min-h-0 flex-1 flex-col"
+          : "rounded-lg border border-subtle-1 bg-layer-2 transition-[background-color,border-color,box-shadow] focus-within:border-accent-strong focus-within:bg-layer-2 focus-within:ring-2 focus-within:ring-accent-strong/20 hover:border-strong hover:bg-layer-2-hover focus-within:hover:border-accent-strong focus-within:hover:bg-layer-2"
+      )}
+    >
       {descriptionHtmlData === undefined || !projectId ? (
-        <Loader className="max-h-64 min-h-[120px] space-y-2 overflow-hidden rounded-md border border-subtle p-3 py-2 pt-3">
+        <Loader
+          className={cn(
+            "space-y-2 overflow-hidden rounded-md border border-subtle p-3 py-2 pt-3",
+            borderless ? "min-h-0 flex-1 border-0 p-0 pt-3" : "max-h-64 min-h-[120px]"
+          )}
+        >
           <Loader.Item width="100%" height="26px" />
           <div className="flex items-center gap-2">
             <Loader.Item width="26px" height="26px" />
@@ -177,79 +192,84 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
         </Loader>
       ) : (
         <>
-          <Controller
-            name="description_html"
-            control={control}
-            render={({ field: { value, onChange } }) => (
-              <RichTextEditor
-                editable
-                id="issue-modal-editor"
-                initialValue={value ?? ""}
-                value={descriptionHtmlData}
-                workspaceSlug={workspaceSlug?.toString()}
-                workspaceId={workspaceId}
-                projectId={projectId}
-                onChange={(_description: object, description_html: string) => {
-                  onChange(description_html);
-                  handleFormChange();
-                }}
-                onEnterKeyPress={() => submitBtnRef?.current?.click()}
-                ref={editorRef}
-                tabIndex={getIndex("description_html")}
-                placeholder={(isFocused, description) => t(getDescriptionPlaceholderI18n(isFocused, description))}
-                searchMentionCallback={async (payload) =>
-                  await workspaceService.searchEntity(workspaceSlug?.toString() ?? "", {
-                    ...payload,
-                    project_id: projectId?.toString() ?? "",
-                  })
-                }
-                containerClassName="pt-3 min-h-[120px]"
-                uploadFile={async (blockId, file) => {
-                  try {
-                    const { asset_id } = await uploadEditorAsset({
-                      blockId,
-                      data: {
-                        entity_identifier: issueId ?? "",
-                        entity_type: isDraft
-                          ? EFileAssetType.DRAFT_ISSUE_DESCRIPTION
-                          : EFileAssetType.ISSUE_DESCRIPTION,
-                      },
-                      file,
-                      projectId,
-                      workspaceSlug,
-                    });
-                    onAssetUpload(asset_id);
-                    return asset_id;
-                  } catch (error) {
-                    console.log("Error in uploading issue asset:", error);
-                    throw new Error("Asset upload failed. Please try again later.", { cause: error });
+          <div className={cn({ "vertical-scrollbar scrollbar-sm min-h-0 flex-1 overflow-y-auto": borderless })}>
+            <Controller
+              name="description_html"
+              control={control}
+              render={({ field: { value, onChange } }) => (
+                <RichTextEditor
+                  editable
+                  id="issue-modal-editor"
+                  initialValue={value ?? ""}
+                  value={descriptionHtmlData}
+                  workspaceSlug={workspaceSlug?.toString()}
+                  workspaceId={workspaceId}
+                  projectId={projectId}
+                  onChange={(_description: object, description_html: string) => {
+                    onChange(description_html);
+                    handleFormChange();
+                  }}
+                  onEnterKeyPress={() => submitBtnRef?.current?.click()}
+                  ref={editorRef}
+                  tabIndex={getIndex("description_html")}
+                  placeholder={(isFocused, description) => t(getDescriptionPlaceholderI18n(isFocused, description))}
+                  searchMentionCallback={async (payload) =>
+                    await workspaceService.searchEntity(workspaceSlug?.toString() ?? "", {
+                      ...payload,
+                      project_id: projectId?.toString() ?? "",
+                    })
                   }
-                }}
-                duplicateFile={async (assetId: string) => {
-                  try {
-                    const { asset_id } = await duplicateEditorAsset({
-                      assetId,
-                      entityId: issueId,
-                      entityType: isDraft ? EFileAssetType.DRAFT_ISSUE_DESCRIPTION : EFileAssetType.ISSUE_DESCRIPTION,
-                      projectId,
-                      workspaceSlug,
-                    });
-                    onAssetUpload(asset_id);
-                    return asset_id;
-                  } catch {
-                    throw new Error("Asset duplication failed. Please try again later.");
-                  }
-                }}
-              />
-            )}
-          />
-          <div className="border-0.5 z-10 flex items-center justify-end gap-2 p-3">
+                  containerClassName={cn("min-h-[120px] pt-3", borderless && "-ml-3")}
+                  uploadFile={async (blockId, file) => {
+                    try {
+                      const { asset_id } = await uploadEditorAsset({
+                        blockId,
+                        data: {
+                          entity_identifier: issueId ?? "",
+                          entity_type: isDraft
+                            ? EFileAssetType.DRAFT_ISSUE_DESCRIPTION
+                            : EFileAssetType.ISSUE_DESCRIPTION,
+                        },
+                        file,
+                        projectId,
+                        workspaceSlug,
+                      });
+                      onAssetUpload(asset_id);
+                      return asset_id;
+                    } catch (error) {
+                      console.log("Error in uploading issue asset:", error);
+                      throw new Error("Asset upload failed. Please try again later.", { cause: error });
+                    }
+                  }}
+                  duplicateFile={async (assetId: string) => {
+                    try {
+                      const { asset_id } = await duplicateEditorAsset({
+                        assetId,
+                        entityId: issueId,
+                        entityType: isDraft ? EFileAssetType.DRAFT_ISSUE_DESCRIPTION : EFileAssetType.ISSUE_DESCRIPTION,
+                        projectId,
+                        workspaceSlug,
+                      });
+                      onAssetUpload(asset_id);
+                      return asset_id;
+                    } catch {
+                      throw new Error("Asset duplication failed. Please try again later.");
+                    }
+                  }}
+                />
+              )}
+            />
+          </div>
+          <div
+            className={cn("z-10 flex items-center justify-end gap-2", borderless ? "shrink-0 py-2" : "border-0.5 p-3")}
+          >
             {issueName && issueName.trim() !== "" && config?.has_llm_configured && (
               <button
                 type="button"
-                className={`flex items-center gap-1 rounded-sm bg-surface-2 px-1.5 py-1 text-caption-sm-regular hover:bg-layer-1 ${
-                  iAmFeelingLucky ? "cursor-wait" : ""
-                }`}
+                className={cn(
+                  "flex items-center gap-1 rounded-md border border-subtle bg-surface-1 px-2.5 py-1.5 text-caption-sm-regular text-secondary hover:bg-layer-1 hover:text-primary",
+                  { "cursor-wait": iAmFeelingLucky }
+                )}
                 onClick={handleAutoGenerateDescription}
                 disabled={iAmFeelingLucky}
                 tabIndex={getIndex("feeling_lucky")}
@@ -278,7 +298,7 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
                 button={
                   <button
                     type="button"
-                    className="flex items-center gap-1 rounded-sm bg-surface-2 px-1.5 py-1 text-caption-sm-regular hover:bg-layer-1"
+                    className="flex items-center gap-1 rounded-md border border-subtle bg-surface-1 px-2.5 py-1.5 text-caption-sm-regular text-secondary hover:bg-layer-1 hover:text-primary"
                     onClick={() => setGptAssistantModal((prevData) => !prevData)}
                     tabIndex={-1}
                   >

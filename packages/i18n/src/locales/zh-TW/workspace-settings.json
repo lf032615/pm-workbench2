@@ -192,7 +192,47 @@
       "imports": {
         "title": "導入",
         "heading": "匯入",
-        "description": "從您現有的專案管理工具連接並匯入資料，以簡化您的工作流程整合。"
+        "description": "從您現有的專案管理工具連接並匯入資料，以簡化您的工作流程整合。",
+        "providers": {
+          "title": "可用匯入來源",
+          "csv": "CSV 檔案",
+          "json": "JSON 檔案",
+          "github": "GitHub",
+          "jira": "Jira",
+          "available": "可用",
+          "unavailable": "不可用",
+          "unsupported_hint": "本實例未開放遠端匯入，請先匯出為 CSV/JSON。"
+        },
+        "form": {
+          "title": "匯入工作項",
+          "select_project": "目標專案",
+          "choose_file": "選擇檔案",
+          "no_file": "尚未選擇檔案",
+          "validate": "校驗",
+          "validating": "校驗中…",
+          "import": "匯入",
+          "importing": "匯入中…",
+          "valid_rows": "{valid} / {total} 行有效",
+          "errors_title": "有問題的行",
+          "preview": "預覽（前 10 行）",
+          "locked_hint": "請先選擇目標專案。"
+        },
+        "history": {
+          "title": "匯入記錄",
+          "empty": "暫無匯入記錄。",
+          "project": "專案",
+          "created": "已建立 {count} 個工作項",
+          "status": {
+            "queued": "排隊中",
+            "processing": "處理中",
+            "completed": "已完成",
+            "failed": "失敗"
+          }
+        },
+        "toasts": {
+          "completed": "匯入完成",
+          "failed": "匯入失敗"
+        }
       },
       "worklogs": {
         "title": "工作日誌",
@@ -494,6 +534,38 @@
         "heading": "指令碼",
         "new_script": "新指令碼",
         "description": "使用自訂指令碼和自動化規則，自動化您的工作流程。"
+      },
+      "page_labels": {
+        "title": "頁面標籤",
+        "description": "用於給 Wiki 頁面分組和篩選的標籤，管理員和成員都可以維護。",
+        "new": "新增標籤",
+        "empty": "暫無頁面標籤。",
+        "fields": {
+          "name": "標籤名稱",
+          "color": "顏色",
+          "description": "描述"
+        },
+        "actions": {
+          "edit": "編輯",
+          "delete": "刪除"
+        },
+        "delete": {
+          "description": "刪除該標籤？頁面正文保留，僅移除標籤關聯。"
+        },
+        "toasts": {
+          "created": "標籤已建立",
+          "updated": "標籤已更新",
+          "deleted": "標籤已刪除"
+        },
+        "filter": {
+          "all": "全部標籤",
+          "placeholder": "標籤"
+        },
+        "page_selector": {
+          "title": "標籤",
+          "empty": "暫無標籤",
+          "manage": "管理標籤"
+        }
       }
     },
     "empty_state": {

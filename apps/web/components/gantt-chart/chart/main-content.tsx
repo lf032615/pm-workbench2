@@ -12,6 +12,7 @@ import type {
   ChartDataType,
   IBlockUpdateData,
   IBlockUpdateDependencyData,
+  IGanttBarRenderContext,
   IGanttBlock,
   TGanttViews,
 } from "@plane/types";
@@ -36,7 +37,7 @@ type Props = {
   canLoadMoreBlocks?: boolean;
   loadMoreBlocks?: () => void;
   updateBlockDates?: (updates: IBlockUpdateDependencyData[]) => Promise<void>;
-  blockToRender: (data: any) => React.ReactNode;
+  blockToRender: (data: any, context: IGanttBarRenderContext) => React.ReactNode;
   blockUpdateHandler: (block: any, payload: IBlockUpdateData) => void;
   bottomSpacing: boolean;
   enableBlockLeftResize: boolean | ((blockId: string) => boolean);

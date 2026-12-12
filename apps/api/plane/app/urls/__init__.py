@@ -5,6 +5,8 @@
 from .analytic import urlpatterns as analytic_urls
 from .api import urlpatterns as api_urls
 from .asset import urlpatterns as asset_urls
+from .calendar import urlpatterns as calendar_urls
+from .customer import urlpatterns as customer_urls
 from .cycle import urlpatterns as cycle_urls
 from .estimate import urlpatterns as estimate_urls
 from .external import urlpatterns as external_urls
@@ -16,16 +18,21 @@ from .page import urlpatterns as page_urls
 from .project import urlpatterns as project_urls
 from .search import urlpatterns as search_urls
 from .state import urlpatterns as state_urls
+from .template import urlpatterns as template_urls
 from .user import urlpatterns as user_urls
 from .views import urlpatterns as view_urls
 from .webhook import urlpatterns as webhook_urls
 from .workspace import urlpatterns as workspace_urls
 from .timezone import urlpatterns as timezone_urls
 from .exporter import urlpatterns as exporter_urls
+from .wiki import urlpatterns as wiki_urls
+from .workspace_page import urlpatterns as workspace_page_urls
 
 urlpatterns = [
     *analytic_urls,
     *asset_urls,
+    *calendar_urls,
+    *customer_urls,
     *cycle_urls,
     *estimate_urls,
     *external_urls,
@@ -33,6 +40,7 @@ urlpatterns = [
     *issue_urls,
     *integration_urls,
     *module_urls,
+    *workspace_page_urls,
     *page_urls,
     *project_urls,
     *search_urls,
@@ -44,4 +52,6 @@ urlpatterns = [
     *webhook_urls,
     *timezone_urls,
     *exporter_urls,
+    *wiki_urls,
+    *template_urls,
 ]

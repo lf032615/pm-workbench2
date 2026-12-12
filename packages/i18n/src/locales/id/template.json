@@ -328,6 +328,62 @@
         "work_item": "Tidak ada template ditemukan.",
         "project": "Tidak ada template ditemukan."
       }
+    },
+    "list": {
+      "updated_by": "Diubah oleh {name}",
+      "updated_by_unknown": "Diubah oleh pengguna tak dikenal",
+      "updated_at": "Diubah {date}",
+      "duplicate": "Duplikat",
+      "more": "Tindakan lain",
+      "copy_name": "Salinan {name}",
+      "empty": {
+        "archived": "Templat yang diarsipkan muncul di sini."
+      },
+      "tabs": {
+        "all": "Semua",
+        "work_item": "Item kerja",
+        "page": "Halaman",
+        "archived": "Diarsipkan",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Item kerja",
+        "page": "Halaman",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Templat gagal disimpan.",
+        "action_failed": "Tindakan gagal. Coba lagi."
+      },
+      "toasts": {
+        "duplicated": "Templat diduplikat",
+        "archived": "Templat diarsipkan",
+        "restored": "Templat dipulihkan",
+        "page_created": "Halaman dibuat dari templat"
+      },
+      "fields": {
+        "default_title": "Judul bawaan",
+        "default_content": "Konten bawaan"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

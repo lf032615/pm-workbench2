@@ -5,20 +5,24 @@
  */
 
 import {
+  BuildingOutline,
   CyclesOutline,
   DocumentationOutline,
   GridOutline,
   ModuleOutline,
   ProjectsOutline,
+  TemplatesOutline,
   WorkItemsOutline,
 } from "@makeplane/propel/icons";
 // plane imports
 import type {
+  IWorkspaceCustomerSearchResult,
   IWorkspaceDefaultSearchResult,
   IWorkspaceIssueSearchResult,
   IWorkspacePageSearchResult,
   IWorkspaceProjectSearchResult,
   IWorkspaceSearchResult,
+  IWorkspaceTemplateSearchResult,
 } from "@plane/types";
 import { generateWorkItemLink } from "@plane/utils";
 // components
@@ -31,7 +35,8 @@ export type TPowerKSearchResultGroupDetails = {
   iconNode?: (item: any) => React.ReactNode;
   itemName: (item: any) => React.ReactNode;
   path: (item: any, projectId: string | undefined) => string;
-  title: string;
+  /** i18n key for the group heading. */
+  titleKey: string;
 };
 
 export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys, TPowerKSearchResultGroupDetails> = {
@@ -45,7 +50,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     ),
     path: (cycle: IWorkspaceDefaultSearchResult) =>
       `/${cycle?.workspace__slug}/projects/${cycle?.project_id}/cycles/${cycle?.id}`,
-    title: "Cycles",
+    titleKey: "common.cycles",
   },
   issue: {
     iconNode: (workItem: IWorkspaceIssueSearchResult) => (
@@ -66,7 +71,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
         projectIdentifier: workItem.project__identifier,
         sequenceId: workItem?.sequence_id,
       }),
-    title: "Work items",
+    titleKey: "common.work_items",
   },
   issue_view: {
     icon: WorkItemsOutline,
@@ -78,7 +83,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     ),
     path: (view: IWorkspaceDefaultSearchResult) =>
       `/${view?.workspace__slug}/projects/${view?.project_id}/views/${view?.id}`,
-    title: "Views",
+    titleKey: "common.views",
   },
   module: {
     icon: ModuleOutline,
@@ -90,7 +95,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     ),
     path: (module: IWorkspaceDefaultSearchResult) =>
       `/${module?.workspace__slug}/projects/${module?.project_id}/modules/${module?.id}`,
-    title: "Modules",
+    titleKey: "common.modules",
   },
   page: {
     icon: DocumentationOutline,
@@ -107,18 +112,30 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
         ? `/${page?.workspace__slug}/projects/${redirectProjectId}/pages/${page?.id}`
         : `/${page?.workspace__slug}/wiki/${page?.id}`;
     },
-    title: "Pages",
+    titleKey: "common.pages",
   },
   project: {
     icon: ProjectsOutline,
     itemName: (project: IWorkspaceProjectSearchResult) => project?.name,
     path: (project: IWorkspaceProjectSearchResult) => `/${project?.workspace__slug}/projects/${project?.id}/issues/`,
-    title: "Projects",
+    titleKey: "common.projects",
   },
   workspace: {
     icon: GridOutline,
     itemName: (workspace: IWorkspaceSearchResult) => workspace?.name,
     path: (workspace: IWorkspaceSearchResult) => `/${workspace?.slug}/`,
-    title: "Workspaces",
+    titleKey: "common.workspaces",
+  },
+  customer: {
+    icon: BuildingOutline,
+    itemName: (customer: IWorkspaceCustomerSearchResult) => customer?.name,
+    path: (customer: IWorkspaceCustomerSearchResult) => `/${customer?.workspace__slug}/customers/${customer?.id}`,
+    titleKey: "customer.title",
+  },
+  template: {
+    icon: TemplatesOutline,
+    itemName: (template: IWorkspaceTemplateSearchResult) => template?.name,
+    path: (template: IWorkspaceTemplateSearchResult) => `/${template?.workspace__slug}/templates/`,
+    titleKey: "templates.settings.title",
   },
 };

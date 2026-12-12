@@ -57,10 +57,10 @@
       "updated_at": "更新时间",
       "id": "ID"
     },
-    "label": "收集",
+    "label": "收件箱",
     "page_label": "{workspace} - 收集",
     "modal": {
-      "title": "创建收集工作项"
+      "title": "新建收件箱工作项"
     },
     "tabs": {
       "open": "未处理",

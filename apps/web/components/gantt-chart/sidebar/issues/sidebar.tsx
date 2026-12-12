@@ -8,11 +8,15 @@ import type { RefObject } from "react";
 import { useState } from "react";
 import { observer } from "mobx-react";
 // ui
+import { ChevronDownOutline, ChevronRightOutline } from "@makeplane/propel/icons";
+import { useTranslation } from "@plane/i18n";
 import { GANTT_TIMELINE_TYPE } from "@plane/types";
 import type { IBlockUpdateData } from "@plane/types";
 import { Loader } from "@plane/blocks/skeleton";
+import { cn } from "@plane/utils";
 // components
 import RenderIfVisible from "@/components/core/render-if-visible-HOC";
+import { useIssueHierarchy } from "@/components/issues/issue-layouts/gantt/hierarchy-context";
 import { GanttLayoutListItemLoader } from "@/components/ui/loader/layouts/gantt-layout-loader";
 //hooks
 import { useIntersectionObserver } from "@/hooks/use-intersection-observer";
@@ -52,6 +56,8 @@ export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Prop
   } = props;
 
   const { getBlockById } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
+  const { t } = useTranslation();
+  const { showSubIssues, childIdsByParent, expandedParentIds, toggleExpandParent } = useIssueHierarchy();
 
   const {
     issues: { getIssueLoader },
@@ -87,6 +93,10 @@ export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Prop
             // hide the block if it doesn't have start and target dates and showAllBlocks is false
             if (!block || (!showAllBlocks && !isBlockVisibleOnSidebar)) return;
 
+            const childIds = childIdsByParent[block.id] ?? [];
+            const isExpanded = showSubIssues || expandedParentIds.includes(block.id);
+            const isChildIssue = !!block.data?.parent_id;
+
             return (
               <RenderIfVisible
                 key={block.id}
@@ -96,22 +106,43 @@ export const IssueGanttSidebar = observer(function IssueGanttSidebar(props: Prop
                 shouldRecordHeights={false}
                 placeholderChildren={<GanttLayoutListItemLoader />}
               >
-                <GanttDnDHOC
-                  id={block.id}
-                  isLastChild={index === blockIds.length - 1}
-                  isDragEnabled={enableReorder}
-                  onDrop={handleOnDrop}
-                >
-                  {(isDragging: boolean) => (
-                    <IssuesSidebarBlock
-                      block={block}
-                      enableSelection={enableSelection}
-                      isDragging={isDragging}
-                      selectionHelpers={selectionHelpers}
-                      isEpic={isEpic}
-                    />
-                  )}
-                </GanttDnDHOC>
+                <div className="flex items-stretch">
+                  <div className="flex w-4 shrink-0 items-center justify-center">
+                    {childIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpandParent(block.id)}
+                        className="flex size-4 items-center justify-center rounded-xs text-tertiary transition-colors hover:bg-layer-transparent-hover hover:text-primary"
+                        aria-expanded={isExpanded}
+                        aria-label={isExpanded ? t("common.collapse") : t("common.expand")}
+                      >
+                        {isExpanded ? (
+                          <ChevronDownOutline className="size-2.5" />
+                        ) : (
+                          <ChevronRightOutline className="size-2.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <div className={cn("min-w-0 flex-grow", { "pl-3": isChildIssue })}>
+                    <GanttDnDHOC
+                      id={block.id}
+                      isLastChild={index === blockIds.length - 1}
+                      isDragEnabled={enableReorder}
+                      onDrop={handleOnDrop}
+                    >
+                      {(isDragging: boolean) => (
+                        <IssuesSidebarBlock
+                          block={block}
+                          enableSelection={enableSelection}
+                          isDragging={isDragging}
+                          selectionHelpers={selectionHelpers}
+                          isEpic={isEpic}
+                        />
+                      )}
+                    </GanttDnDHOC>
+                  </div>
+                </div>
               </RenderIfVisible>
             );
           })}

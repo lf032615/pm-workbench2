@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 // icons
 import { NewTabArrowOutline } from "@makeplane/propel/icons";
@@ -63,6 +63,7 @@ export function ParentIssuesListModal({
   const { workspaceSlug } = useParams();
 
   const { baseTabIndex } = getTabIndex(undefined, isMobile);
+  const popupRef = useRef<HTMLDivElement | null>(null);
   // derived values
   const selectedIssueId = typeof value?.id === "string" ? value.id : null;
 
@@ -70,6 +71,22 @@ export function ParentIssuesListModal({
     onClose();
     setSearchTerm("");
   };
+
+  // Base UI drops outside presses on a modal dialog that is nested inside another modal dialog, so
+  // a press anywhere on the create form would leave this picker open and only Escape would close it.
+  // Listen for the press ourselves; presses inside the picker keep flowing to the combobox.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutsidePress = (event: PointerEvent) => {
+      const popup = popupRef.current;
+      const target = event.target as Node | null;
+      if (!popup || !target || popup.contains(target)) return;
+      handleClose();
+    };
+    document.addEventListener("pointerdown", handleOutsidePress, true);
+    return () => document.removeEventListener("pointerdown", handleOutsidePress, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !workspaceSlug || !projectId) return;
@@ -99,7 +116,7 @@ export function ParentIssuesListModal({
         if (!open) handleClose();
       }}
     >
-      <DialogContent size="md">
+      <DialogContent ref={popupRef} size="md">
         {/* The search field is the only visible chrome, so the dialog's accessible name is carried by a visually hidden title. */}
         <div className="sr-only">
           <DialogTitle>{t("issue.add.parent")}</DialogTitle>

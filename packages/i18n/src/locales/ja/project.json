@@ -414,5 +414,288 @@
         }
       }
     }
+  },
+  "project_calendars": {
+    "title": "カレンダー",
+    "property_label": "カレンダー",
+    "list_title": "稼働カレンダー",
+    "default_badge": "既定",
+    "project_default": "プロジェクト既定",
+    "project_default_named": "プロジェクト既定（{name}）",
+    "rename_calendar": "カレンダー名を変更",
+    "new_calendar": "カレンダーを作成",
+    "no_calendars_title": "このプロジェクトには稼働カレンダーがありません",
+    "no_calendars_description": "作成すると、週の稼働日と休業日の例外を設定できます。",
+    "assignment_hint": "各作業項目はカレンダーを指定できます。未指定の場合はプロジェクト既定のカレンダーを使用します。",
+    "weekly_working_days": "週の稼働日",
+    "saving": "保存中…",
+    "set_as_default": "既定に設定",
+    "delete_calendar": "カレンダーを削除",
+    "delete_calendar_title": "カレンダーを削除",
+    "delete_calendar_description": "「{name}」を削除すると、このカレンダーを使用している作業項目はプロジェクト既定のカレンダーに戻ります。この操作は取り消せません。",
+    "import_public_holidays": "祝日をインポート",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "create": "作成",
+    "save": "保存",
+    "preset_5_days": "週5日制",
+    "preset_6_days": "週6日制",
+    "preset_7_days": "週7日制",
+    "weekday_toggle_aria": "{day}を切り替え",
+    "weekday_full": {
+      "1": "月曜日",
+      "2": "火曜日",
+      "3": "水曜日",
+      "4": "木曜日",
+      "5": "金曜日",
+      "6": "土曜日",
+      "7": "日曜日"
+    },
+    "weekday_short": {
+      "1": "月",
+      "2": "火",
+      "3": "水",
+      "4": "木",
+      "5": "金",
+      "6": "土",
+      "7": "日"
+    },
+    "weekdays_mon_to_fri": "月曜日から金曜日まで稼働",
+    "weekdays_mon_to_sat": "月曜日から土曜日まで稼働",
+    "weekday_separator": "・",
+    "month_title": "{year}年{month}月",
+    "today": "今日",
+    "previous_month": "前の月",
+    "next_month": "次の月",
+    "legend_non_working": "非稼働日",
+    "legend_holiday": "休業日",
+    "legend_makeup": "振替出勤",
+    "legend_makeup_note": "振替出勤（稼働日）",
+    "exception_start_date": "開始日",
+    "exception_end_date": "終了日",
+    "exception_end_date_hint": "空欄の場合は開始日のみ設定します。終了日を選ぶと連続した期間をまとめて設定できます。",
+    "click_date_hint": "開始日をクリックし、次に終了日をクリックすると連続した期間を設定できます。同じ日を2回クリックするとその日のみ設定されます",
+    "exceptions": "例外日",
+    "add": "追加",
+    "search_name": "名前で検索",
+    "search_exceptions_aria": "例外を検索",
+    "filter_by_year_aria": "年で絞り込む",
+    "all_years": "すべての年",
+    "year_label": "{year}年",
+    "no_matching_exceptions": "一致する例外はありません",
+    "no_matching_exceptions_hint": "検索条件や年を変更するか、新しい例外を追加してください。",
+    "add_exception": "例外日を追加",
+    "date_range": "期間",
+    "date": "日付",
+    "invalid_date_range": "終了日は開始日より前にできません",
+    "date_range_too_long": "1回に設定できるのは最大 {count} 日です。範囲を狭めてください",
+    "range_summary": "{range}（{count} 日間）は同じ名称と種別で設定されます",
+    "range_end_hint": "開始日 {start} を選択済みです。終了日をもう1日クリックしてください（同じ日を2回クリックすると1日のみ）",
+    "name_and_type": "名前と種類",
+    "range_rows": "{range}（{count} 日間）",
+    "edit_exception_aria": "例外を編集",
+    "delete_exception_aria": "例外を削除",
+    "exceptions_priority_hint": "例外は週の稼働リズムより優先されます。インポートした祝日はここで1件ずつ調整できます。",
+    "badge_holiday": "休業",
+    "badge_makeup": "出勤",
+    "exception_type_holiday": "休業日（非稼働）",
+    "exception_type_makeup": "振替出勤（稼働）",
+    "add_exception_title": "例外日を追加",
+    "edit_exception_title": "例外日を編集",
+    "name": "名前",
+    "name_placeholder_exception": "例：春節、社内イベント",
+    "type": "種類",
+    "required_date": "日付を選択してください",
+    "required_name": "名前を入力してください",
+    "date_already_exists": "この日付にはすでに例外があります。既存の行を編集してください。",
+    "save_failed": "保存できませんでした。しばらくしてから再試行してください。",
+    "create_calendar_title": "稼働カレンダーを作成",
+    "name_placeholder_calendar": "例：中国地区の稼働カレンダー",
+    "calendar_name_required": "カレンダー名を入力してください",
+    "create_failed": "カレンダーを作成できませんでした。名前とタイムゾーンを確認してください。",
+    "set_as_project_default": "プロジェクト既定に設定",
+    "default_calendar_hint": "カレンダー未指定の作業項目はプロジェクト既定を使用します。",
+    "import_public_holidays_description": "データは国務院の年度祝日公告に基づきます。インポート後は例外リストで1件ずつ調整できます。",
+    "country_region": "国 / 地域",
+    "year": "年",
+    "overwrite_exceptions": "既存のカスタム例外を上書き",
+    "overwrite_exceptions_hint": "オフの場合、同じ日付の手動例外は保持され、競合として表示されます。",
+    "conflicts_title": "次の日付にはカスタム例外があるため、上書きされません：",
+    "conflict_item": "{date} {name}（現在：{existing}）",
+    "source_version": "出典：{version}",
+    "summary_add": "追加",
+    "summary_update": "更新",
+    "summary_skip": "スキップ",
+    "summary_conflict": "競合",
+    "preview": "プレビュー",
+    "confirm_import": "インポートを確定",
+    "no_holiday_data": "利用できる公式祝日データがないか、読み取りに失敗しました。",
+    "import_failed": "インポートに失敗しました。しばらくしてから再試行してください。",
+    "cover_upload_failed": "プロジェクトは作成されましたが、カバー画像のアップロードに失敗しました：{error}",
+    "upload_error_unknown": "不明なエラー"
+  },
+  "project_overview": {
+    "title": "Overview",
+    "status": {
+      "title": "ステータス",
+      "completed_this_week": "今週の完了",
+      "created_this_week": "今週の新規",
+      "open": "未完了の作業項目",
+      "overdue": "期限超過の作業項目",
+      "active_cycle": "進行中のサイクル",
+      "no_active_cycle": "本日進行中のサイクルはありません"
+    },
+    "attention": {
+      "title": "要注意",
+      "blocked": "ブロック中",
+      "overdue": "期限超過",
+      "unassigned_high": "優先度が高いが担当者なし",
+      "stale": "14 日以上更新なし",
+      "clear": "現在注意が必要な項目はありません"
+    },
+    "activity": {
+      "title": "最近のアクティビティ",
+      "empty": "アクティビティはまだありません",
+      "created": "作成しました",
+      "updated": "更新しました"
+    },
+    "properties": {
+      "range": "期間"
+    },
+    "unassigned": "未割り当て",
+    "updates": {
+      "title": "Project updates",
+      "empty": "No updates yet",
+      "empty_hint": "Post an update to share progress and set the project health.",
+      "new": "Post update",
+      "view_all": "View all updates",
+      "dialog": {
+        "create_title": "Post an update",
+        "edit_title": "Edit update",
+        "submit_create": "Post update",
+        "submit_edit": "Save update"
+      },
+      "fields": {
+        "title": "Title",
+        "summary": "Summary",
+        "health": "Health"
+      },
+      "actions": {
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "delete": {
+        "title": "Delete update",
+        "description": "This update will be permanently deleted."
+      },
+      "toasts": {
+        "created": "Update posted",
+        "updated": "Update saved",
+        "deleted": "Update deleted"
+      }
+    },
+    "links": {
+      "title": "Links",
+      "empty": "No links yet",
+      "empty_hint": "Pin specs, sheets or dashboards so the team finds them fast.",
+      "new": "Add link",
+      "fields": {
+        "title": "Title",
+        "url": "URL"
+      },
+      "remove": {
+        "title": "Remove link",
+        "description": "The link will be removed from the project."
+      },
+      "toasts": {
+        "created": "Link added",
+        "removed": "Link removed"
+      }
+    },
+    "attachments": {
+      "title": "Attachments",
+      "new": "Add attachment",
+      "empty": "No attachments yet",
+      "empty_hint": "Pin design docs, test reports or archives to this project.",
+      "toasts": {
+        "uploaded": "Uploaded {name}",
+        "removed": "Attachment removed"
+      }
+    }
+  },
+  "project_milestones": {
+    "title": "Milestones",
+    "subtitle": "Align work items toward shared delivery dates.",
+    "new": "New milestone",
+    "empty": "No milestones yet",
+    "empty_hint": "Create a milestone and pin work items to it from the work item sidebar.",
+    "fields": {
+      "name": "Name",
+      "target_date": "Target date",
+      "status": "Status",
+      "description": "Description",
+      "none": "Not set"
+    },
+    "status": {
+      "backlog": "Backlog",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "progress": "{completed} / {total} work items",
+    "overdue": "Overdue",
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "start": "Mark as in progress",
+      "complete": "Mark as completed"
+    },
+    "delete": {
+      "title": "Delete milestone?",
+      "description": "Work items keep their data; only the milestone link is removed."
+    },
+    "toasts": {
+      "created": "Milestone created",
+      "updated": "Milestone updated",
+      "deleted": "Milestone deleted"
+    }
+  },
+  "project_releases": {
+    "title": "Releases",
+    "subtitle": "Group work items into shippable versions.",
+    "new": "New release",
+    "empty": "No releases yet",
+    "empty_hint": "Create a release and pin work items to it from the work item sidebar.",
+    "fields": {
+      "name": "Name",
+      "target_date": "Target date",
+      "status": "Status",
+      "description": "Description",
+      "none": "Not set"
+    },
+    "status": {
+      "unreleased": "Unreleased",
+      "released": "Released"
+    },
+    "released_on": "Released {date}",
+    "progress": "{completed} / {total} work items",
+    "actions": {
+      "edit": "Edit",
+      "release": "Mark as released",
+      "unrelease": "Move back to unreleased",
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete release?",
+      "description": "Work items keep their data; only the release link is removed."
+    },
+    "toasts": {
+      "created": "Release created",
+      "updated": "Release updated",
+      "released": "Release marked as released",
+      "unreleased": "Release moved back to unreleased",
+      "deleted": "Release deleted"
+    }
   }
 }

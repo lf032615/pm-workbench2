@@ -8,5 +8,6 @@ from .importers import (
     ImporterRunEndpoint,
     ImporterListEndpoint,
     ImporterDetailEndpoint,
+    WorkspaceImporterListEndpoint,
 )
 from .registry import REGISTRY, IntegrationAdapter  # noqa: F401

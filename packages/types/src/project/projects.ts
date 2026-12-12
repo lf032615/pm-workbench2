@@ -29,7 +29,10 @@ export interface IPartialProject {
   issue_views_view: boolean;
   module_view: boolean;
   page_view: boolean;
+  calendar_view?: boolean;
   inbox_view: boolean;
+  /** Customer the project rolls up into; null when unassigned. */
+  customer?: string | null;
   guest_view_all_features?: boolean;
   project_lead?: IUserLite | string | null;
   network?: number;

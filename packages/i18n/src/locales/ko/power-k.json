@@ -192,7 +192,8 @@
       "account": "계정",
       "miscellaneous": "기타",
       "preferences": "환경 설정",
-      "help": "도움말"
+      "help": "도움말",
+      "recents": "Recently visited"
     }
   }
 }

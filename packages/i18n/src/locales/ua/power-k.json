@@ -192,7 +192,8 @@
       "account": "Обліковий запис",
       "miscellaneous": "Інше",
       "preferences": "Налаштування",
-      "help": "Довідка"
+      "help": "Довідка",
+      "recents": "Recently visited"
     }
   }
 }

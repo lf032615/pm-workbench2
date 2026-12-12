@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "Search wiki pages",
+    "tabs": {
+      "all": "All",
+      "wiki": "Standalone",
+      "project": "Project pages",
+      "archived": "Archived"
+    },
+    "empty": {
+      "title": "No pages yet",
+      "description": "Pages created in this workspace's projects appear here.",
+      "page_body": "This page has no content yet.",
+      "page_not_found": "Página não encontrada",
+      "page_not_found_hint": "Esta página não existe ou você não tem permissão para visualizá-la.",
+      "filtered_title": "Nenhuma página correspondente",
+      "filtered_description": "Tente outra busca ou remova um filtro."
+    },
+    "source": {
+      "wiki": "Standalone",
+      "project": "Project"
+    },
+    "badges": {
+      "page_archived": "Page archived",
+      "project_archived": "Project archived"
+    },
     "upgrade_flow": {
       "title": "Faça upgrade para desbloquear o Wiki",
       "description": "Desbloqueie páginas públicas, histórico de versões, páginas compartilhadas, colaboração em tempo real e páginas do espaço de trabalho para wikis, documentos da empresa e bases de conhecimento com o Plane Pro.",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "As páginas aninhadas exigem um plano pago. Faça upgrade para desbloquear."
+    },
+    "create": {
+      "button": "New wiki page",
+      "title": "New wiki page",
+      "name": "Title",
+      "name_placeholder": "Untitled",
+      "access": "Visibility",
+      "access_public": "All workspace members",
+      "access_private": "Only me",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "name_required": "Please enter a page title.",
+      "create_failed": "Could not create the page. Please try again.",
+      "created": "Page created"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Restore",
+      "archived_toast": "Page archived",
+      "unarchived_toast": "Page restored"
+    },
+    "toolbar": {
+      "favorites": "Apenas favoritos",
+      "project_filter": "Projeto",
+      "all_projects": "Todos os projetos",
+      "grouped": "Agrupado por origem",
+      "ungrouped": "Sem agrupamento",
+      "group_by_source": "Agrupar por origem",
+      "sort_updated_at": "Última modificação",
+      "sort_created_at": "Criado",
+      "sort_name": "Nome",
+      "expand": "Expandir",
+      "collapse": "Recolher",
+      "updated_by": "Modificado por {name}",
+      "updated_by_unknown": "Modificado por usuário desconhecido",
+      "updated_at": "Modificado em {date}",
+      "add_to_folder": "Add to folder",
+      "no_folders": "No folders yet",
+      "folder_toast": "Added to {name}"
     }
   }
 }

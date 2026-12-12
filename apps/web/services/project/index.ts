@@ -10,3 +10,7 @@ export * from "./project-member.service";
 export * from "./project-state.service";
 export * from "./project-publish.service";
 export * from "./project-archive.service";
+export * from "./project-overview.service";
+export * from "./project-update.service";
+export * from "./project-attachment.service";
+export * from "./project-milestone.service";

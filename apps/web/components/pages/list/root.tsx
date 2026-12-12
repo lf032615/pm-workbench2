@@ -11,7 +11,7 @@ import type { TPageNavigationTabs } from "@plane/types";
 import { ListLayout } from "@/components/core/list";
 // plane web hooks
 import type { EPageStoreType } from "@/hooks/store";
-import { usePageStore } from "@/hooks/store";
+import { useProjectPageStore } from "@/hooks/store";
 // local imports
 import { PageListBlock } from "./block";
 
@@ -23,7 +23,7 @@ type TPagesListRoot = {
 export const PagesListRoot = observer(function PagesListRoot(props: TPagesListRoot) {
   const { pageType, storeType } = props;
   // store hooks
-  const { getCurrentProjectFilteredPageIdsByTab } = usePageStore(storeType);
+  const { getCurrentProjectFilteredPageIdsByTab } = useProjectPageStore();
   // derived values
   const filteredPageIds = getCurrentProjectFilteredPageIdsByTab(pageType);
 

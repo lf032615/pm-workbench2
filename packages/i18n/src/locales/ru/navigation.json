@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Клиенты",
     "more": "Ещё",
     "hide": "Скрыть",
     "stickies": "Стикеры",
     "your_work": "Ваша работа",
     "projects": "Проекты",
     "pages": "Страницы",
+    "calendars": "Календари",
     "new_work_item": "Новый рабочий элемент",
     "home": "Главная",
     "inbox": "Входящие",
@@ -31,6 +34,10 @@
     "epics": "Эпики",
     "upgrade_plan": "Апгрейд план",
     "plane_pro": "Плейн Про",
-    "business": "Бизнес"
+    "business": "Бизнес",
+    "overview": "Обзор",
+    "templates": "Шаблоны",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

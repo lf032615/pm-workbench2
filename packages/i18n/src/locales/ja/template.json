@@ -328,6 +328,62 @@
         "work_item": "テンプレートが見つかりません。",
         "project": "テンプレートが見つかりません。"
       }
+    },
+    "list": {
+      "updated_by": "更新者：{name}",
+      "updated_by_unknown": "更新者不明",
+      "updated_at": "{date} に更新",
+      "duplicate": "複製",
+      "more": "その他の操作",
+      "copy_name": "{name} のコピー",
+      "empty": {
+        "archived": "アーカイブしたテンプレートはここに表示されます。"
+      },
+      "tabs": {
+        "all": "すべて",
+        "work_item": "作業項目",
+        "page": "ページ",
+        "archived": "アーカイブ済み",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "作業項目",
+        "page": "ページ",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "テンプレートを保存できませんでした。",
+        "action_failed": "操作に失敗しました。もう一度お試しください。"
+      },
+      "toasts": {
+        "duplicated": "テンプレートを複製しました",
+        "archived": "テンプレートをアーカイブしました",
+        "restored": "テンプレートを復元しました",
+        "page_created": "テンプレートからページを作成しました"
+      },
+      "fields": {
+        "default_title": "既定のタイトル",
+        "default_content": "既定の内容"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

@@ -192,7 +192,8 @@
       "account": "Akun",
       "miscellaneous": "Lain-lain",
       "preferences": "Preferensi",
-      "help": "Bantuan"
+      "help": "Bantuan",
+      "recents": "Recently visited"
     }
   }
 }

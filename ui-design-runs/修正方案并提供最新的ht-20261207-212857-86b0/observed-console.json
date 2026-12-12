@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "selector": "#dayPopover",
+      "measure": "修复前弹层位于页面左上角；修复后 1440px 视口下 anchor.left=434.67、anchor.bottom=383.07，popover.left=434.67、popover.top=389.07，垂直间距 6px。",
+      "status": "fixed",
+      "notes": "在 renderMonth 重建日期按钮前保存锚点矩形，避免读取已脱离 DOM 的元素。证据：shots/calendar-popover-v1.png、shots/calendar-popover-v2.png。"
+    },
+    {
+      "selector": "#importDialog",
+      "measure": "1440×900 视口下 dialog.left=490、top=224.25、width=460、height=451.49；水平中心偏差 0，垂直中心偏差 0.005px。",
+      "status": "fixed",
+      "notes": "恢复原生 dialog 的 margin:auto，抵消全局 margin reset。2026 年预览为新增 3、更新 0、跳过 0、冲突 0。证据：shots/calendar-import-v1.png、shots/calendar-import-v2.png。"
+    },
+    {
+      "selector": ".project-sidebar, #calendarList",
+      "measure": "390px 视口下 body/document scrollWidth 均为 390；sidebar display:none；日历列表 clientWidth=366、scrollWidth=582，仅列表内部横向滚动；可见控件零尺寸数量为 0。",
+      "status": "fixed",
+      "notes": "移动端关闭侧栏时 display:none，覆盖窄屏日历列表宽度并只让 #calendarList 横向滚动。证据：shots/calendar-mobile-v1.png、shots/calendar-mobile-v4.png。"
+    }
+  ]
+}

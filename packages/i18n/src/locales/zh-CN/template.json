@@ -328,6 +328,62 @@
         "work_item": "未找到模板。",
         "project": "未找到模板。"
       }
+    },
+    "list": {
+      "updated_by": "更新人：{name}",
+      "updated_by_unknown": "更新人未知",
+      "updated_at": "更新于 {date}",
+      "duplicate": "复制",
+      "more": "更多操作",
+      "copy_name": "{name} 副本",
+      "empty": {
+        "archived": "归档后的模板会显示在这里。"
+      },
+      "tabs": {
+        "all": "全部",
+        "work_item": "工作项",
+        "page": "页面",
+        "archived": "已归档",
+        "project": "项目"
+      },
+      "type": {
+        "work_item": "工作项",
+        "page": "页面",
+        "project": "项目"
+      },
+      "errors": {
+        "save_failed": "模板保存失败。",
+        "action_failed": "操作失败，请重试。"
+      },
+      "toasts": {
+        "duplicated": "模板已复制",
+        "archived": "模板已归档",
+        "restored": "模板已恢复",
+        "page_created": "已用模板创建页面"
+      },
+      "fields": {
+        "default_title": "默认标题",
+        "default_content": "默认内容"
+      },
+      "actions": {
+        "create_from_project": "从项目创建模板"
+      }
+    },
+    "save_from_project": {
+      "title": "将项目保存为模板",
+      "project": "来源项目",
+      "description": "模板会复制项目描述、功能开关、状态、标签与页面。",
+      "submit": "创建模板",
+      "toast": "模板已创建"
+    },
+    "create_project": {
+      "title": "从模板创建项目",
+      "name": "项目名称",
+      "identifier": "项目标识",
+      "submit": "创建项目",
+      "toast": "已从模板创建项目",
+      "applied": "已创建 {states} 个状态、{labels} 个标签、{pages} 个页面",
+      "skipped": "已跳过（同名已存在）：{items}"
     }
   }
 }

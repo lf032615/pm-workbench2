@@ -192,7 +192,8 @@
       "account": "アカウント",
       "miscellaneous": "その他",
       "preferences": "環境設定",
-      "help": "ヘルプ"
+      "help": "ヘルプ",
+      "recents": "Recently visited"
     }
   }
 }

@@ -126,4 +126,13 @@ export type TSelectionPageProps<T = any> = {
   onClose: () => void;
 };
 
-export type TPowerKSearchResultsKeys = "workspace" | "project" | "issue" | "cycle" | "module" | "issue_view" | "page";
+export type TPowerKSearchResultsKeys =
+  | "workspace"
+  | "project"
+  | "issue"
+  | "cycle"
+  | "module"
+  | "issue_view"
+  | "page"
+  | "customer"
+  | "template";

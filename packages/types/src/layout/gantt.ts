@@ -43,6 +43,21 @@ export interface IBlockUpdateDependencyData {
 
 export type TGanttViews = "week" | "month" | "quarter";
 
+/** A calendar range clipped to one bar, in pixels local to the bar. */
+export interface IGanttBarCalendarSegment {
+  key: string;
+  left: number;
+  width: number;
+  working: boolean;
+  origin: "working_days" | "exception";
+  name?: string;
+}
+
+/** Context handed to `blockToRender` next to the block data, so bar components stay calendar-agnostic. */
+export interface IGanttBarRenderContext {
+  calendarSegments: IGanttBarCalendarSegment[];
+}
+
 // chart render types
 export interface WeekMonthDataType {
   key: number;

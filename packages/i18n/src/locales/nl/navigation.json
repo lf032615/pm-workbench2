@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Klanten",
     "more": "Meer",
     "hide": "Verbergen",
     "stickies": "Stickies",
     "your_work": "Jouw werk",
     "projects": "Projecten",
     "pages": "Pagina's",
+    "calendars": "Kalenders",
     "new_work_item": "Nieuw werkitem",
     "home": "Home",
     "inbox": "Postvak IN",
@@ -31,6 +34,10 @@
     "epics": "Epics",
     "upgrade_plan": "Abonnement upgraden",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "Overzicht",
+    "templates": "Sjablonen",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

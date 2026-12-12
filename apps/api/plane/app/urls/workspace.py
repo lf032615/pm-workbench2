@@ -18,6 +18,9 @@ from plane.app.views import (
     WorkspaceUserProfileEndpoint,
     WorkspaceUserProfileIssuesEndpoint,
     WorkspaceLabelsEndpoint,
+    WorkspacePageLabelEndpoint,
+    WorkspacePageLabelDetailEndpoint,
+    WorkspacePageLabelsEndpoint,
     WorkspaceProjectMemberEndpoint,
     WorkspaceUserPropertiesEndpoint,
     WorkspaceStatesEndpoint,
@@ -130,6 +133,22 @@ urlpatterns = [
         "workspaces/<str:slug>/labels/",
         WorkspaceLabelsEndpoint.as_view(),
         name="workspace-labels",
+    ),
+    # Workspace-level page labels (Wiki)
+    path(
+        "workspaces/<str:slug>/page-labels/",
+        WorkspacePageLabelEndpoint.as_view(),
+        name="workspace-page-labels",
+    ),
+    path(
+        "workspaces/<str:slug>/page-labels/<uuid:pk>/",
+        WorkspacePageLabelDetailEndpoint.as_view(),
+        name="workspace-page-label-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/pages/<uuid:page_id>/labels/",
+        WorkspacePageLabelsEndpoint.as_view(),
+        name="workspace-page-labels-set",
     ),
     path(
         "workspaces/<str:slug>/user-properties/",

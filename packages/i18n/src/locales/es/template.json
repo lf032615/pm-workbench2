@@ -328,6 +328,62 @@
         "work_item": "No se encontraron plantillas.",
         "project": "No se encontraron plantillas."
       }
+    },
+    "list": {
+      "updated_by": "Modificado por {name}",
+      "updated_by_unknown": "Modificado por un usuario desconocido",
+      "updated_at": "Modificado el {date}",
+      "duplicate": "Duplicar",
+      "more": "Más acciones",
+      "copy_name": "Copia de {name}",
+      "empty": {
+        "archived": "Las plantillas archivadas aparecen aquí."
+      },
+      "tabs": {
+        "all": "Todas",
+        "work_item": "Elementos de trabajo",
+        "page": "Páginas",
+        "archived": "Archivadas",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Elemento de trabajo",
+        "page": "Página",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "No se pudo guardar la plantilla.",
+        "action_failed": "La acción falló. Inténtalo de nuevo."
+      },
+      "toasts": {
+        "duplicated": "Plantilla duplicada",
+        "archived": "Plantilla archivada",
+        "restored": "Plantilla restaurada",
+        "page_created": "Página creada desde la plantilla"
+      },
+      "fields": {
+        "default_title": "Título predeterminado",
+        "default_content": "Contenido predeterminado"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

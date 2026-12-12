@@ -10,7 +10,14 @@ import type { EUserWorkspaceRoles } from "./workspace";
 
 export type TProfileSettingsTabs = "general" | "preferences" | "security" | "api-tokens";
 
-export type TWorkspaceSettingsTabs = "general" | "members" | "export" | "webhooks";
+export type TWorkspaceSettingsTabs =
+  | "general"
+  | "members"
+  | "export"
+  | "webhooks"
+  | "imports"
+  | "integrations"
+  | "page_labels";
 export type TWorkspaceSettingsItem = {
   key: TWorkspaceSettingsTabs;
   i18n_label: string;
@@ -29,7 +36,8 @@ export type TProjectSettingsTabs =
   | "states"
   | "labels"
   | "estimates"
-  | "automations";
+  | "automations"
+  | "imports";
 export type TProjectSettingsItem = {
   key: TProjectSettingsTabs;
   i18n_label: string;

@@ -328,6 +328,62 @@
         "work_item": "Шаблони не знайдено.",
         "project": "Шаблони не знайдено."
       }
+    },
+    "list": {
+      "updated_by": "Змінив(ла) {name}",
+      "updated_by_unknown": "Змінив(ла) невідомий користувач",
+      "updated_at": "Змінено {date}",
+      "duplicate": "Дублювати",
+      "more": "Більше дій",
+      "copy_name": "Копія {name}",
+      "empty": {
+        "archived": "Архівовані шаблони з'являться тут."
+      },
+      "tabs": {
+        "all": "Усі",
+        "work_item": "Робочі елементи",
+        "page": "Сторінки",
+        "archived": "В архіві",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Робочий елемент",
+        "page": "Сторінка",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Не вдалося зберегти шаблон.",
+        "action_failed": "Дія не виконана. Спробуйте ще раз."
+      },
+      "toasts": {
+        "duplicated": "Шаблон дубльовано",
+        "archived": "Шаблон в архіві",
+        "restored": "Шаблон відновлено",
+        "page_created": "Сторінку створено за шаблоном"
+      },
+      "fields": {
+        "default_title": "Заголовок за замовчуванням",
+        "default_content": "Вміст за замовчуванням"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

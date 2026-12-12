@@ -16,6 +16,7 @@ import type {
   TInboxIssueSorting,
   TInboxIssuePaginationInfo,
   TInboxIssueSortingOrderByQueryParam,
+  TIssue,
 } from "@plane/types";
 import { EInboxIssueCurrentTab, EInboxIssueStatus } from "@plane/types";
 import { getCustomDates } from "@plane/utils";
@@ -77,7 +78,7 @@ export interface IProjectInboxStore {
   createInboxIssue: (
     workspaceSlug: string,
     projectId: string,
-    data: Partial<TInboxIssue>
+    data: Partial<TIssue>
   ) => Promise<TInboxIssue | undefined>;
   deleteInboxIssue: (workspaceSlug: string, projectId: string, inboxIssueId: string) => Promise<void>;
 }
@@ -457,7 +458,7 @@ export class ProjectInboxStore implements IProjectInboxStore {
    * @param projectId
    * @param data
    */
-  createInboxIssue = async (workspaceSlug: string, projectId: string, data: Partial<TInboxIssue>) => {
+  createInboxIssue = async (workspaceSlug: string, projectId: string, data: Partial<TIssue>) => {
     try {
       const inboxIssueResponse = await this.inboxIssueService.create(workspaceSlug, projectId, data);
       if (inboxIssueResponse)

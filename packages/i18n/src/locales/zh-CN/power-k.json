@@ -192,7 +192,8 @@
       "account": "账号",
       "miscellaneous": "其他",
       "preferences": "偏好设置",
-      "help": "帮助"
+      "help": "帮助",
+      "recents": "最近访问"
     }
   }
 }

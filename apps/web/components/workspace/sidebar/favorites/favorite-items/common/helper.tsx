@@ -8,6 +8,11 @@ import { FAVORITE_ITEM_LINKS } from "@plane/constants";
 import type { IFavorite } from "@plane/types";
 
 export const generateFavoriteItemLink = (workspaceSlug: string, favorite: IFavorite) => {
+  // an independent wiki page belongs to no project, so it has no project route to build
+  if (favorite.entity_type === "page" && !favorite.project_id) {
+    return `/${workspaceSlug}/wiki/${favorite.entity_identifier}/`;
+  }
+
   const entityLinkDetails = FAVORITE_ITEM_LINKS[favorite.entity_type];
 
   if (!entityLinkDetails) {

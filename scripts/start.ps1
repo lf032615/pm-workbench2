@@ -55,6 +55,20 @@ foreach ($port in 8000, 3000) {
     foreach ($c in $conns) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }
 }
 
+# ---- Apply pending migrations ----
+# A schema change that reaches the app without its migration fails far from the
+# migration itself (a missing column shows up as a 500 on an unrelated request,
+# e.g. "Failed to upload cover image" while creating a project), so apply them
+# here every time instead of hoping the user remembers `manage.py migrate`.
+Write-Host "==> Applying database migrations..." -ForegroundColor Cyan
+Push-Location $api
+try {
+    & uv run python manage.py migrate --noinput
+    if ($LASTEXITCODE -ne 0) { throw "database migration failed - fix it before starting (see the log above)" }
+} finally {
+    Pop-Location
+}
+
 $commonPrefix = "`$env:DJANGO_SETTINGS_MODULE='plane.settings.single_user';"
 $toolsPath = $env:Path   # pass current session PATH (with tools\) to children
 

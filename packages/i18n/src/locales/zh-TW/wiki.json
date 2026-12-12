@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "搜索页面",
+    "tabs": {
+      "all": "全部",
+      "wiki": "独立页面",
+      "project": "项目页面",
+      "archived": "已归档"
+    },
+    "empty": {
+      "title": "还没有页面",
+      "description": "这个工作区项目里创建的页面会汇总到这里。",
+      "page_body": "這個頁面還沒有正文。",
+      "page_not_found": "找不到頁面",
+      "page_not_found_hint": "此頁面不存在，或你沒有檢視權限。",
+      "filtered_title": "沒有符合條件的頁面",
+      "filtered_description": "換個搜尋詞或移除篩選試試。"
+    },
+    "source": {
+      "wiki": "独立",
+      "project": "项目"
+    },
+    "badges": {
+      "page_archived": "页面已归档",
+      "project_archived": "项目已归档"
+    },
     "upgrade_flow": {
       "title": "升級以解鎖 Wiki",
       "description": "透過 Plane Pro 解鎖公開頁面、版本歷史、共享頁面、即時協作，以及用於 Wiki、公司文件和知識庫的工作區頁面。",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "巢狀頁面需要付費方案。升級以解鎖。"
+    },
+    "create": {
+      "button": "新建 Wiki 頁面",
+      "title": "新建 Wiki 頁面",
+      "name": "標題",
+      "name_placeholder": "未命名頁面",
+      "access": "可見範圍",
+      "access_public": "所有工作區成員",
+      "access_private": "僅自己",
+      "cancel": "取消",
+      "submit": "建立",
+      "name_required": "請輸入頁面標題。",
+      "create_failed": "建立失敗，請重試。",
+      "created": "頁面已建立"
+    },
+    "actions": {
+      "archive": "封存",
+      "unarchive": "還原",
+      "archived_toast": "頁面已封存",
+      "unarchived_toast": "頁面已還原"
+    },
+    "toolbar": {
+      "favorites": "只看收藏",
+      "project_filter": "專案",
+      "all_projects": "全部專案",
+      "grouped": "已依來源分組",
+      "ungrouped": "不分組",
+      "group_by_source": "依來源分組",
+      "sort_updated_at": "修改日期",
+      "sort_created_at": "建立日期",
+      "sort_name": "名稱",
+      "expand": "展開",
+      "collapse": "收合",
+      "updated_by": "更新者：{name}",
+      "updated_by_unknown": "更新者未知",
+      "updated_at": "更新於 {date}",
+      "add_to_folder": "加入收藏夾",
+      "no_folders": "尚無收藏夾",
+      "folder_toast": "已加入「{name}」"
     }
   }
 }

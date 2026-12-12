@@ -1,0 +1,2726 @@
+# Plane 信息架构与功能改造方案
+
+## 文档信息
+
+| 项目 | 内容 |
+| --- | --- |
+| 文档名称 | Plane 信息架构与功能改造方案 |
+| 版本 | v1.23 |
+| 日期 | 2026-12-12 |
+| 状态 | 待评审 |
+| 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
+| 核心范围 | Wiki、客户聚合视图、全局模板库、通用自定义字段、阶段计划、AI 入口、项目概览、统一侧边栏、甘特前后置关系及 MS Project XML 导出 |
+| 参考对象 | Plane 进阶版工作区与当前本地仓库实现 |
+
+## 修订记录
+
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| v1.0 | 2026-12-09 | 初始方案，明确第一批建设范围、功能差异和实施顺序 |
+| v1.1 | 2026-12-09 | 补充 6 项执行前置（附录 A）；补充线上 F12 实测的 UI 尺寸规格（附录 B） |
+| v1.2 | 2026-12-09 | 复测并修正“创建/编辑工作项”弹窗尺寸（附录 B.8），旧实现偏大一档 |
+| v1.3 | 2026-12-09 | 全量差异核查：新增附录 C（工作区/项目/布局三层实测差异清单），补甘特“显示子工作项”语义定义与改造路径 |
+| v1.4 | 2026-12-09 | 按个人版定位裁剪差异清单（团队空间、账单、治理、身份不做）；客户由 CRM 台账改为“客户维度聚合视图”，新增第 19 章完整方案 |
+| v1.5 | 2026-12-09 | 客户维度聚合视图 19-a~19-d 全部落地并本地实测通过（模型／迁移／CRUD／聚合接口／列表页／详情四页签／关联项目），新增 §19.9 实现落地记录 |
+| v1.6 | 2026-12-09 | 三项收尾落地：项目设置客户字段、甘特子工作项父子分层收纳（附录 C.6）、客户页只读工作项页签；并补齐客户列表/详情快照的跨页缓存失效；新增 §19.10 收尾实现记录 |
+| v1.7 | 2026-12-10 | 统一 Wiki 落地：`Page.page_kind` 与迁移、工作区级聚合/详情接口、Wiki 列表（三态页签＋搜索＋统一列表行）与独立页详情、新建独立页面弹窗、归档/恢复、侧栏入口、22 语言文案；客户页页面归类切换到 `page_kind`；新增 §6.8 落地状态 |
+| v1.8 | 2026-12-10 | 统一 Wiki 最后一环：新增工作区级 page store（`WorkspacePage`／`WorkspacePageStore`／`EPageStoreType.WORKSPACE`），独立页面详情改为复用 `PageRoot` + `DocumentEditor`，正文可编辑并自动保存；工作区页面资源补齐改名/归档/恢复/删除/可见性/版本/副本；修掉 SQLite 下归档递归 SQL 的 UUID 绑定错误；归档/恢复/锁定/可见性写入后补详情重校验，消除顶栏徽标与只读态的滞后；§6.8 按实测结果重写 |
+| v1.9 | 2026-12-10 | Wiki 列表侧补齐：列表行改为 workspace page store 实例（获得收藏星、右键菜单、归档/删除确认）、项目筛选、按来源分组、排序（键＋升降序）、父子层级缩进与折叠、更新人/更新时间列、行内操作菜单；聚合接口补 `favorites`／`sort`／`is_favorite`／`updated_by_detail`；修掉行内写操作后列表不刷新、无项目页面无法收藏、`is_favorite` 序列化 500、列表回写覆盖正文四个缺陷；§6.8 与 §14.1 按实测结果更新 |
+| v1.10 | 2026-12-10 | 项目概览基础版落地：新增单请求聚合接口 `GET /projects/<id>/overview/`（状态计数＋需要关注四桶＋最近活动＋计数＋成员），新增概览页（封面/标识/名称/描述＋状态→需要关注→最近活动＋右侧属性栏，计数全部可点击）与项目导航首位入口；22 语言补 `project_overview.*` 与 `sidebar.overview`；记下两条实测纠正（本仓库没有 `text-sm`/`text-2xl` 工具类、`common.lead`/`common.target_date` 不在 `common` 块内）；新增 §9.4 落地状态与 §14.3 验收（含实测结论） |
+| v1.11 | 2026-12-10 | 六项整改＋全局模板库基础版落地：①新增页面 UI 规范复核（发现并修掉 bare `TextArea` 缺外框的问题，见 §13.1.2 规则 2）；②Wiki 与客户页去掉本地搜索，搜索统一收敛到顶部命令搜索，并补齐客户实体与模板实体两条搜索通道（§9.5）；③组件复用复核清单（§13.1.3）；④⑤创建/编辑工作项弹窗两处关闭缺陷（父项弹层点外部不关、右上角 X 不关），根因为 Base UI 1.8 嵌套 modal 的 outside-press 不可用 + 外层 `onOpenChange` 空实现，修法写入附录 B.9；⑥P0-3 全局模板库基础版落地（§7.7），模板可被「新建工作项」与「新建 Wiki 页面」直接引用，`templates` 命名空间复用上游 key |
+| v1.12 | 2026-12-10 | P0-4 AI 占位入口落地：侧栏新增「AI 聊天」一级入口（复用上游 `pi_chat` key 与 `PiChatLogo`，`aria-current` 与权限沿用同级），新增 `/<slug>/pi-chat/` 页面（面包屑＋居中图标＋标题＋一句规划说明，**零可点击控件**），路由登记于 `app/routes/core.ts`；i18n 仅新增 `common.ai_placeholder_description` 1 键（22 语言齐平，键总数 4 217）；新增 §8.3 落地状态并勾选 §14.4 验收 |
+| v1.13 | 2026-12-10 | P1 六项全部落地并实测：①Intake 补齐前端入口（收件箱页签＋新建/接受/拒绝，后端 `ensure_default_intake` 修掉列表 404）；②项目模板（从项目保存／从模板建项目，含 applied／skipped 报告，§7.8）；③项目更新与健康度（`ProjectUpdate`＋概览健康度徽标）；④项目链接与附件（`ProjectLink`＋`ProjectAttachment`，附件服务端直存本地存储，支持 PDF/Office/压缩包，§9.6）；⑤Wiki 收藏夹（集合）与「已归档」回收站（行内恢复/删除）；⑥命令面板「最近访问」（`UserRecentVisit`，最近访问按实体正确跳转）。另修「加入收藏夹」对项目页 404、`IssueFavoriteLiteSerializer` 补齐工作项标题与 `/browse/<标识>-<序号>` 路径；新增 §13.1.4 区块规范、§14.6 P1 验收、附录 B.10 踩坑记录 |
+| v1.14 | 2026-12-11 | P2 第一批「里程碑＋发布」落地并实测：新增 `Milestone`／`Release` 模型与迁移 0132、`Issue.milestone`／`Issue.release` 外键、里程碑/发布 CRUD 接口（含 `total_issues`／`completed_issues` 进度与 `released_at` 派生）、跨项目 IDOR 校验；前端新增里程碑页与发布页（列表＋进度条＋逾期标记＋状态/发布动作＋创建编辑弹窗）、项目导航两项、工作项侧栏里程碑/发布选择器；新增 §11.7 P2 口径、§14.7 P2 验收、附录 B.11 踩坑记录（工作项 store 字段白名单、原生日期输入、`SelectTrigger` 属性名） |
+| v1.14.1 | 2026-12-11 | 边界收口：工时（Time tracking）与工作日志属“人×项目×时间段”的多人统计口径，个人版不建，统一移入 §3.2 非目标，并从 §10、§11.7、附录 C.7 移除条目；§3.2 同步删除已交付的 Milestones／Releases 两项非目标；附录 C 的里程碑/发布行改为已完成 |
+| v1.15 | 2026-12-11 | 三项遗留补齐并实测：①工作区级导入页 `/settings/imports`（新增工作区导入历史接口 `GET /workspaces/<slug>/imports/`，共享导入面板同时服务工作区页与项目页，项目页整页重写为同一组件，项目设置补「导入」入口）；②Wiki 页面标签（复用 `Label(project=null)`＋`PageLabel`，新增工作区页标签 CRUD 与页面打标接口，Wiki 列表标签筛选＋行内标签 chip＋行内「标签」菜单，设置页 `/settings/page-labels`）；③集成入口常量对齐（`WORKSPACE_SETTINGS` 补 `integrations`，设置页补面包屑与标题，修复该页此前因访问键缺失被判“无权限”）；新增 §11.7.2、§14.8，附录 C.3 对应行改为已完成 |
+| v1.16 | 2026-12-11 | 新增两项互操作与计划协同评估：①工作项导出匹配 Microsoft Project，确定采用 MSPDI XML 单方向导出，不直接生成 `.mpp`；②甘特图前后置关系、拖拽连线、冲突标红、删除与日期级联。结合现有导出链路、`IssueRelation` 模型、关系 API 和甘特预留开关完成差距分析；新增 §11.8、§14.9、§21，状态均为“已评估、待实施”，未修改功能代码 |
+| v1.16.1 | 2026-12-11 | 修正 MS Project 的 WBS 设计：区分任务大纲、`OutlineNumber`、`WBS` 与受控业务编码；单项目单 XML，按完整 `Issue.parent` 链深度优先生成层级和结构码，周期／模块不占 WBS 层级；父项是否有导出子项决定 Summary；补充孤儿父链、环、跨项目父项、父项汇总日期和稳定追溯规则。撤回“多项目合并 XML、周期可能形成摘要节点、里程碑默认插入任务树”的含混口径 |
+| v1.17 | 2026-12-11 | 结合 ClickUp Gantt 示例补充左侧可配置表格与前后置关系输入设计：工作项列固定，工期、前置、后置、日期、负责人、状态等列可显隐／排序／调宽；依赖单元格可输入 Plane 工作项标识搜索并结构化编辑，另定义 `M071-12:FS` 高级表达式；明确当前仅 FS／SS／FF、零 Lag，完整 MS Project 的 SF 和 `+2d` 等输入需要扩展关系模型；左侧固定 360px 改造为动态宽度并同步所有时间线坐标 |
+| v1.18 | 2026-12-11 | 按新需求升级统一计划模型：①纳入工作区通用自定义字段系统（定义、项目启用、选项、工作项值、动态表单与甘特／列表列）；②支持 `3FS+2D`，关系增加有符号 Lag，D 按后置工作项日历解释；③Cycle 业务语义改为阶段，权威 WBS 改为项目 `1` → 阶段 `1.1` → 根工作项 `1.1.1` → 子工作项 `1.1.1.1`；④左侧表格与右侧时间线共用同一行注册表、Task ID、WBS、折叠和选择状态；⑤新增 DHTMLX Community 适配验证候选，不采用其在线导出，不假定免费版含自动排程／日历／WBS。新增 §22、§23，并替代 §21 中冲突的旧口径 |
+| v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
+| v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
+| v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.23 | 2026-12-12 | 按实机截图修正删除件定位：× 由“指针右上偏移 9／11 px”改为**以光标为圆心**（left=x−9、top=y−9），并设 pointer-events:none，删除动作改绑连线本体（12 px 透明命中带 + title 提示），消除“指针压住 × 使 × 隐藏再复现”的闪烁；§27.3 六条规则与 §27.9 验收表（悬停定位、点击线身删除）按实测值重写（圆心 751,403 = 指针 751,403）。| v1.22 | 2026-12-12 | 甘特右侧依赖改为纯图形操作：删除关系编辑弹窗，拖端口建链、落点决定 FS／SS／FF／SF，建链／改类型后立即按新依赖重排（可撤销），矛盾时检测震荡并提示。删除改为悬停时“×”跟随光标（ClickUp 式），离开即消失。连线改为按类型决定起止边的正交折线并做 7 px 圆角（SS／SF 左缘出线，FF／SF 右缘进线），线上不再写 `+2D`／`SS` 文字。任务条补齐三段式命中：条身平移、左右缘 7 px 缩放工期、条外端点小圆拉关系。新增成员入口说明（工作区→项目两级）。SF 经 MPXJ 实测（MSPDI `Type=2`）纳入首版，语义为“后置完成不晚于前置开始”，并加两条保护：结果早于项目开始日不写入、显式画 SF 才允许把后置拉早。同步修正 §26.3 的“首版不开放 SF”、§26.5 的“建链不改日期”，新增 §27 |
+
+## 目录
+
+1. [背景与问题](#1-背景与问题)
+2. [现状调研](#2-现状调研)
+3. [建设目标与边界](#3-建设目标与边界)
+4. [总体设计原则](#4-总体设计原则)
+5. [目标信息架构](#5-目标信息架构)
+6. [统一 Wiki 方案](#6-统一-wiki-方案)
+7. [全局模板库方案](#7-全局模板库方案)
+8. [AI 入口方案](#8-ai-入口方案)
+9. [项目概览方案](#9-项目概览方案)
+10. [其他功能差异与规划](#10-其他功能差异与规划)
+11. [分阶段实施计划](#11-分阶段实施计划)
+12. [权限、归档与数据规则](#12-权限归档与数据规则)
+13. [UI 与非功能要求](#13-ui-与非功能要求)
+14. [测试与验收标准](#14-测试与验收标准)
+15. [主要风险与控制措施](#15-主要风险与控制措施)
+16. [参考资料](#16-参考资料)
+17. [附录 A：执行前置条件](#17-附录-a执行前置条件)
+18. [附录 B：UI 尺寸规格（线上 F12 实测）](#18-附录-bui-尺寸规格线上-f12-实测)
+19. [客户维度聚合视图方案](#19-客户维度聚合视图方案)
+20. [附录 C：进阶版差异全量核查（实测）](#20-附录-c进阶版差异全量核查实测)
+21. [MS Project 导出与甘特前后置关系方案](#21-ms-project-导出与甘特前后置关系方案)
+22. [通用自定义字段系统](#22-通用自定义字段系统)
+23. [统一甘特行模型、阶段 WBS 与 FS Lag](#23-统一甘特行模型阶段-wbs-与-fs-lag)
+24. [保留 Plane 甘特的 MPXJ 排期服务方案](#24-保留-plane-甘特的-mpxj-排期服务方案)
+
+---
+
+## 1. 背景与问题
+
+当前版本已经完成项目工作日历、工作项和甘特图等能力建设，但整体信息架构仍主要沿用社区版。与 Plane 进阶版相比，存在以下差距：
+
+1. 缺少统一 Wiki，项目页面分散在各个项目内，无法跨项目发现和管理。
+2. 缺少全局模板库，模板如果仅放在设置中，入口过深且使用链路不完整。
+3. 缺少 AI 的一级入口，现有编辑器 AI 能力没有统一的产品承载位置。
+4. 项目缺少概览页，项目状态、风险、活动和属性分散在不同页面。
+5. 新功能入口和页面布局需要统一设计，避免形成多套导航、卡片和属性面板样式。
+6. Intake、项目更新等能力与进阶版仍存在差异，需要明确建设优先级，避免一次性堆叠大量空壳功能。
+
+本方案以“统一信息架构、复用已有能力、形成真实业务闭环”为原则，优先完成 Wiki、模板库、AI 入口和项目概览。
+
+## 2. 现状调研
+
+### 2.1 Plane 进阶版可见能力
+
+| 功能 | 进阶版表现 | 对本方案的启示 |
+| --- | --- | --- |
+| Wiki | 独立产品区，包含主页、资料库、集合、共享、私有、归档和回收站 | 可借鉴文档层级，但不照搬独立产品栏，也不将其做成单纯的项目页面集合 |
+| AI | 独立产品区，包含对话、技能、用量、分析和记忆 | 第一阶段只建立入口，具体能力另行规划 |
+| 模板 | 位于“设置 → 工作 → 模板”，覆盖项目、工作项和页面 | 模板应提升为一级入口，并接入实际创建流程 |
+| 项目概览 | 包含封面、描述、状态、最新动态、需要关注、活动、属性和对象计数 | 优先使用本地已有数据构建真实概览，后续再补项目更新和 Milestones |
+| 项目导航 | 包含概览、工作项、周期、模块、发布、视图、页面和 Intake | 概览应置于项目导航首位，其他能力按优先级补齐 |
+| 工作区设置 | 可见团队空间、计划、客户、工作日志、模板和治理等入口 | 按个人版裁剪：团队空间、账单、治理、身份不做；客户改为聚合视图（§19） |
+
+### 2.2 当前仓库可复用能力
+
+#### 页面与文档
+
+当前 `Page` 模型已具备：
+
+- 工作区归属；
+- 页面正文、JSON/HTML 描述及版本；
+- 父子页面关系；
+- 公开、私密访问属性；
+- 页面归档时间；
+- 页面锁定、排序、图标等属性；
+- 通过 `ProjectPage` 与项目建立关联。
+
+因此，统一 Wiki 应复用现有页面实体、编辑器和版本能力，而不是重新建设第二套文档系统。
+
+#### 项目与统计
+
+当前项目模型已具备：
+
+- 项目封面、图标和描述；
+- 项目负责人、成员、开始日期和目标日期；
+- 工作项、周期、模块、视图、页面、日历等功能开关；
+- 项目归档时间；
+- 项目分析和工作项活动数据。
+
+这些能力可以直接支撑项目概览的基础版本。
+
+#### Intake 与 AI
+
+- Intake 已有后端模型、API 和部分前端 service，主要缺页面路由、项目导航和完整前端体验。
+- 当前 AI 主要用于编辑器和描述辅助，不应将新 AI 入口做成已有编辑器 AI 的简单重复。
+
+### 2.3 当前主要缺口
+
+- 无 Wiki 页面聚合路由和工作区级页面管理接口。
+- 无全局模板模型、模板库页面和模板应用流程。
+- 无项目概览路由和项目级综合展示。
+- 无独立 AI 产品入口。
+- Intake 有后端基础但缺完整前端入口。
+- 项目更新、Teamspaces、Initiatives、Customers 等没有完整全栈实现（Milestones／Releases 已在 v1.14 补齐，见 §11.7.1）。
+
+## 3. 建设目标与边界
+
+### 3.1 建设目标
+
+1. 在现有单侧边栏中增加 Wiki、模板库和 AI，保持导航简单、统一。
+2. 建立同时包含独立 Wiki 页面和项目页面的统一文档入口。
+3. 保证项目归档后，其页面仍可在 Wiki 中发现，并明确标记归档状态。
+4. 建立全局模板库，并优先打通工作项和页面模板的创建、管理和使用闭环。
+5. 增加项目概览，集中展示真实项目数据、风险和属性。
+6. 为后续 AI 能力建设保留明确入口，但第一阶段不实现未规划的 AI 功能。
+
+### 3.2 非目标
+
+第一阶段不包含：
+
+- AI 对话、技能、记忆、用量和分析等具体功能；
+- 工作日志与工时（Time tracking）：两者都以“人 × 项目 × 时间段”的多人统计为前提，个人版不建；个人侧的进展留痕由项目更新（§9.6）与工作项活动流承担；
+- Teamspaces、Initiatives、Customers 和工作空间治理；
+- 云端账单、试用、升级引导等商业化能力；
+- 为追求页面数量而增加不可用按钮或虚假数据。
+
+## 4. 总体设计原则
+
+1. **单一边栏**：不复制进阶版最左侧 Work / Wiki / AI 产品栏。
+2. **统一壳层**：页面标题、操作区、页签、列表、空状态和属性栏采用同一套布局规则。
+3. **优先复用**：复用 Plane 现有模型、组件、编辑器、权限和统计接口。
+4. **不复制数据**：Wiki 是统一视图，不复制项目页面正文或建立重复页面。
+5. **真实可用**：只展示已有真实数据或已完成功能，不提前放置假页签和假操作。
+6. **归档不丢失**：归档是状态变化，不等于从合集删除。
+7. **权限不扩大**：进入 Wiki 或模板库后，不得绕过项目、页面或工作区权限。
+8. **分阶段交付**：先完成四个核心能力，再推进 Intake、项目更新和其他进阶功能。
+
+## 5. 目标信息架构
+
+### 5.1 工作区侧边栏
+
+默认顺序如下：
+
+1. 首页
+2. 草稿
+3. 我的工作
+4. 便签
+5. **Wiki**
+6. **客户**
+7. **模板库**
+8. **AI**
+9. 工作区
+   - 项目
+   - 视图
+   - 分析
+   - 归档
+
+Wiki、客户、模板库和 AI 均直接位于便签之后，与现有一级导航项同级。个人版不设团队空间入口。
+
+### 5.2 项目导航
+
+默认顺序如下：
+
+1. **概览**
+2. 工作项
+3. 周期
+4. 模块
+5. 视图
+6. 日历
+7. 页面
+8. 里程碑（v1.14 起常显，访客只读）
+9. 发布（v1.14 起常显，访客只读）
+10. Intake（前端补齐且项目开启后显示）
+
+### 5.3 新增路由
+
+| 功能 | 建议路由 |
+| --- | --- |
+| Wiki 首页 | `/:workspaceSlug/wiki` |
+| 独立 Wiki 页面详情 | `/:workspaceSlug/wiki/:pageId` |
+| 客户列表 | `/:workspaceSlug/customers` |
+| 客户详情（概览/项目/页面/Wiki） | `/:workspaceSlug/customers/:customerId` |
+| 全局模板库 | `/:workspaceSlug/templates` |
+| AI 入口 | `/:workspaceSlug/ai-chat` |
+| 项目概览 | `/:workspaceSlug/projects/:projectId/overview` |
+| 项目里程碑 | `/:workspaceSlug/projects/:projectId/milestones` |
+| 项目发布 | `/:workspaceSlug/projects/:projectId/releases` |
+
+项目页面继续使用原有项目路由，不改变既有链接和项目上下文。
+
+## 6. 统一 Wiki 方案
+
+### 6.1 产品定位
+
+Wiki 同时承载两类内容：
+
+1. **独立 Wiki 页面**：属于工作区，不依附具体项目。
+2. **项目页面合集**：聚合当前用户有权访问的所有项目页面。
+
+项目页面仍保留在项目内，Wiki 只增加统一发现、筛选和访问入口。
+
+### 6.2 页面结构
+
+Wiki 首页采用顶部页签和统一列表，不新增永久产品侧栏。
+
+| 页签 | 内容 |
+| --- | --- |
+| 全部 | 独立 Wiki 页面及所有可访问项目页面，包含归档状态记录 |
+| 独立 Wiki | 仅显示工作区级页面，支持父子层级 |
+| 项目页面 | 显示项目页面，支持按项目筛选和分组 |
+| 已归档 | 集中查看已归档页面及归档项目中的页面 |
+
+顶部操作包括：
+
+- 新建独立 Wiki 页面；
+- 搜索；
+- 项目筛选；
+- 状态筛选；
+- 更新时间排序。
+
+### 6.3 列表字段
+
+| 字段 | 说明 |
+| --- | --- |
+| 页面名称 | 页面图标、名称及父子层级 |
+| 来源 | “独立 Wiki”或所属项目名称 |
+| 所属项目 | 项目标识与名称；独立 Wiki 显示为空 |
+| 更新信息 | 更新人和更新时间 |
+| 状态 | 正常、已归档、项目已归档 |
+| 操作 | 打开、收藏、归档、恢复、删除等权限内操作 |
+
+### 6.4 页面打开规则
+
+- 独立 Wiki 页面进入 `/wiki/:pageId`。
+- 项目页面进入原有 `/:workspaceSlug/projects/:projectId/pages/:pageId`。
+- 项目页面继续复用项目编辑器、协作、权限和面包屑。
+- Wiki 合集不重新实现一套项目页面编辑器。
+
+### 6.5 归档显示规则
+
+1. 项目归档后，其页面仍保留在 Wiki 合集中。
+2. 页面自身归档后，页面记录仍保留，并显示“已归档”徽标。
+3. 项目归档但页面未归档时，显示“项目已归档”，与页面自身归档区分。
+4. 归档页面和归档项目页面默认只读。
+5. 只有被明确删除并进入回收站的页面才从默认合集移除。
+6. 项目页面聚合接口不得沿用“排除归档项目”的过滤条件。
+
+### 6.6 数据模型建议
+
+复用：
+
+- `Page`
+- `ProjectPage`
+- `PageVersion`
+- 现有页面编辑器与版本能力
+
+建议新增：
+
+- `Page.page_kind`：`wiki | project`
+- 存量页面迁移默认值：`project`
+- 独立 Wiki 页面：`page_kind=wiki`，不建立 `ProjectPage` 关联
+- 项目页面：`page_kind=project`，继续通过 `ProjectPage` 关联项目
+
+不直接复用现有 `is_global` 作为独立 Wiki 标识，避免改变已有搜索语义。
+
+### 6.7 工作区级 API 建议
+
+新增工作区级页面接口，支持：
+
+- 独立 Wiki 页面创建、读取、更新和归档；
+- 跨项目页面聚合；
+- `page_kind`、项目、归档状态和关键字筛选；
+- 返回项目摘要，包括项目 ID、名称、标识和归档时间；
+- 返回页面来源、父页面、更新信息和访问权限。
+
+权限查询必须分别处理：
+
+- 独立 Wiki 公开页面；
+- 当前用户拥有的私密页面；
+- 当前用户可访问的项目页面；
+- 归档项目页面的只读访问。
+
+最终落地的接口拆分（v1.8）：聚合列表与创建放在 `/wiki/pages/`；单页的读、改名、归档、可见性、描述、版本、副本放在 `/pages/<page_id>/` 下的工作区级页面资源，与项目页面资源 `projects/<project_id>/pages/<page_id>/` 一一对应，前端因此可以用同一套编辑器对接两种页面来源。
+
+### 6.8 落地状态（v1.8）
+
+已落地并通过本地实测：
+
+| 能力 | 实现位置 | 说明 |
+| --- | --- | --- |
+| `page_kind` 字段 | `apps/api/plane/db/models/page.py`＋迁移 `0129_page_kind` | 取值 `wiki` 或 `project`，默认 `project`，带索引；存量数据迁移为 `project` |
+| 聚合列表／创建 | `GET/POST /api/workspaces/<slug>/wiki/pages/` | `kind=all|wiki|project`、`archived=true|false`、`search`、`project_id`、`favorites=true`、`sort`（白名单 `±updated_at/±created_at/±name`），排序为 `-is_favorite` 优先再按所选键、`id` 兜底；`is_favorite` 由 `UserFavorite` 子查询 annotate；返回 `updated_by`／`updated_by_detail` |
+| 单页资源 | `apps/api/plane/app/views/page/workspace.py`＋`urls/workspace_page.py` | `GET/PATCH/DELETE /pages/<page_id>/`、`/archive/`（POST 归档、DELETE 恢复）、`/lock/`、`/access/`、`/description/`（GET 二进制、PATCH 文档）、`/versions/`、`/versions/<pk>/`、`/duplicate/`；删除必须先归档 |
+| 权限边界 | `workspace_pages()` 查询函数 | 仅 `page_kind="wiki"`＋`Q(owned_by)|Q(access=0)`；写操作要求 owner 或工作区管理员；`@allow_permission(level="WORKSPACE")` |
+| 侧栏入口 | `packages/constants`、`sidebar-item`、`sidebar/helper` | `wiki` 项位于“首页”之后、“客户”之前，图标 `Wiki` |
+| 列表页 | `/wiki/` | 全部／独立页面／项目页面／已归档四态页签＋搜索；工具条含“只看收藏”、项目筛选、按来源分组、排序（键＋升降序）；行复用 `ListItem`＋`BlockItemAction` 同款行尾簇 |
+| 列表行 | `components/wiki/wiki-page-row.tsx`、`wiki-page-row-actions.tsx`、`wiki-tree.ts` | 左侧折叠箭头（有子页才出现）＋类型图标＋名称＋来源标识，右侧更新人头像、更新时间、状态徽标、收藏星、更多操作（在新标签页打开／复制链接／归档或恢复／删除）；每行都是 workspace page store 里的实例，因此右键菜单、收藏、归档确认弹窗与详情页同源 |
+| 父子层级 | `buildWikiTreeRows` | 按 `parent` 组装层级，每级缩进 16px；父页不在当前结果集（被筛选或已归档）时该页按根节点展示；折叠状态为页面本地状态 |
+| 分组 | `groupWikiPages` | 独立页面组在前，其余按项目标识分组排序；不分组时改为行内显示来源标识 |
+| 收藏 | `FavoriteStar`＋`UserFavorite` | 收藏后行内星标即时翻转、列表重取后按收藏优先重排；`只看收藏` 走服务端 `favorites=true`；侧栏“收藏”项可打开独立页面（无项目时 `/slug/wiki/<id>/`，此前会拼出 `undefined/pages/...`） |
+| 独立页详情 | `/wiki/<pageId>/` | 复用项目页面的 `PageRoot`＋`DocumentEditor`：标题、格式工具栏、代码块/表格/图片/附件、大纲、版本历史、全宽与固定工具栏；顶栏动作＝同步状态、锁定、复制链接、收藏、更多操作（创建副本／归档／删除／设为公开或私密／导出） |
+| 工作区级 page store | `store/pages/workspace-page.ts`、`workspace-page.store.ts`、`EPageStoreType.WORKSPACE`、`RootStore.workspacePages` | `WorkspacePage` 继承 `BasePage`，只注入工作区级 service 与工作区权限；`getRedirectionLink` 指向 `/slug/wiki/<id>/`；编辑器全程只认 `storeType`，无项目分支 |
+| 正文保存 | `WorkspacePageService.updateDescription` | 复用 `BasePage` 的 2 秒去抖 PATCH `/description/`，切页/卸载/关标签会 flush；图片上传走 `uploadEditorAsset` 的 workspace 分支（`projectId` 为空） |
+| 新建独立页面 | 列表顶栏主按钮＋`CreateWikiPageDialog` | 标题＋可见范围（全部成员／仅自己）；创建成功跳详情并直接进入编辑器 |
+| 归档语义 | 聚合接口＋单页资源 | 默认视图只返回未归档页面；`archived=true` 只返回已归档页面，对应 §6.5 第 2 条；归档后编辑器转只读、菜单出现“删除” |
+| 客户页归类 | `CustomerOverviewEndpoint._pages_for_customer` | 页面 `type` 改为读 `page_kind`，不再用“有项目就算项目页”的推断 |
+
+已知偏差（待后续迭代）：
+
+1. **归档页签文案**：`empty` 空状态已区分“有筛选无结果”和“完全没有页面”，但未按四个页签分别定制措辞。
+2. **移动页面不可用**：独立页面 `canCurrentUserMovePage` 固定为 `false`，“移动到项目”这一项不出现；跨来源迁移留到模板/移动能力迭代。
+3. **列头缺失**：更新人/更新时间按列对齐但没有表头行，与项目页面列表保持一致（Plane 的页面列表本身不带列头）。
+4. **归档即取消收藏**：沿用项目页行为，页面归档时会清掉它的收藏记录，恢复后需要重新收藏。
+
+已修掉的缺陷（v1.8 补记）：归档/恢复/锁定/可见性写入后，若此前有详情请求仍在飞（页面详情开启 `revalidateOnFocus`），其响应会晚于写操作落地并把旧状态写回 store，表现为顶栏徽标与编辑器“只读/可编辑”与真实状态不一致、刷新才恢复。修法是在这四类操作成功后用 SWR 全局 `mutate` 以 `key.endsWith("_<pageId>")` 过滤定位页面详情并 `revalidate`，让最后一次读成为权威；实测在 400ms 内读取 DOM 即为正确状态（归档→只读＋徽标、恢复→可编辑＋无徽标、锁定→只读、解锁→可编辑），项目页与独立页共享同一修法。
+
+已修掉的缺陷（v1.9 补记）：
+
+1. **列表不随写操作更新**：列表数据由 SWR 独立持有，而行内归档/恢复/收藏只改 store 实例，归档后该行仍留在“全部”里、`已归档` 页签也不刷新。修法是在 `use-page-operations` 里增加 `revalidatePageLists`，对 `WIKI_PAGES` 前缀的 key 做 `revalidate`；实测行内归档后该行立即从列表消失（子页随之升级为根节点），从“已归档”恢复后该页签立即清空。
+2. **收藏接口不接受无项目页面**：`get_favorite_entities("page", user, None)` 原来按项目成员校验，独立页面的收藏必然 500；工作区收藏列表也用 `~Q(entity_type="page")` 把无项目的页面收藏过滤掉。现改为按工作区成员＋页面可见性校验，并放开列表过滤；同时修正侧栏收藏项对无项目页面的跳转（原来会拼出 `/undefined/pages/...`）。
+3. **序列化器字段陷阱**：`WikiPageSerializer` 直接把 `is_favorite` 写进 `fields`，DRF 会当成模型字段并要求存在，列表直接 500。改为显式 `serializers.BooleanField(read_only=True)` 读取 annotate 值。
+4. **列表回写误伤正文**：列表行自带一份 `description_html` 快照，hydrate 已存在实例时若整体回写会覆盖正在编辑的正文。现在只回写列表级字段（名称、可见性、归档、锁定、图标、所属人、更新人、所属项目、收藏、更新时间），`page_kind`／`parent` 也刻意不回写（层级由列表原始行计算）。
+
+
+## 7. 全局模板库方案
+
+### 7.1 产品定位
+
+模板库提升为工作区一级入口，不再仅作为设置项。模板用于减少项目、工作项和页面的重复配置。
+
+### 7.2 页面结构
+
+页面顶部包括：
+
+- 标题与说明；
+- “创建模板”下拉按钮（新建工作项模板 / 新建页面模板）。
+
+页签包括：
+
+- 全部；
+- 工作项；
+- 页面；
+- 已归档（项目模板实现后再加“项目”页签）。
+
+列表字段包括：
+
+- 模板名称与图标；
+- 模板类型；
+- 模板说明；
+- 更新人和更新时间；
+- 使用按钮；
+- 编辑、复制、归档和删除等操作。
+
+**页面内不设搜索框**：模板与其他实体一样由顶部命令搜索（⌘K）统一检索，口径见 §9.5。
+
+### 7.3 权限建议
+
+| 操作 | 权限 |
+| --- | --- |
+| 浏览模板 | 工作区成员 |
+| 使用模板 | 具有目标对象创建权限的成员 |
+| 创建、编辑、删除模板 | 工作区管理员 |
+| 使用工作项模板 | 目标项目内具有工作项创建权限 |
+| 使用页面模板 | 目标 Wiki 或项目内具有页面创建权限 |
+| 使用项目模板 | 具有项目创建权限 |
+
+### 7.4 数据模型建议
+
+新增 `WorkspaceTemplate`，主要字段包括：
+
+- `workspace`
+- `template_type`：`work_item | page | project`
+- `name`
+- `description`
+- `icon`
+- `payload`
+- `created_by` / `updated_by`
+- `sort_order`
+- 归档与审计字段
+
+`payload` 使用结构化 JSON，但必须经过服务端校验，不允许直接写入任意数据库字段。
+
+### 7.5 第一批使用闭环
+
+#### 工作项模板
+
+- 在模板库创建工作项模板；
+- 在新建工作项弹窗中选择模板；
+- 自动带入标题、描述、优先级等允许字段；
+- 用户可在提交前继续修改。
+
+#### 页面模板
+
+- 在模板库创建页面模板；
+- 新建独立 Wiki 或项目页面时选择模板；
+- 自动带入页面标题和正文结构；
+- 页面创建后仍使用现有编辑器。
+
+### 7.6 项目模板后续闭环
+
+- 从模板创建项目；
+- 将现有项目保存为模板；
+- 可包含项目描述、功能开关、状态、标签和初始页面；
+- 状态、标签等项目内引用按名称重新映射；
+- 不直接复用源项目内部 ID；
+- 无法映射的内容必须在创建预览中提示。
+
+### 7.7 P0-3 落地状态（v1.11）
+
+**后端**
+
+| 项 | 落地内容 |
+| --- | --- |
+| 模型 | `WorkspaceTemplate`（`workspace`／`template_type`／`name`／`description`／`logo_props`／`payload`／`sort_order`／`archived_at`／审计字段），表名 `workspace_templates`，迁移 `0130_workspace_template` |
+| 类型放行 | `TEMPLATE_TYPES_ENABLED = {work_item, page}`；`project` 显式拒绝并返回 “Project templates are not available yet”，避免半成品数据入库 |
+| payload 校验 | 写入序列化器按类型白名单裁剪：`work_item` → `name`／`description_html`／`priority`；`page` → `name`／`description_html`；`priority` 仅接受 `urgent/high/medium/low/none` |
+| 接口 | `GET/POST /api/workspaces/<slug>/templates/`、`GET/PATCH/DELETE .../<id>/`、`POST .../<id>/duplicate/`（可传 `name`）、`POST .../<id>/archive/`（切换 `archived_at`，即归档/恢复） |
+| 权限 | 读：ADMIN／MEMBER／GUEST；写（建/改/删/复制/归档）：仅 ADMIN |
+| 搜索 | 新增 `filter_templates` 并注册 `template` 实体（按名称/描述模糊、只返回未归档），模板与其他实体同源于命令搜索 |
+| 建页带正文 | `WorkspaceWikiPageEndpoint.post` 支持可选 `description_html`，供页面模板带入正文 |
+
+**前端**
+
+- 工作区一级入口「模板库」：侧边栏导航（`sidebar.templates`）＋路由 `/<slug>/templates/`，页签 全部／工作项／页面／已归档，行复用共享 `ListItem`。
+- 行尾操作菜单：编辑／复制／归档（已归档行显示“恢复”）／删除，仅管理员可见；页面模板行另带「使用模板」直接建页并跳转。
+- **使用闭环已打通（§7.5 全部可操作）**：
+  - 工作项：新建工作项弹窗 → 属性卡首行「模板」→ 选模板后自动带入标题、正文、优先级，可继续修改后提交；
+  - 页面：新建 Wiki 页面弹窗 → 「模板」→ 自动带入标题与正文结构；模板库行内「使用模板」同样一键建页。
+- 模板选择器抽为共享组件 `components/template/template-picker.tsx`，与模板库共用 SWR 缓存键，两个弹窗都不重复请求。
+- i18n 复用上游 `templates` 命名空间（`settings.*`／`dropdown.*`／`empty_state.*`／`toasts.*`），只新增 `templates.list.*` 21 个键，未改动上游已有键。
+
+### 7.8 项目模板落地状态（v1.13）
+
+§7.6 的五条闭环全部落地（`TEMPLATE_TYPES_ENABLED` 放行 `project`）。
+
+**后端**
+
+| 项 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 类型放行 | `db/models/template.py` | `TEMPLATE_TYPES_ENABLED` 增加 `project`；`project` 不再是“暂不可用”的显式拒绝分支 |
+| payload 白名单 | `app/serializers/template.py` → `clean_project_payload` | 只收 `description`／`features`／`states`／`labels`／`pages`；上限 30 状态、30 标签、20 页面；状态 `group` 限于上游 6 种、颜色必须 `#RRGGBB`；页面 HTML ≤20000 字符 |
+| 保存为模板 | `POST .../templates/save-from-project/` | 按值快照，不存源项目 ID：描述、`PROJECT_FEATURE_KEYS` 七个开关、按 `sequence` 排好的状态、标签、项目页面 |
+| 从模板建项目 | `POST .../templates/<id>/create-project/` | `ProjectSerializer` 建项目 → `ensure_default_calendar` → 建 ADMIN 成员 → 建 `DEFAULT_STATES` → 覆盖功能开关 → 按名称补齐模板状态（同名跳过，`sequence` 从 70000 步进 500）→ 建标签（去重）→ 建 `Page(page_kind="project")`＋`ProjectPage` |
+| 结果报告 | 同上返回 `{project, applied, skipped}` | `applied` 报“已创建 N 个状态／标签／页面”，`skipped` 列出同名已存在的状态；不静默丢数据 |
+
+**前端**
+
+- 模板库工具条「创建模板」下拉新增「从项目创建模板」→ `components/template/save-project-template-dialog.tsx`（选来源项目＋命名，校验重名）。
+- 模板「项目」页签：`TemplateRow` 增加项目分支，显示“项目”类型徽标与「使用模板」按钮。
+- 「使用模板」→ `components/template/project-from-template-dialog.tsx`（项目名称／标识＋结果页），结果页列出 applied／skipped，点「继续」跳新项目概览。
+- i18n 新增 `templates.list.tabs.project`、`templates.save_from_project.*`、`templates.create_project.*` 等键，22 语言齐平。
+
+**实测（工作区 111）**：项目 2222 → 保存为「IoT 硬件项目标准模板」→ 用它建「M071 复刻验证」（标识 M071T）→ 结果页显示“已创建 0 个状态、0 个标签、1 个页面；已跳过（同名已存在）Backlog、Todo、In Progress、Done、Cancelled”→ 继续跳到新项目概览，标题正确。验证后测试项目已删除，模板保留作示例数据。
+
+> 口径说明：与 `DEFAULT_STATES` 同名的模板状态一律跳过（默认状态已覆盖同一语义），这是“按名称映射、不覆盖已有状态”的直接结果；若后续需要“模板状态优先”，应在 `create_project` 增加显式开关，而不是改成覆盖式写入。
+
+- 项目模板在 v1.13 补齐（§7.8），P0 阶段的“暂不暴露”限制已解除。
+
+## 8. AI 入口方案
+
+### 8.1 第一阶段范围
+
+仅实现：
+
+- 侧边栏 AI 入口；
+- `/ai-chat/` 页面；
+- 统一标题、图标和“功能规划中”说明；
+- 与现有编辑器 AI 能力保持边界清晰。
+
+### 8.2 暂不实现
+
+- 聊天输入框和对话记录；
+- 技能；
+- 用量；
+- 分析；
+- 记忆；
+- AI 激活、套餐或付费引导。
+
+第一阶段不得展示看似可用但没有实际能力的控件。
+
+### 8.3 落地状态（v1.12）
+
+| 项 | 实现 |
+| --- | --- |
+| 侧栏入口 | 复用上游已有的 `pi_chat` 定义（`sidebar-item.tsx` 的 `staticItems` 白名单、`user-menu.tsx` 的菜单项、i18n `sidebar.pi_chat` 均已存在）：在 `packages/constants/src/workspace.ts` 补 `WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS.pi_chat`（`href: /pi-chat/`，ADMIN/MEMBER/GUEST 可见）并加入 `..._LINKS`，位置在「模板库」之后；图标在 `sidebar/helper.tsx` 补 `case "pi_chat"` → `PiChatLogo`（`size-4`） |
+| 路由 | `app/routes/core.ts` 登记 `layout("./(all)/[workspaceSlug]/(projects)/pi-chat/layout.tsx")` + `route(":workspaceSlug/pi-chat")`；页面与其它工作区页同构：`AppHeader`（面包屑“AI 聊天”＋图标）＋`ContentWrapper` |
+| 页面 | `EmptyStateDetailed`（`align="center"`）渲染 `PiChatLogo` 64px＋标题＋一句话说明；**没有输入框、没有历史、没有付费引导**，全页 0 个可交互控件 |
+| 文案 | 只新增 `common.ai_placeholder_description`（en／zh-CN／zh-TW 人工撰写，其余语言取英文），`generate:types` 报 4 217 键 |
+| 边界 | 与编辑器内既有 AI 能力（描述生成、编辑器 AI 菜单）保持分离：本页不调用任何 AI 接口，也不需要 LLM 配置 |
+
+实测（工作区 111）：`/111/pi-chat/` 正常渲染，面包屑与页面标题均为「AI 聊天」，侧栏两项实例（主栏与预览栏）均带 `aria-current="page"`，`PageHead` 标题同步。
+
+## 9. 项目概览方案
+
+### 9.1 页面布局
+
+桌面端采用“主内容 + 右侧属性栏”，窄屏自动上下堆叠。
+
+#### 主内容
+
+1. 项目封面、图标、标识、名称和描述。
+2. 状态卡片：
+   - 本周完成；
+   - 本周新增；
+   - 未完成工作；
+   - 逾期工作；
+   - 活动周期。
+3. 需要关注：
+   - 已阻塞工作项；
+   - 已逾期工作项；
+   - 高优先级且无负责人工作项；
+   - 14 天以上未更新的未完成工作项。
+4. 最近活动：第一阶段聚合现有项目内工作项活动。
+
+#### 右侧属性栏
+
+- 项目负责人；
+- 项目成员；
+- 开始日期和目标日期；
+- 工作项、周期、模块、视图、页面和日历数量；
+- 创建人、创建时间和更新时间。
+
+所有计数均应可点击并跳转到对应列表。
+
+### 9.2 第一阶段边界
+
+- 概览数据必须来自真实项目、工作项、周期、模块和页面数据。
+- 暂不显示未实现的 Milestones 页签。
+- 暂不显示没有数据模型支撑的项目健康度和“发布更新”。
+- 暂不放置不可用的自定义布局按钮。
+
+### 9.3 后续增强
+
+1. 新增 `ProjectUpdate`，支持项目健康度、进展说明和发布时间。
+2. 增加项目链接和附件。
+3. 增加 Milestones，并在概览顶部启用对应页签。
+4. 支持概览卡片显示、隐藏和排序。
+
+### 9.4 落地状态（v1.10）
+
+已落地并通过本地实测：
+
+| 能力 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 聚合接口 | `apps/api/plane/app/views/project/overview.py`、`urls/project.py` | `GET /api/workspaces/<slug>/projects/<project_id>/overview/`，一次请求返回 `project`／`counts`／`week`／`active_cycle`／`attention`／`activity`／`members`；实测 28 条 SQL、首次 4.8s（进程冷启动）、之后 60~72ms，避免瀑布式调用 |
+| 状态计数 | `week` 字段 | 本周完成＝`completed_at` 落在本周一之后；本周新增＝`created_at`；未完成＝排除 completed/cancelled；逾期＝未完成且 `target_date < 今天`；周边界按 `timezone.localtime` 计算 |
+| 活动周期 | `active_cycle` 字段 | 取 `start_date__date__lte=今天` 且 `end_date__date__gte=今天` 的周期（按 `start_date` 倒序取第一条）；无则显示“今天没有进行中的周期”。用 `__date` 查询避免把 naive datetime 交给 tz-aware 字段（首版直接比较会刷 RuntimeWarning） |
+| 需要关注 | `attention` 数组 | 固定顺序 `blocked / overdue / unassigned_high / stale`，每桶 `{key, count, items[≤5]}`；跨桶去重（先命中先归属，避免同一工作项在多个桶里重复）；`stale`＝未完成且 14 天未更新；四桶全为 0 时整块改为一句空状态，不渲染空表 |
+| 最近活动 | `activity` 数组 | 取项目内 `IssueActivity`（`issue` 非空）最近 20 条，含 actor 名称/头像、verb、field、新旧值；前端把 `verb` 映射为“创建了/更新了”，`field` 用 `common.*`／`start_date`／`target_date` 现有键翻译，未知字段不显示字段名 |
+| 页面外壳 | `[projectId]/overview/layout.tsx`＋`header.tsx`＋`page.tsx`、路由 `app/routes/core.ts` | 与日历页同构：`AppHeader`（面包屑“项目 › 概览”）＋`ContentWrapper`＋`Outlet`；路由为 `:workspaceSlug/projects/:projectId/overview` |
+| 主内容分区 | `components/project/overview/{status,attention,activity}.tsx` | 顺序 状态 → 需要关注 → 最近活动（第一阶段把 §9.1 的“最新动态”并入“最近活动”，不额外造无数据支撑的区块）；区块间距 12px，区块标题 14px/500 |
+| 右侧属性栏 | `components/project/overview/properties.tsx` | 负责人、成员（头像簇＋人数）、项目周期、工作项/周期/模块/视图/页面/日历计数（全部是指向对应列表的链接）、创建者/创建时间/更新时间；行高 32px，标签 12px |
+| 项目周期兜底 | 接口 `span` 聚合 | `Project` 本身没有起止日期，取工作项 `Min(start_date)` 与 `Max(target_date)`；两者都没有时显示“—” |
+| 导航入口 | `apps/web/components/workspace/sidebar/project-navigation.tsx` | 新增 `overview` 项，`sortOrder=0`（排在“工作项”之前），图标 `OverviewOutline`，权限与工作项一致（管理员/成员/访客）；当前页 `aria-current="page"` |
+| 文案 | `packages/i18n/src/locales/*/project.json`、`navigation.json` | 新增 `project_overview.*`（20 键）与 `sidebar.overview`，22 语言齐平，`sync:check` 通过（4 193 键） |
+
+实测口径（1440 视口，用 DOM 几何取值，非目测）：
+
+| 元素 | 目标 | 实测 |
+| --- | --- | --- |
+| 页面标题 | 24px/600 | 24px/600，行高 28.8px，高度 29px |
+| 区块标题 | 14px/500 | 14px/500 |
+| 主内容列宽 | 713px | 713px |
+| 右侧属性栏 | 296px | 296px（右对齐，等同线上 x=1096~1392 的贴右布局） |
+| 属性行高 | 32px | 32px |
+| 页面左内边距 | 40px | 40px（`px-10`） |
+
+两条落地纠正（已写回附录 B.6）：
+
+1. **本仓库没有 `text-sm`／`text-xl`／`text-2xl` 工具类**：构建产物里只有 propel 语义字号（`text-body-*`／`text-caption-*`／`text-h2~h6-*`／`text-11`／`text-13`／`text-40`）。首版按 B.6 规则写字号后，浏览器实测页面标题退回 16px、区块标题退回 16px。现统一改为 `text-h3-semibold`（24px/600）、`text-body-sm-medium`（14px/500）、`text-h5-semibold`（18px/600，计数卡数值）；顺带修掉客户详情页同一处失效写法（`text-xl` → `text-h4-semibold`／`text-h5-semibold`）。
+2. **`common.lead`／`common.target_date`／`common.start_date` 不存在**：`common.json` 里这三个键在根层（`t("lead")`、`t("target_date")`），嵌套的 `common` 块里没有它们，按 `common.lead` 取会原样吐出键名。现改为按既有页面同样的调用方式（`t("lead")`、`t("start_date")`、`t("target_date")`）。
+
+第一阶段已知留白（与 §9.2 边界一致）：不显示 Milestones 页签、不显示项目健康度与“发布更新”、无自定义布局按钮；活动时间显示沿用全局 `calculateTimeAgo`（当前界面语言下为英文相对时间，属全局既有行为）。
+
+### 9.5 全局搜索口径（v1.11）
+
+**原则：搜索只有一处，就是顶部命令搜索（⌘K）；页面内不再重复放搜索框。**
+
+- Wiki 列表、客户列表、模板库三处都去掉了本地搜索框，工具条只保留各自的筛选／分组／排序／收藏，避免同一份数据出现两套检索行为。
+- 命令面板走 `WorkspaceService.searchWorkspace` → `GET /api/workspaces/<slug>/search/` → `GlobalSearchEndpoint`，按 `MODELS_MAPPER` 全量检索；前端在 `components/power-k/ui/modal/search-results-map.tsx` 增加 `template` 分组（跳 `/<slug>/templates/`）。
+- 后端两处实质修正：
+  1. `filter_pages` 原先强制项目成员内连接，导致无项目的独立 Wiki 页（`page_kind="wiki"`）永远搜不到 → 改为「独立 Wiki 页」或「项目 + 组成员」；
+  2. 客户此前没有搜索通道 → 新增 `filter_customers`；模板新增 `filter_templates`（只返回未归档）。
+- 实测（工作区 111）：`星海` → 「客户」组；`知识库` → 「页面」组；`接口` → 接口规范草案；`复现` → 「模板」组。
+
+### 9.6 项目更新／链接／附件落地（v1.13）
+
+§9.3 的第 1、2 条增强已落地，概览左列顺序变为：状态 → 项目更新 → 需要关注 → 最近活动 → 项目链接 → 附件。
+
+**项目更新与健康度**
+
+| 项 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 模型 | `db/models/project.py` → `ProjectUpdate`／`ProjectUpdateHealth` | `title`／`description_html`／`health`（`on_track`／`at_risk`／`off_track`／`no_update`），表 `project_updates`；迁移 `0131_project_updates_and_links.py` |
+| 接口 | `app/views/project/updates.py` | `GET/POST .../updates/`、`PATCH/DELETE .../updates/<id>/`；读 ADMIN／MEMBER／GUEST，写 ADMIN／MEMBER |
+| 概览聚合 | `app/views/project/overview.py` | 响应追加 `updates: {health, health_updated_at, total, items[:3]}`；健康度取最新一条，无更新时 `no_update` |
+| 前端 | `components/project/overview/updates.tsx` | 区块标题右侧显示健康度徽标（`text-success-primary`／`text-warning-primary`／`text-danger-primary`），行显示摘要／发布人／日期／编辑；发布与编辑共用一个弹窗 |
+
+**项目链接**
+
+| 项 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 模型 | `ProjectLink`（`title`／`url`／`sort_order`，表 `project_links`） | 同一迁移创建 |
+| 接口 | `ProjectLinksEndpoint`／`ProjectLinkDetailEndpoint` | `GET/POST .../links/`、`PATCH/DELETE .../links/<id>/`；概览响应带 `links` |
+| 前端 | `components/project/overview/links.tsx` | 新增弹窗校验 `http(s)`，行显示标题＋域名＋移除 |
+
+**附件（v1.13 新增）**
+
+| 项 | 实现位置 | 说明 |
+| --- | --- | --- |
+| 资产类型 | `FileAsset.EntityTypeContext.PROJECT_ATTACHMENT` | 复用既有 `FileAsset` 表，不新建模型、不加迁移 |
+| 上传 | `POST .../projects/<id>/attachments/`（multipart） | 服务端用本地存储后端落盘（`LocalStorage.upload_file`），一次请求完成“存文件＋记记录”，不走浏览器直传 |
+| 列表 | 同 URL `GET` | 返回 `id/name/size/type/created_at/created_by/download_url`，按创建时间倒序取 50 条 |
+| 删除 | `DELETE .../attachments/<id>/` | 行置软删、磁盘文件同步删除，避免残留占用 |
+| 下载 | 复用 `ProjectAssetDownloadEndpoint` | 重新校验项目成员身份后返回短时签名链接，`content-disposition=attachment` |
+| 类型白名单 | `app/views/project/attachments.py` | `pdf/doc/docx/xls/xlsx/ppt/pptx/csv/txt/md/json/zip/rar/7z` ＋ 常见图片；大小受 `FILE_SIZE_LIMIT`（5MB）约束 |
+| 前端 | `components/project/overview/attachments.tsx` | 「添加附件」触发隐藏 file input（`tab.upload` 可直接驱动），行显示名称／大小／上传人／移除；`canEdit` 由 `allowPermissions(ADMIN|MEMBER, PROJECT)` 决定，访客只读 |
+
+**实测（工作区 111）**：发布「第 49 周进展：AOI 参数复测中」＋健康度“有风险”→ 区块顶部出现“有风险”徽标；添加链接「AOI 参数对照表 → https://example.com/aoi-params」→ 行显示域名；上传 `M071-AOI-复核报告.txt` → 列表出现 151 B 行，点「移除」出现「附件已移除」且行消失；下载经 302 → `/api/assets/local-download/` 返回 200 与正确 `text/plain`。
+
+
+## 10. 其他功能差异与规划
+
+| 功能 | 当前情况 | 建议优先级 | 处理建议 |
+| --- | --- | --- | --- |
+| Intake | 后端模型、API 和部分 service 已有，缺完整前端入口 | P1 | 优先复用后端，补页面路由、列表、详情和项目导航 |
+| 项目更新与健康度 | 无完整模型和界面 | P1 | 作为项目概览增强，新增 `ProjectUpdate` |
+| 项目模板 | 无模板模型 | P1 | 在全局模板库基础上扩展 |
+| 工时 / Time tracking | 只有项目功能开关，无模型与统计 | 不做（§3.2） | 属于多人统计口径（人×项目×时间段），个人版不建；开关保持原样、不接功能 |
+| Milestones | 无完整模型与页面 | P2（已完成，§11.7.1） | 独立项目页＋工作项字段，概览页签未启用 |
+| Releases / 发布 | 项目导航和模型均缺失 | P2（已完成，§11.7.1） | 独立设计，不与模块混用 |
+| 工作区导入 | 仅项目级 CSV／JSON 导入，无工作区入口 | P2（已完成，§11.7.2） | `/settings/imports` 聚合历史，导入仍落在项目内 |
+| MS Project 导出 | 已有 CSV／JSON／XLSX 通用导出，无 MS Project 专用格式 | P3（已评估、待实施） | 新增 MSPDI XML 单方向导出，映射任务、大纲、资源、日历与依赖，见 §21 |
+| 甘特前后置关系 | 后端关系模型/API 与前端开关骨架已有，缺连线、拖拽和级联 | P3（已评估、待实施） | 统一项目／阶段／工作项行模型，支持 FS／SS／FF＋Lag，见 §23 |
+| 通用自定义字段 | 无工作区字段定义、项目启用和工作项值模型 | P3（已设计、待实施） | 工作区定义、项目启用、详情／列表／甘特动态控件及导出，见 §22 |
+| Wiki 页面标签 | 无工作区级页面标签 | P0-1（已完成，§11.7.2） | 复用 `Label(project=null)`＋`PageLabel`，设置页 `/settings/page-labels` |
+| Teamspaces | 无完整实现 | P2 | 先完成跨项目权限方案 |
+| Initiatives / 计划 | 无完整实现 | P2 | 作为跨项目计划能力独立建设 |
+| Customers / 客户 | 无完整实现 | P0 | 不做 CRM 台账：按 §19 建为“客户维度聚合视图”，客户下挂项目、页面、Wiki 与工作项统计 |
+| 工作空间治理 | 当前设置中无对应能力 | P2 | 按实际管理需求裁剪 |
+| 全局搜索、最近访问 | 已有基础能力 | 随核心功能迭代 | Wiki 上线后纳入新页面类型 |
+| 首页小部件 | 已有基础能力 | P2 | 后续评估是否增加 Wiki、模板等组件 |
+
+> v1.3 补充：本表为规划期的粗粒度判断。经线上逐项实测后，实际缺口大于本表所列（工作区级设置 17 项中缺 13 项，项目级导航缺 3 项，甘特缺父子层级），完整清单与优先级修正见[附录 C](#20-附录-c进阶版差异全量核查实测)。
+
+> v1.13 更新：本表中标记 P1 的 Intake、项目更新与健康度、项目模板已全部交付（分别见 §11.6、§9.6、§7.8），项目链接与附件一并落地（§9.6）；工作日志／Time tracking、Milestones、Releases 仍留在 P2。
+
+> v1.14 更新：Milestones 与 Releases 已落地为独立项目页＋工作项侧栏维度（§11.7.1）。概览页签（“概览/里程碑/发布”）本轮**未启用**，因为项目导航已提供同等入口，避免双重导航；如后续需要在概览内切换，再按 §9.3 补页签条。工时／Time tracking 与工作日志属多人口径，已在 §3.2 明确排除，P2 不再保留条目。
+
+> v1.15 更新：本表剩下的三项（工作区导入、Wiki 页面标签、集成入口）已全部交付，见 §11.7.2；原 P2「导入」与「集成入口补齐」两条从待办移除。
+
+> v1.16 更新：新增 MS Project XML 导出与甘特前后置关系两条 P3 规划。两者已完成源码核查和方案评估，但均未实施、未验收，不计入 v1.15 已完成功能。
+
+## 11. 分阶段实施计划
+
+本章的执行细节与开工门槛见[附录 A](#17-附录-a执行前置条件)：P0-1 至 P0-3 必须先完成 A.1、A.2、A.6，其余前置项随阶段落地。客户维度聚合视图作为独立 P0 线与 P0-2 并行推进，实施顺序见 §19.8。
+
+### 11.1 P0-0：统一应用壳层与导航
+
+工作内容：
+
+- 增加 Wiki、模板库和 AI 一级导航；
+- 增加项目概览导航；
+- 建立新增路由；
+- 统一页面标题、操作区、页签和空状态；
+- 完成新增 i18n key 和 22 语言同步。
+
+交付结果：
+
+- 所有新入口位于现有侧边栏；
+- 不增加新的产品栏；
+- 路由、选中态、权限和移动端行为正常。
+
+### 11.2 P0-1：统一 Wiki
+
+工作内容：
+
+- 增加页面类型和迁移；
+- 新增工作区级页面 API；
+- 实现独立 Wiki 页面创建和编辑；
+- 实现全部、独立 Wiki、项目页面和已归档视图；
+- 实现归档项目和归档页面徽标；
+- 列表只保留筛选、分组、排序与收藏，检索统一走顶部命令搜索（§9.5）。
+
+交付结果：
+
+- 独立 Wiki 与项目页面同时可见；
+- 项目归档后页面不消失；
+- 项目页面原有链接与编辑器保持可用。
+
+### 11.3 P0-2：项目概览基础版
+
+工作内容：
+
+- 新增概览页面和项目导航；
+- 实现项目头部、状态、风险和活动；
+- 实现右侧属性栏和对象计数；
+- 所有计数接入真实跳转。
+
+交付结果：
+
+- 概览不存在虚假数据；
+- 不支持的功能不显示入口；
+- 归档项目以只读方式展示概览。
+
+### 11.4 P0-3：全局模板库基础版
+
+工作内容：
+
+- 新增模板模型、迁移、API 和权限；
+- 实现模板库列表、创建、编辑、复制、归档和删除（不设本地搜索，检索走命令搜索）；
+- 完成工作项模板使用闭环；
+- 完成页面模板使用闭环。
+
+交付结果：
+
+- 工作项和页面模板可真正用于新建内容；
+- 项目模板未完成前不显示不可用创建入口。
+
+落地情况见 §7.7。
+
+### 11.5 P0-4：AI 占位入口
+
+工作内容：
+
+- 实现 AI 页面和规划说明；
+- 不添加虚假聊天或管理功能。
+
+落地情况见 §8.3。
+
+### 11.6 P1：近期增强（v1.13 全部落地）
+
+建议顺序与实际完成情况：
+
+| # | 项 | 状态 | 关键交付 |
+| --- | --- | --- | --- |
+| 1 | Intake 前端补齐 | 已完成 | 项目导航「收件箱」＋路由 `/<slug>/projects/<id>/intakes/`；三页签（未处理／已处理／全部）、新建收件箱工作项、接受／拒绝；后端 `ensure_default_intake`（get-or-create `name="Intake", is_default=True`）修掉首次进入时列表 404／创建 400 |
+| 2 | 项目模板 | 已完成 | 从项目保存为模板、从模板建项目（applied／skipped 报告），见 §7.8 |
+| 3 | 项目更新与健康度 | 已完成 | `ProjectUpdate` ＋ 概览健康度徽标＋发布／编辑／删除，见 §9.6 |
+| 4 | 项目链接和附件 | 已完成 | `ProjectLink` ＋ `FileAsset(PROJECT_ATTACHMENT)` 服务端直存，支持 PDF／Office／压缩包，见 §9.6 |
+| 5 | Wiki 收藏、集合和回收站 | 已完成 | 「集合」＝收藏夹文件夹（`UserFavorite.is_folder/parent`），Wiki 行内「加入收藏夹」；「回收站」＝Wiki「已归档」页签，行内恢复／删除 |
+| 6 | 全局搜索与最近访问增强 | 已完成 | 命令面板空查询时显示「最近访问」（最多 8 条，`UserRecentVisit`）；工作项跳 `/browse/<项目标识>-<序号>`，页面跳 `/wiki/<id>`，项目跳 `/projects/<id>/overview` |
+
+一期口径说明（与 §12 权限原则一致）：
+
+1. 收藏夹不是新模型：一个收藏夹就是 `is_folder=true` 的 `UserFavorite`，Wiki 页加入收藏夹 = 新建一条 `entity_type="page"` 且带 `parent` 的收藏记录，侧栏收藏区因此自动出现同一棵树，不需要二次同步。
+2. 项目页收藏必须带 `project_id`（服务端按“项目内页面”校验可见性）；工作区级页面不带，走“工作区成员 + 公开／本人”校验。缺 `project_id` 会被判为不可见并返回 404。
+3. 回收站沿用归档语义：归档页只读、可恢复、可删除，不做“先删后进回收站”的两段式（与 §12.2 一致）。
+
+### 11.7 P2：独立进阶能力
+
+分别立项：
+
+- Milestones（v1.14 已落地，见下）；
+- Releases（v1.14 已落地，见下）；
+- 工作区导入（v1.15 已落地，见 §11.7.2）；
+- Wiki 页面标签（v1.15 已落地，见 §11.7.2）；
+- Teamspaces；
+- Initiatives；
+- Customers；
+- 工作空间治理；
+- AI 具体功能规划。
+
+工时（Time tracking）与工作日志已按 §3.2 排除，不再列为 P2 条目：两者的价值都建立在多人统计（人员×项目×时间段）上，个人版用「项目更新（周报式进展）＋工作项活动流＋命令面板最近访问」覆盖留痕与回看。
+
+#### 11.7.1 里程碑与发布落地口径（v1.14）
+
+原则：二者都是“工作项的一个维度”，不是第二套工作项列表；工作项侧挂载点只有一个，进度由工作项完成情况实时派生，不落库冗余计数。
+
+| 维度 | 里程碑 | 发布 |
+| --- | --- | --- |
+| 定位 | 带日期的交付检查点（比周期更粗） | 可交付版本（固件/包装/量产批次） |
+| 状态 | `backlog`／`planned`／`in_progress`／`completed`／`cancelled`，新建默认 `planned` | `unreleased`／`released`，标记发布时后端派生 `released_at` |
+| 工作项关联 | `Issue.milestone`（`SET_NULL`），跨项目挂载服务端拒绝 | `Issue.release`（`SET_NULL`），同上 |
+| 进度 | `completed_issues`／`total_issues`，排除已归档工作项 | 同左 |
+| 读取 | ADMIN／MEMBER／GUEST | 同左 |
+| 写入 | ADMIN／MEMBER | 同左 |
+| 页面 | 名称、目标日期、状态、进度条、逾期标记、编辑/删除、菜单「标记为进行中/已完成」 | 名称、目标日期、状态、进度条、发布日期、编辑/删除、菜单「标记为已发布/退回未发布」 |
+| 侧栏 | 工作项「项目结构」分组：里程碑、发布两个选择器（含「未设置」） | 同左 |
+
+接口与字段：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET／POST | `/workspaces/<slug>/projects/<id>/milestones/` | 列表（带进度）／新建 |
+| PATCH／DELETE | `.../milestones/<milestone_id>/` | 改状态/名称/日期／软删（工作项保留，仅解绑） |
+| GET／POST | `/workspaces/<slug>/projects/<id>/releases/` | 列表（带进度）／新建 |
+| PATCH／DELETE | `.../releases/<release_id>/` | 改状态（含 `released_at` 派生）／软删 |
+
+工作项写入：`POST/PATCH /issues/` 与 `/issues/<id>/` 接受 `milestone_id`、`release_id`；两者必须属于同一项目，否则 400（防跨项目 IDOR）。
+
+已知边界：里程碑/发布本身不做排序拖拽（`sort_order` 已留字段）；发布未做多版本对比；工作日志/工时按 §3.2 排除，不在本批也不在后续清单。
+
+#### 11.7.2 工作区导入与 Wiki 页面标签落地口径（v1.15）
+
+**一、工作区级导入**
+
+原则：导入动作仍发生在**项目内**（工作项必须落到某个项目），工作区设置只做“聚合历史 + 起导入”，不新增一套跨项目导入通道。
+
+| 层 | 实现 |
+| --- | --- |
+| 后端 | 新增 `WorkspaceImporterListEndpoint`：`GET /workspaces/<slug>/imports/`，ADMIN／MEMBER，按工作区过滤、排除软删、按创建时间倒序取 100 条，`select_related(initiated_by, project, workspace)`；项目级 `validate/`、`run/`、`list/`、`<pk>/` 四个端点不动 |
+| 服务 | `ImporterService.listWorkspaceImports()`；同时把 `validateFile`／`runImport` 统一解包 `response.data`（此前直接返回 AxiosResponse，校验预览会读到 `undefined.length`） |
+| 共享组件 | `components/importer/import-panel.tsx`：`ImportIssuesPanel`（隐藏 file input → 校验 → 预览 → 导入，toast 走 `setToast`）与 `ImportHistory`（状态色 completed／failed、日期 `MMM dd, yyyy HH:mm`、可选项目列） |
+| 页面 | 工作区 `/settings/imports`：可用源列表（CSV／JSON 可用，GitHub／Jira 明确“不可用”并说明“本实例未开放远程导入”）＋目标项目选择＋导入面板＋全工作区历史；项目 `/settings/projects/<id>/imports` 整页重写为同一组件，并在项目设置「执行」组补「导入」入口 |
+| 权限 | 读 ADMIN／MEMBER；写沿用项目级导入校验（项目成员） |
+
+**二、Wiki 页面标签**
+
+原则：不新建模型。复用既有 `Label`（`project=null` 即工作区级，已有 `unique_name_when_project_null_and_not_deleted` 约束）与 `PageLabel` 关联表；标签是分类/筛选维度，不参与页面权限判断。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET／POST | `/workspaces/<slug>/page-labels/` | 列表（读 ADMIN／MEMBER／GUEST）／新建（写 ADMIN／MEMBER，名称非空、`#RRGGBB` 配色、工作区级重名返回 `LABEL_NAME_ALREADY_EXISTS`） |
+| PATCH／DELETE | `.../page-labels/<pk>/` | 改名/改色/改描述；删除先清 `PageLabel` 再删标签（页面正文不动） |
+| POST | `.../pages/<page_id>/labels/` | body `{label_ids: []}`，先删后 `bulk_create(ignore_conflicts=True)`，返回 `{label_ids}`；标签必须同工作区且 `project=null` |
+
+列表与序列化：`WikiPageSerializer` 增 `label_ids`／`label_details`（id／name／color），Wiki 列表预取 `labels` 并支持 `?label_id=` 过滤。
+
+前端：设置页 `/settings/page-labels`（列表＋新建/编辑弹窗＋删除确认）；Wiki 工具条新增「标签」单选筛选（选中项以圆点＋名称回显）；行标题右侧渲染最多 2 个标签 chip；行内新增「标签」菜单（多选即时落库并重校验列表，末尾「管理标签」跳设置页）。
+
+**三、集成入口常量对齐**
+
+`/settings/integrations` 页面本来就在，但 `WORKSPACE_SETTINGS` 没有 `integrations` 项，导致设置布局按访问键查不到权限而渲染「没有权限」。本次补 `integrations`（ADMIN，href `/settings/integrations`，归入「功能」组，图标 `IntegrationsOutline`），并把该页从裸 `<section>` 改为 `SettingsContentWrapper` ＋ 面包屑 header ＋ `SettingsHeading`，与其余设置页一致。
+
+**四、路径口径修正**
+
+设置布局的访问键取路径前两段（`/settings/<segment>`），因此页面标签设置最终落在 `/settings/page-labels`（而非原计划的三段式 `/settings/wiki/page-labels`），否则布局会把三段路径判成未登记访问键并拒绝访问；`/settings/wiki`（Wiki 常规设置）本轮仍未建，属后续项。
+
+### 11.8 P3：计划协同与 MS Project 互操作（v1.19 路线已纠正，规则验证完成）
+
+本批不改个人版边界，不引入工时／工作日志，也不建设通用 CRM 或团队空间。**保留 Plane 现有 React／MobX 甘特及其技术栈**，新增无界面排期服务和计划命令 API；不以 DHTMLX、Bryntum 或其他 UI 组件替换现有甘特。
+
+| 步骤 | 范围 | 状态 | 关键交付 |
+| --- | --- | --- | --- |
+| P3-a | 字段、阶段与计划依赖基础 | 待实施 | 通用自定义字段；Cycle 业务语义转阶段；新增 `IssueScheduleDependency`、自动／手动计划模式和计划版本；不改写 `Issue.parent_id`，不占用现有 `IssueRelation` |
+| P3-e | MPXJ 规则验证与独立排期服务 | **规则验证完成；服务化待实施** | MPXJ 16.10.0 的 42 项功能断言已通过；下一步建设无状态 Java 服务、Plan Snapshot／Result 契约、Django 适配器及 MS Project Desktop 原生对照 |
+| P3-b | 现有甘特左栏、连线与拖拽增强 | 待实施 | 沿用 `GanttChartRoot`、`BaseGanttRoot`、MobX 和现有条形图；补统一行注册表、可配置列、关系端口、SVG 连线、表达式与 Lag 编辑，不引入第二套甘特状态 |
+| P3-c | 自动／手动排期与变化集提交 | 待实施 | `dry_run` 预览、确认后单事务提交、乐观锁、成环与权限校验、活动记录和撤销；自动任务允许全量 CPM 重算，手动任务只显示冲突 |
+| P3-d | MS Project XML 导出 | 待实施 | 由同一 MPXJ 计划模型生成 MSPDI：项目／阶段摘要、工作项树、ExtendedAttributes、日历和 `PredecessorLink`＋LinkLag；沿用导出历史、ZIP 与认证下载 |
+| P3-r | 跨视图回归与发布门禁 | 待实施 | 任务列表、看板、日历、详情、模块／Epic 甘特、通知与活动回归；真实项目性能和 MS Project Desktop 对照通过后才发布 |
+
+执行顺序固定为 **P3-a → P3-e → P3-b → P3-c → P3-d → P3-r**。P3-e 不再承担前端组件选型；它只验证无界面计算与文件互操作。现有甘特只通过标准化命令和变化集与服务端交互。
+
+工作量按单人开发并包含自测估算：通用自定义字段约 8～12 日，阶段／统一行／WBS 约 4～6 日，独立依赖与计划 API 约 4～6 日，Java 排期服务及 Django 适配约 5～8 日，左栏与关系／Lag 约 6～9 日，自动／手动与变化集约 4～6 日，MS Project 导出约 3～5 日，跨视图与性能回归约 3～5 日；完整约 37～57 个开发日。默认采用 LGPL MPXJ，不包含商业组件许可。
+
+## 12. 权限、归档与数据规则
+
+### 12.1 权限原则
+
+1. Wiki 聚合不得扩大项目页面的原始可见范围。
+2. 私密页面仅按现有所有者及授权规则可见。
+3. 项目页面权限继续以项目成员角色为准。
+4. 模板可见不代表拥有目标对象的创建权限。
+5. 所有写操作必须在服务端再次校验权限，不能只依赖前端隐藏按钮。
+
+### 12.2 归档原则
+
+1. 项目归档不删除页面，也不从 Wiki 聚合中隐藏页面。
+2. 页面归档不删除页面正文和版本。
+3. 归档对象默认只读。
+4. 恢复操作必须校验当前项目和页面状态。
+5. 删除与归档必须在数据、文案和权限上明确区分。
+
+### 12.3 数据兼容
+
+1. 存量页面默认标记为项目页面，不改变原有 URL。
+2. 不批量复制项目页面到 Wiki。
+3. 新增迁移必须配套迁移锁文件和测试。
+4. 模板引用采用可迁移的数据结构，避免绑定源项目内部 ID。
+
+## 13. UI 与非功能要求
+
+### 13.1 UI 一致性
+
+- 使用 Plane 现有 `List`、`ListItemLink`、`Button`、`Badge`、`Tabs`、`Dialog` 等组件。
+- 侧边栏保持统一行高、图标尺寸、间距和选中态。
+- 页面卡片、边框、背景、文字和状态色使用语义 token。
+- 属性面板与工作项属性面板保持相同的“标签在左、值在右”结构。
+- 不新增与 Plane 风格不一致的自定义侧栏、阴影和硬编码颜色。
+
+#### 13.1.1 v1.11 复核结论（22 个新增页面/组件逐项过）
+
+对 Wiki、客户、模板库三套新增界面的 `.tsx` 做静态审计，结论如下：
+
+| 检查项 | 结论 |
+| --- | --- |
+| 字号是否误用 Tailwind 原生类（`text-xs/sm/base/lg/xl/2xl`） | 0 处。全部使用 propel 语义字号（`text-h*-semibold`、`text-body-*`、`text-caption-*`） |
+| 硬编码颜色（`#rrggbb`、`bg-white`、`bg-black`、`text-gray-*`） | 0 处 |
+| 任意像素值（`w-[123px]`、`text-[18px]` 等） | 0 处 |
+| 列表行、工具条、页签、空态、按钮、菜单 | 全部复用既有组件（`ListItem`、`Tabs`、`Menu`、`Button`/`IconButton`、`EmptyStateDetailed`） |
+| 按钮写法 | 一律 `label=` + `icon=`，无 `children`（propel 强约束） |
+| 页面内边距 | 新增页统一用 `px-5`（33 处），与仓库既有页面一致；`px-page-x` 语义令牌仅 14 处在使用，两类并存属既有现状，未做批量替换 |
+
+#### 13.1.2 新增硬性规则（v1.11 补）
+
+1. **字号只允许 propel 语义类**：`text-h3/h4/h5-semibold`、`text-body-md/sm-*`、`text-caption-md/sm-*`。本仓库 Tailwind 未注册 `text-sm` 一类原生标度，误用会静默按 16px 渲染。
+2. **输入类控件必须成套使用**：`Input` 必须包在 `InputGroup` 内；`TextArea` 必须包在 `TextAreaGroup` 内（`resize="none"` + `autoResize`，配 `maxRows`）。propel 的 `Input`/`TextArea` 叶子本身透明无边框，外框、圆角与聚焦态由 Group 提供。
+3. **弹窗必须只有一个关闭入口**：`Dialog` 的 `onOpenChange` 必须把 `open === false` 映射到业务 `handleClose()`；需要防误触时保留 `disablePointerDismissal`，不要用空实现的 `onOpenChange` 把关闭请求吞掉（详见 B.9）。
+4. **嵌套弹层的“点外部关闭”要在应用层兜底**：Base UI 1.8 在嵌套 modal 下 outside-press 不可靠，见 B.9。
+5. **列表页不自带搜索框**：检索统一走顶部命令搜索（§9.5）。
+
+#### 13.1.3 组件复用清单（v1.11）
+
+新增界面能复用既有组件的一律不再自造，实际复用关系如下：
+
+| 场景 | 复用的既有组件 | 说明 |
+| --- | --- | --- |
+| Wiki／客户／模板列表行 | `@/components/core/list` 的 `ListItem` | 行高、hover、圆角、尾部操作位一致 |
+| 列表工具条按钮 | propel `Button`／`IconButton`（`variant="secondary"/"ghost"`） | 不再自写按钮样式 |
+| 工具条筛选／排序／分组 | propel `Menu` + `MenuCheckboxItem`／`MenuItem` | 与工作区视图一致 |
+| 页签 | propel `Tabs`（`variant="underline"`） | 与项目页签一致 |
+| 空态 | `@plane/blocks/empty-state` 的 `EmptyStateDetailed` | 文案走上游 `empty_state.*` |
+| 表单行（左标签右控件） | `@/components/core/form-row` 的 `FormRow` | 由客户弹窗提升为共享组件，模板弹窗复用 |
+| 属性行 | `@/components/common/layout/sidebar/property-list-item` 的 `SidebarPropertyListItem` | 工作项弹窗属性卡与详情侧栏同构 |
+| 模板选择器 | 新建 `components/template/template-picker.tsx`（供两个弹窗共用） | 唯一新造组件，因为工作项弹窗与建页弹窗本无此能力 |
+| 过期／更新人展示 | 既有 `calculateTimeAgo`、`Avatar` | 不另造时间格式 |
+
+结论：除模板选择器外，新增界面没有引入平行实现；模板选择器本身也建立在 propel `Menu` 之上。
+
+#### 13.1.4 P1 新增区块的视觉规范（v1.13）
+
+概览页新增的「项目更新／项目链接／附件」三块与既有一致，统一按下面这套写，不再逐块自定义：
+
+| 元素 | 规范 | 备注 |
+| --- | --- | --- |
+| 区块容器 | `<section className="flex flex-col gap-3">` | 与状态／需要关注／最近活动同构，区块间距由父级 `gap-3` 统一给 |
+| 区块标题 | `text-body-sm-medium text-secondary`（14px/500） | 不另造标题层级 |
+| 区块级按钮 | propel `Button variant="secondary" size="sm" stretch="auto"` | 右上角，与模板库、Wiki 工具条同规格 |
+| 空态 | `rounded-lg border border-subtle px-4 py-6` + 主文案 `text-body-sm-medium` + 提示 `text-caption-md-regular text-tertiary` | 与链接／附件块一致，不用 `EmptyStateDetailed`（区块内空态要轻） |
+| 行 | `flex items-center gap-3 border-b border-subtle py-2.5 last:border-b-0` | 行高 40px 上下，末行不画线 |
+| 行内次要文本 | `text-caption-sm-regular text-placeholder` | 域名、文件大小、上传人 |
+| 健康度 | `text-success-primary`／`text-warning-primary`／`text-danger-primary` | 三点圆点＋文案，颜色只表达状态，不做背景块 |
+| 弹窗 | propel `Dialog` + `FormRow` + `InputGroup`/`Input` | 与模板弹窗一致；`onOpenChange` 必须实现关闭，禁止空实现（§B.9） |
+
+宽度处理：`691px` 窄窗下这三块的可操作按钮必须保持可见，因此不允许用 `hidden md:flex` 之类的断点隐藏（`md` 断点为 768px，窄窗会整天看不见）。
+
+### 13.2 响应式
+
+- 宽屏：项目概览采用主内容与属性栏双列。
+- 窄屏：双列自动堆叠，列表操作进入更多菜单。
+- Wiki 和模板库在窄屏下不得出现横向溢出。
+- 新增弹窗沿用统一响应式行为。
+
+### 13.3 可访问性
+
+- 导航选中项使用 `aria-current`。
+- 图标按钮提供可访问名称。
+- 所有操作支持键盘聚焦和 Escape 关闭。
+- 归档、错误和成功状态不能只依赖颜色表达。
+
+### 13.4 国际化与主题
+
+- 不硬编码界面文案。
+- 新增 key 同步至全部语言包并重新生成类型。
+- 中文、英文及其他语言下检查文本截断。
+- 浅色和暗色主题均完成实际页面验证。
+- **先查上游命名空间再新增**：本仓库已内置上游 `templates` 命名空间（`settings.*`／`dropdown.*`／`empty_state.*`／`toasts.*`／`delete_confirmation` 共 136 键，22 语言齐备），模板库与模板选择器直接复用；只在确有缺口处新增（本轮仅 `templates.list.*` 21 键＋`navigation.sidebar.templates` 1 键）。v1.11 曾误用全新 `template` 根键覆盖上游文件（键数一度从 4 193 掉到 4 105），已从备份全量恢复，此坑记入此处。
+
+### 13.5 性能
+
+- Wiki 聚合查询使用分页和项目摘要预取，避免 N+1 查询。
+- 大列表使用现有虚拟列表或服务端分页策略。
+- 项目概览统计接口避免重复计算和重复请求。
+- 模板正文不应在列表接口中全量返回。
+
+## 14. 测试与验收标准
+
+### 14.1 Wiki 验收
+
+1. 新建独立 Wiki 页面后，立即出现在“全部”和“独立 Wiki”中。
+2. 新建项目页面后，仍保留在项目内，同时出现在 Wiki 合集中。
+3. 项目归档后，其页面仍可见并显示“项目已归档”。
+4. 页面归档后仍保留，并显示“已归档”。
+5. 私密页面不会对无权限用户泄露标题、正文或项目摘要。
+6. 项目页面原 URL、编辑器、版本和权限行为不变。
+7. 删除页面与归档页面的列表表现符合定义。
+8. 独立 Wiki 页面详情与项目页面编辑器行为一致：标题、正文、格式工具栏、图片/附件、大纲、版本历史、全宽与固定工具栏全部可用。
+9. 独立页面正文输入后自动保存（约 2 秒去抖），刷新页面内容不丢；标题修改同样即时落库。
+10. 独立页面支持创建副本、锁定/解锁、设为公开或私密、归档/恢复、删除（须先归档）；归档后正文转只读。
+11. 归档/恢复在 SQLite 与 Postgres 下都不会因递归 SQL 报错（项目页与独立页共用同一段后代展开逻辑）。
+12. 归档/恢复/锁定/可见性切换后无需刷新，顶栏徽标与编辑器只读态即时正确（详情重校验兜底，实测 400ms 内一致）。
+13. 列表可按项目筛选（菜单列出当前工作区全部项目）、可按来源分组或平铺；平铺时每行显示来源标识。
+14. 列表可排序：修改日期／创建日期／名称，配合升序或降序，切换后顺序与所选一致。
+15. 收藏可从行内星标切换，“只看收藏”只留收藏页；收藏排在列表最前；侧栏“收藏”中的独立页面可直接打开对应详情。
+16. 独立页面存在父子关系时按层级缩进展示，父行有折叠箭头，折叠后子树隐藏、箭头方向与无障碍名称同步切换；父页被筛掉时子页按根节点展示。
+17. 行内“更多操作”提供在新标签页打开、复制链接、归档或恢复，已归档行额外出现删除；菜单项与详情页顶栏同源。
+18. 归档/恢复/收藏在行内完成后，列表立即反映（归档行从“全部”消失、恢复行从“已归档”消失），无需手动刷新。
+
+### 14.2 模板库验收（v1.11 已实测）
+
+1. 管理员可创建、编辑、复制、归档（恢复）和删除模板。✅
+2. 普通成员可浏览并在权限范围内使用模板；写操作仅管理员（接口层拒绝，非仅隐藏按钮）。✅（接口按 ADMIN 收紧，未做越权请求实测）
+3. 工作项模板能够真实带入新建工作项：模板「Bug 复现步骤」→ 新建工作项弹窗选模板后标题为“复现步骤”、正文为三条清单、优先级为“高”，保存后 `2222-3` 详情与列表一致。✅
+4. 页面模板能够同时用于独立 Wiki 和项目页面：模板库行内「使用模板」生成带正文的页面；「新建 Wiki 页面」弹窗选模板后自动填标题并带入正文（实测生成“周会纪要”页，正文“参会人：/结论：”）。项目页面侧复用同一页面创建接口，本次仅实测独立页。✅
+5. 归档模板从列表消失并出现在“已归档”页签，可恢复。✅
+6. 项目模板未完成前不显示虚假操作入口（接口显式拒绝 `project` 类型）。✅（v1.13 已补齐项目模板，此条随 §7.8 失效）
+7. 模板不在页面内搜索：命令搜索输入 `复现` 出现「模板」分组。✅
+
+### 14.3 项目概览验收（v1.10 已逐条实测）
+
+1. 项目导航第一项为概览，当前页 `aria-current="page"`，图标与文案随语言切换。✅
+2. 封面、标识、名称、描述、负责人、成员、项目周期与项目数据一致；无负责人显示“未分配”，无周期显示“—”。✅
+3. 状态四项（本周完成／本周新增／未完成／逾期）、活动周期、需要关注四桶计数、右侧六项计数全部来自真实数据；把一条工作项 `target_date` 改到过去、另一条置为高优先级且无负责人后，两个桶立即显示对应行与计数，还原后回到空状态。✅
+4. 右侧六个计数全部可点击：工作项→`/issues/`、周期→`/cycles/`、模块→`/modules/`、视图→`/views/`、页面→`/pages/`、日历→`/calendars/`；需要关注的行与活动行跳 `/browse/<identifier>/`。✅
+5. 空项目、无周期项目、无工作项项目分别显示“今天没有进行中的周期”“当前没有需要关注的事项”“暂无活动”。✅
+6. 不显示 Milestones 页签、项目健康度与“发布更新”。✅（v1.10 边界；v1.13 已按 §9.6 补齐项目更新与健康度；v1.14 起 Milestones／Releases 作为独立项目页上线，概览页签仍未启用，见 §11.7）
+7. 版面与附录 B 数值一致：标题 24px/600/29px、区块标题 14px/500、主列 713px、右栏 296px、属性行高 32px、左内边距 40px。✅
+8. 工程门禁：`ruff` 通过、`@plane/types` 与 `@plane/i18n` 重建、`sync:check` 4 193 键 22 语言齐平、`check:types` 仅剩基线 11 条既有错误、概览组件 oxlint 0 警 0 错、`web` 构建通过。✅
+
+### 14.4 导航与 AI 验收（v1.12 已实测）
+
+1. Wiki、模板库、客户与 AI 位于同级静态导航区（「模板库」之后即「AI 聊天」），与侧栏既有条目同一行高与选中态。✅
+2. 页面刷新后选中态和路由保持正确。✅（`aria-current="page"`，主栏与预览栏一致）
+3. AI 页面明确标注功能规划中，无可误导用户操作的控件。✅（全页 0 个可交互控件，仅图标＋标题＋说明）
+
+### 14.5 工程门禁
+
+每阶段至少完成：
+
+- 后端模型、权限和 API 单元测试；
+- 前端关键交互和权限测试；
+- i18n 类型生成及同步检查；
+- TypeScript 类型检查；
+- oxlint / oxfmt；
+- Web 构建；
+- Django 迁移和迁移锁文件检查；
+- 浅色、暗色、宽屏、窄屏及归档场景实测。
+
+### 14.6 P1 验收（v1.13 已逐条实测）
+
+1. 项目导航出现「收件箱」；进入 `/<slug>/projects/<id>/intakes/` 显示三页签与空态；新建 `2222-5 AOI 误判率偏高（0402 元件）` 后进入「未处理」，点「接受」移入「已处理」并显示绿色「已接受」。✅
+2. 模板库「创建模板 → 从项目创建模板」可保存「IoT 硬件项目标准模板」；用其建项目时结果页显示 applied／skipped，继续跳新项目概览标题正确。✅
+3. 概览「项目更新」可发布／编辑，健康度徽标随最新一条变化（实测“有风险”）。✅
+4. 概览「项目链接」可新增 `https://` 链接并显示域名，可移除；非 http(s) 输入在弹窗内被拦截。✅
+5. 概览「附件」可上传 txt（151 B）、列表显示名称／大小／上传人、可移除（toast「附件已移除」）、可下载（302 → 本地签名下载 200 + `text/plain`）。✅
+6. Wiki 行内「加入收藏夹」列出收藏夹文件夹，选中后 toast「已加入「M071 交付物」」，侧栏收藏区出现该页面；项目页携带 `project_id` 时同样成功（缺 `project_id` 会被判不可见，属预期）。✅
+7. Wiki「已归档」页签显示已归档页面（行文案“页面已归档”），行内「恢复」后从归档列表消失、回到「全部」。✅
+8. 命令面板空查询显示「最近访问」分组（最多 8 条）；点工作项进入 `/browse/<项目标识>-<序号>`（实测 `2222-3 复现步骤` 正常渲染），页面跳 `/wiki/<id>`。✅
+9. 工程门禁：`@plane/types`／`@plane/i18n` 重建，`sync:check` 4 270 键 22 语言齐平，`check:types` 仅剩基线 11 条既有错误（新增文件 0 新增错误），`web` 构建通过（`SPA Mode: Generated build\client\index.html`），后端 `manage.py check` 无问题。✅
+
+### 14.7 P2 里程碑与发布验收（v1.14 已逐条实测）
+
+1. 项目导航在「页面」之后出现「里程碑」「发布」两项，点击进入各自页面，面包屑显示「2222 › 里程碑／发布」，图标与文案随语言切换。✅
+2. 里程碑页空态显示图标＋「暂无里程碑」＋提示；「新建里程碑」可填名称、目标日期、描述，提交后 toast「里程碑已创建」，列表出现 `DVT 样机冻结`（已计划 · 已完成 0/0 · Jan 15, 2027）。✅
+3. 工作项侧栏「项目结构」常显「里程碑」「发布」两行，初始「未设置」；选 `DVT 样机冻结` 后数据库 `Issue.milestone` 落库，刷新页面仍回显该名称（不再显示“未设置”）。✅
+4. 发布页「新建发布」保存 `V1.0 量产版`（未发布 · 0/0 · Mar 31, 2027）；工作项侧栏挂到该发布后，发布页显示「已完成 0 / 1 个工作项」。✅
+5. 发布行菜单「标记为已发布」后状态变「已发布」、日期变「发布于 Dec 11, 2026」（按浏览器本地时区，不再出现 UTC 少一天），后端 `released_at` 自动派生；「退回未发布」可逆。✅
+6. 里程碑行菜单「标记为进行中」后状态徽标变「进行中」并 toast「里程碑已更新」；「标记为已完成」同样可用；两项在已达该状态时隐藏。✅
+7. 里程碑／发布接口对跨项目 `milestone_id`／`release_id` 返回 400；`DELETE` 为软删，工作项保留且关联置空（`SET_NULL`）。✅
+8. 工程门禁：迁移 `0132_milestones_and_releases` 已 migrate 且锁文件同步，`manage.py check` 无问题；i18n 22 语言 4 323 键齐平；`check:types` 仅基线 11 条；`web` 构建通过。✅
+
+### 14.8 v1.15 遗留三项验收（已逐条实测）
+
+后端（Django test client，工作区 111）：
+
+1. `GET /api/workspaces/111/imports/` 返回 200 且为数组；项目级导入历史与工作区历史同构。✅
+2. `POST /api/workspaces/111/page-labels/` 新建返回 201 且颜色原样回显；重名返回 400 `LABEL_NAME_ALREADY_EXISTS`；非 `#RRGGBB` 配色返回 400 `Enter a valid color.`。✅
+3. `PATCH /page-labels/<id>/` 改名生效；`POST /pages/<id>/labels/` 返回 `{label_ids}`；Wiki 列表行出现同名 `label_details`；`GET /wiki/pages/?label_id=` 只返回已打标页面；空数组可清空；`DELETE` 返回 204 且 `PageLabel` 一并清除。✅
+
+前端（内置浏览器，1280×960 与 681×730 两档）：
+
+4. 工作区设置侧栏出现「功能 › 页面标签」「功能 › 集成」「开发者 › 导入」；三页均可打开，均有面包屑与标题。集成页此前“没有权限”的问题已消失。✅
+5. `/settings/page-labels` 新建 `回归-规范`（#2E90FA）→ toast「标签已创建」并出现在列表；列表行含圆点、描述与编辑/删除。✅
+6. Wiki 列表工具条出现「标签」筛选；行内「标签」菜单勾选后行标题出现蓝色 chip；筛选「回归-规范」后只剩该页面，切回「全部标签」恢复。✅
+7. 项目导入页上传 2 行 CSV（Title／Priority／Due Date／Description）→「校验」显示「2 / 2 行有效」与两条预览 →「导入」toast「已创建 2 个工作项」，历史区出现「已完成 · CSV · Dec 11, 2026 09:32 · 已创建 2 个工作项」，表单自动复位。✅
+8. 工程门禁：`@plane/types`／`@plane/constants`／`@plane/i18n` 重建，`sync:check` 4 371 键 22 语言齐平；`check:types` 只剩 6 条既有基线错误（且本次顺带修掉 importer service 3 条旧错误）；`web` 构建通过（`SPA Mode: Generated build\client\index.html`）。✅
+
+> 实测数据已清理（导入的 2 个工作项、测试标签与关联、导入记录均删除），复验后 Wiki 无残留 chip、导入历史为空。
+
+### 14.9 P3 计划协同与 MS Project 验收（引擎规则已测，Plane 集成待实施）
+
+详细权威规则见 §24。以下 ✅ 仅表示独立 MPXJ 验证，不表示 Plane 功能已经落地。
+
+1. ✅ MPXJ 16.10.0 `MicrosoftScheduler` 在真实 JVM 中运行；42 项功能断言全部通过，连续三次重跑通过，性能数据单独记录而不计为功能断言。
+2. ✅ `3FS+2D` 固定样本：前置项 2027-01-04 08:00 → 2027-01-06 17:00，后置项 2027-01-11 08:00 → 2027-01-12 17:00。
+3. ✅ FS 跨周末、`FS-1D`、项目假日、后置项专属日历、多前置、多级级联、`SS+1D` 和 `FF+1D` 均有精确日期断言。
+4. ✅ 项目／阶段／工作项／子工作项生成 Task ID 1～8、WBS `1／1.1／1.1.1／1.1.3.1` 和 OutlineLevel 1～4，日期与编码断言全部通过。
+5. ✅ 自动后置任务会被重算到最早可行日期，已有较晚日期可能被提前；手动任务在相同关系下保留原日期。Plane 必须实现显式计划模式和变化集预览，禁止直接全量覆盖。
+6. ✅ 循环关系抛出 `org.mpxj.cpm.CycleException`；生产 API 仍需在调用引擎前做业务化成环校验。
+7. ✅ MSPDI 原始字段已核对：Task 4 的 `PredecessorUID=3`、`Type=1`、`LinkLag=9600`、`LagFormat=7`、WBS=`1.1.2`；回读后日期、FS、来源 Task ID 3 和 `2.0d` Lag 保留。
+8. ⬜ 使用真实 Microsoft Project Desktop 打开随附 XML，首次显示及再次 Recalculate 后，任务、层级、日历、日期和依赖均一致。这是发布硬门槛，当前未完成。
+9. ⬜ Plane 继续使用现有 React／MobX 甘特；生产依赖图、网络请求和 DOM 中不出现 DHTMLX／Bryntum 替代组件，不并行维护第二套甘特行状态。
+10. ⬜ 甘特可创建、显示、编辑和删除 FS／SS／FF＋Lag；自关联、重复关系、非法摘要行和无权限落点均不落库。
+11. ⬜ 左栏列显隐、排序、调宽保存到当前计划视图；表头和数据行对齐，动态宽度下拖动、缩放和 SVG 连线无坐标偏移。
+12. ⬜ 前置／后置单元格支持 `3FS+2D`、`3FS-2D` 和稳定工作项标识；Task ID 从完整计划树解析为 UUID，数据库不持久化行号。
+13. ⬜ 单元格、右侧连线、详情和 XML 读取同一 `IssueScheduleDependency`；现有 Relates to／Duplicate／Blocked by 等 `IssueRelation` 行为不变。
+14. ⬜ `dry_run` 返回逐项旧日期、新日期、原因、冲突和 base_version；确认后单事务提交，过期版本和任一权限／校验失败均不产生部分更新。
+15. ⬜ 自动任务执行 MPXJ 全计划 CPM；手动任务只显示冲突不自动改日期。项目／阶段摘要日期由子项派生且只读。
+16. ⬜ 任务列表、看板、日历和详情收到同一变化集；按日期排序产生的位置变化有明确提示。模块／Epic 甘特默认不开启新能力。
+17. ⬜ 通用自定义字段按视图请求加载，不无条件注入所有工作项列表序列化器；默认隐藏、无数组 N+1 查询，历史值不受字段软删除影响。
+18. ⬜ 真实 Plane 日历完成每日工作时段、半天例外、调休和时区测试；1000／5000 工作项完成端到端性能与并发回滚测试。
+19. ⬜ 工程门禁沿用 §14.5；新增后端依赖、排期契约和导出单测，前端连线与变化集测试，22 语言同步、类型检查及 Web 构建全部通过。
+
+## 15. 主要风险与控制措施
+
+| 风险 | 影响 | 控制措施 |
+| --- | --- | --- |
+| Wiki 聚合导致越权 | 私密页面或跨项目内容泄露 | 服务端按页面类型分别鉴权，并增加权限回归测试 |
+| 归档过滤沿用现有项目页面逻辑 | 归档项目页面再次消失 | 聚合查询明确包含归档项目，并增加专项测试 |
+| 复用 `is_global` 改变原语义 | 搜索和现有页面行为回归 | 使用独立 `page_kind` 字段 |
+| 项目模板绑定源项目 ID | 创建项目时引用失效 | 使用名称映射和创建预览，服务端校验 |
+| 概览堆叠未实现功能 | 形成大量空壳页面 | 只展示真实数据，未实现能力不显示入口 |
+| 第一阶段范围过大 | 核心功能无法形成闭环 | 严格按 P0、P1、P2 分阶段交付 |
+| UI 再次形成多套规范 | 维护成本和视觉不一致 | 统一应用壳层、组件和语义 token，禁止自绘重复导航 |
+| 甘特连线与虚拟列表、折叠状态失配 | 悬空箭头、错位或性能下降 | 统一 SVG 坐标层，只从可见行与实时块位置派生坐标；覆盖分页、折叠、缩放与横向扩展测试 |
+| 日期级联跨项目部分成功 | 项目间计划不一致 | 新增工作区级事务性批量保存，统一鉴权与校验，失败整体回滚 |
+| 既有有向环导致级联不收敛 | 浏览器卡顿或重复位移 | 传播过程记录访问状态与累计位移；新增关系做自关联和重复校验，既有环不自动修复，只显示冲突 |
+| MS Project XML 只通过语法校验 | 文件存在但桌面软件无法正确识别 | 以真实 MS Project Desktop 打开后的任务、层级、日历、资源和依赖为最终验收 |
+| 把导出顺序生成的结构码当成受控业务 WBS | 调整顺序后编码变化，外部基线失效 | 明确默认 WBS 只是快照；稳定追溯用 UUID／工作项标识；受控 WBS 另立编码与变更模型 |
+| 用 Task ID 直接持久化依赖 | 重排后关系指向其他工作项 | Task ID 只用于输入解析和显示，数据库始终保存工作项 UUID；重排前后做关系不变量测试 |
+| 多 Cycle 历史数据直接加唯一约束 | 迁移失败或静默丢失阶段归属 | 先审计并逐项确定保留阶段，再迁移和加条件唯一约束；子项统一继承根阶段 |
+| 自定义字段类型／选项被任意修改 | 旧值无法解释或被清空 | 类型仅允许无损转换；选项优先归档，删除前迁移引用；所有值由后端按定义校验 |
+| 把 MPXJ 全计划重算误当“只推不拉” | 自动任务已有日期被提前，多个视图同时变化 | 存量工作项默认手动；自动模式显式开启；所有提交先 `dry_run` 展示逐项旧／新日期 |
+| 在 Django worker 内嵌入 JVM | 原生依赖、内存和 worker 生命周期互相影响 | 使用独立无状态 Java 排期服务；Django 只负责应用事务与权限 |
+| 跨文件或筛选后依赖引用缺失 | MS Project 导入报错或关系丢失 | 仅导出双方均在同一 XML 内的依赖；其余进入跳过报告，不生成无效 UID |
+| 将 Plane 单日任务误当里程碑 | 甘特语义被改变 | 单日工作项仍是普通任务；只有 `Milestone` 实体映射为 MS Project 里程碑 |
+
+## 16. 参考资料
+
+以下来源用于核对进阶版的信息架构和可见功能，具体实现以本方案及本地仓库为准：
+
+- [Plane 进阶版 Wiki](https://app.plane.so/fanfanfan/wiki/)
+- [Plane 进阶版 Wiki 资料库](https://app.plane.so/fanfanfan/wiki/library/)
+- [Plane 进阶版 AI](https://app.plane.so/fanfanfan/ai-chat/)
+- [Plane 进阶版模板设置](https://app.plane.so/fanfanfan/settings/templates/)
+- [Plane 进阶版工作区设置](https://app.plane.so/fanfanfan/settings/)
+- Plane 进阶版项目概览：`/:workspaceSlug/projects/:projectId/overview`
+- [Plane 官方文档：Dependencies in Timeline](https://docs.plane.so/core-concepts/issues/timeline-dependency)（2026-12-02 更新；用于核对 FS／SS／FF、连接点拖放、冲突颜色和日期级联口径）
+- [Microsoft Learn：PredecessorLink Element](https://learn.microsoft.com/en-us/office-project/xml-data-interchange/predecessorlink-element?view=project-client-odc)（用于核对 MS Project XML 的依赖、关系类型与 LinkLag 单位）
+- [Microsoft Learn：Task Element](https://learn.microsoft.com/zh-cn/office-project/xml-data-interchange/task-element?view=project-client-2016)（用于核对任务 UID、大纲、优先级、开始／完成日期和持续时间结构）
+- [Microsoft Support：Predecessors tab](https://support.microsoft.com/en-US/project/task-information-dialog-box-predecessors-tab)（用于核对 FS／SS／FF／SF、Task ID 输入、Lag 与后置任务日历）
+- [MPXJ：使用 CPM Scheduler 与 MicrosoftScheduler](https://www.mpxj.org/howto-use-cpm/)（用于无界面排期、限制口径和 MSPDI 写出）
+- [MPXJ：Python 入门](https://www.mpxj.org/howto-start-python/)（本轮独立验证环境；生产仍采用独立 Java 服务）
+- [MPXJ：项目与许可](https://www.mpxj.org/)（LGPL、文件格式支持及引擎边界）
+- [DHTMLX Gantt Community：功能与许可](https://www.npmjs.com/package/dhtmlx-gantt?activeTab=dependencies)（v1.18 历史研究；v1.19 不再作为生产路线）
+- [DHTMLX Gantt：Auto Scheduling](https://docs.dhtmlx.com/gantt/guides/auto-scheduling/)（自动排程为 Pro；用于核对 Lag／Lead 和环检测能力）
+- [Bryntum 8：Community／Core／Enterprise 分层](https://bryntum.com/blog/whats-new-in-v8/)（用于备选组件许可、轻量调度与 MS Project 导入版本边界）
+
+---
+
+## 17. 附录 A：执行前置条件
+
+本章把 v1.0 评审提出的 6 项前置逐项落到可执行决策，作为 P0-1 至 P0-3 的开工门槛。P0-0（壳层导航）不受本章约束，可立即开工。
+
+### A.1 前端页面状态层扩展
+
+**现状（已核实）**
+
+- `apps/web/hooks/store/use-page-store.ts:13` 仅定义 `EPageStoreType.PROJECT = "PROJECT_PAGE"`，`usePageStore` 只有 `context.projectPages` 一个分支。
+- `apps/web/services/page/project-page.service.ts` 全部方法签名为 `(workspaceSlug, projectId, ...)`，请求路径固定为 `/api/workspaces/{slug}/projects/{projectId}/pages/`。
+- 全仓 11 个文件引用 `EPageStoreType.PROJECT`：`components/pages/pages-list-main-content.tsx`、项目页面列表与详情路由（`pages/(list)/page.tsx`、`pages/(list)/header.tsx`、`pages/(detail)/header.tsx`、`pages/(detail)/layout.tsx`、`pages/(detail)/[pageId]/page.tsx`）、`components/modals/project-level.tsx`、`hooks/use-favorite-item-details.tsx`、`components/power-k` 上下文与命令、`hooks/store/use-page-store.ts`。
+
+**决策**：新增 `WORKSPACE` store，不改造 `PROJECT`，避免为 Wiki 引入回归面。
+
+**实现**
+
+1. `use-page-store.ts` 增加 `WORKSPACE = "WORKSPACE_PAGE"`，`TReturnType` 增加 `IWorkspacePageStore`，`usePageStore` 增加分支。
+2. 新增 `services/page/workspace-page.service.ts`，与 `ProjectPageService` 接口对齐但去掉 `projectId`：`fetchAll`、`fetchById`、`create`、`update`、`updateAccess`、`archive`、`unarchive`、`remove`、`restore`，路径统一为 `/api/workspaces/{slug}/pages/...`。
+3. 新增 `store/pages/workspace-page.store.ts`：列表、根级 ID、`getPageById`、创建与归档后的局部更新。优先抽出 `project-page.store.ts` 的公共结构；若耦合过深则独立实现，不为了复用去改动项目 store 的既有行为。
+4. `lib/store-context.tsx` 的 `StoreProvider` 注册 `workspacePages`。
+5. 组件层把 `storeType` 显式化为 prop（默认值 `PROJECT`），`projectId` 改为可选：`pages-list-main-content.tsx`、页面列表与详情的 `header.tsx`、`layout.tsx`、`[pageId]/page.tsx`。编辑器只允许依赖 `workspaceSlug` 与 `pageId`；附件归属、页面互链、项目内搜索等依赖项目上下文的逻辑在 `projectId` 缺失时降级而不是报错。
+6. 11 个既有引用点逐个显式传入 `storeType={EPageStoreType.PROJECT}`，禁止依赖默认值。
+
+**验收**
+
+- 项目页面列表、详情、收藏与 Power-K 上下文行为零回归。
+- 独立 Wiki 页面在无 `projectId` 条件下可创建、编辑、归档、恢复。
+- `tsc --noEmit` 维持既有 11 条基线，不新增错误。
+
+### A.2 聚合查询独立设计
+
+**现状（已核实）**
+
+`apps/api/plane/app/views/page/base.py:90-120` 的 `PageViewSet.get_queryset()` 叠加四重条件：
+
+1. `workspace__slug = slug`；
+2. `projects__project_projectmember__member = user`、`is_active=True`、`projects__archived_at__isnull=True`（内连接，未挂 `ProjectPage` 的独立 Wiki 页面会被直接排除，归档项目页面也会被排除）；
+3. `parent__isnull=True`（只返回顶级页面）；
+4. `Q(owned_by=user) | Q(access=0)`。
+
+**决策**：不改该方法，另建聚合端点。改动它会同时破坏项目页面列表的语义和层级过滤。
+
+**实现**
+
+1. 新增 `WorkspacePageAggregateView`（`BaseAPIView`，仅 GET），路由 `/api/workspaces/{slug}/pages/aggregate/`。
+2. 可见性取并集，而不是叠加项目过滤：
+   - 独立 Wiki：`Q(page_kind="wiki") & (Q(owned_by=user) | Q(access=<工作区公开>))`
+   - 项目页面：`Q(page_kind="project") & Q(projects__project_projectmember__member=user) & Q(projects__project_projectmember__is_active=True)`
+3. **不过滤** `projects__archived_at`，改为标注：`project_archived_at = Min(projects__archived_at)`、`page_archived_at = archived_at`，由前端区分“已归档”与“项目已归档”。
+4. 多项目关联会产生重复行，必须 `distinct()`；项目摘要取首个关联项目的 `id`、`name`、`identifier`。
+5. 不做 `parent__isnull` 过滤：返回 `parent_id` 供前端组树；同时支持 `?flat=true` 走平铺列表。
+6. 排序复用 `PAGE_ORDER_BY_ALLOWLIST` 与 `sanitize_order_by`，默认 `-updated_at`，`id` 作为分页稳定键。
+7. 新建 `PageAggregateSerializer`：页面基础字段 + 项目摘要 + 两个归档字段 + `access`；**不返回** `description_html`，避免列表接口拖大。
+8. 新建 `WorkspacePageAggregatePermission`：工作区成员可读，不承担写权限；页面私密性由 queryset 控制。
+9. 索引与预取：`select_related("owned_by")`、`prefetch_related("projects")`；分页 20~50 条。
+
+**必测场景**
+
+- 公开独立 Wiki 页面对任意成员可见；
+- 他人私密 Wiki 页面不可见（列表与详情均不可见）；
+- 归档项目的页面仍返回且带 `project_archived_at`；
+- 同一页面挂两个项目时不出现重复行；
+- 已删除页面不进入列表。
+
+### A.3 项目概览活动口径
+
+**现状**：无 `ProjectActivity` 模型；`bgtasks/webhook_task.py:485` 的 `model_activity` 只写 webhook 日志，不可用于渲染。
+
+**决策**：一期活动流只取 `IssueActivity`，辅以项目创建/更新两条静态记录；不新增模型。
+
+**实现**
+
+- 单端点返回概览全量数据，避免前端并发 6 个请求：`GET /api/workspaces/{slug}/projects/{project_id}/overview/`，响应体分 `counts`、`attention`、`activity`、`properties` 四段。
+- 活动查询：`IssueActivity.objects.filter(project_id=..., created_at__gte=now-30d).select_related("actor", "issue").order_by("-created_at")[:15]`。
+- 文案由 `verb` / `field` / `old_value` / `new_value` 组合，i18n 模板化，不允许后端拼中文。
+- 明确不入流：项目设置、成员变更、状态与标签定义、周期/模块/页面变更。活动区标题下标注“仅显示工作项动态”，避免用户以为活动流不完整。
+- 后续引入 `ProjectActivity` 时保持响应结构不变，仅增加 `source` 字段区分来源。
+
+**验收**：空项目与无活动项目显示空状态；活动条数 ≤15；条目可点击跳转到对应工作项。
+
+### A.4 模板带入策略
+
+**决策**：模板只在“新建”时应用，只读引用，不回写、不双向同步。
+
+**工作项模板**
+
+- 允许带入：`name`、`description_html`、`priority`、`estimate_point`、`label_ids`（按标签名称重映射到目标项目）、`type_id`（无法映射则忽略）。
+- 不带入：负责人、状态、周期、模块、开始/目标日期（避免把模板创建时间带进新对象）。
+- 冲突规则：仅填充用户尚未手动修改的字段；用户已输入的内容不覆盖。
+
+**页面模板**
+
+- 创建时随 `POST` 提交 `description_html` 与 `description_stripped`，正文复制而非引用；页面模板正文沿用编辑器的 `TDocumentPayload` 结构。
+- 模板修改或删除不影响已创建的页面。
+
+**项目模板**（P1）：创建前提供预览，状态、标签、模块按名称重新映射，映射失败项在预览中显式提示，禁止复用源项目内部 ID。
+
+### A.5 归档与恢复权限矩阵
+
+角色缩写：WS-A 工作区管理员、WS-M 工作区成员、P-A 项目管理员、P-M 项目成员、PO 页面所有者、G 访客。
+
+| 动作 | WS-A | WS-M | P-A | P-M | PO | G |
+| --- | --- | --- | --- | --- | --- | --- |
+| 查看公开独立 Wiki 页面 | 可 | 可 | — | — | 可 | 可（工作区公开时） |
+| 查看私密独立 Wiki 页面 | 可 | 仅本人或被授权 | — | — | 可 | 不可 |
+| 编辑独立 Wiki 页面 | 可 | 仅本人或被授权 | — | — | 可 | 不可 |
+| 归档 / 恢复独立 Wiki 页面 | 可 | 仅本人 | — | — | 可 | 不可 |
+| 查看 / 编辑项目页面 | 可 | 可 | 可 | 可 | 可 | 不可 |
+| 归档 / 恢复项目页面 | 可 | 不可 | 可 | 不可 | 可 | 不可 |
+| 查看归档项目的页面 | 可 | 可 | 可 | 可 | 可 | 不可 |
+| 编辑归档项目的页面 | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| 取消项目归档 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| 删除页面（入回收站） | 可 | 不可 | 可 | 不可 | 可 | 不可 |
+| 从回收站恢复 | 可 | 不可 | 可 | 不可 | 可 | 不可 |
+
+补充规则：
+
+1. 归档是状态变化，不删除正文与版本；删除才进入回收站。
+2. 归档项目的页面一律只读，只允许查看与复制，不允许编辑。
+3. 所有写操作服务端二次校验，前端隐藏按钮不作为权限依据。
+4. 恢复已归档页面需同时满足：页面 `archived_at` 存在、所属项目未删除；项目已归档时先恢复项目。
+
+### A.6 迁移串行顺序
+
+**现状**：`apps/api/migrations_lockfile.txt` 当前为 `db: 0127_project_calendar`。
+
+**顺序**
+
+| 序号 | 迁移 | 内容 | 依赖 |
+| --- | --- | --- | --- |
+| 0128 | `page_kind` | `Page.page_kind` 字段、索引、存量回填 | 无 |
+| 0129 | `workspace_template` | `WorkspaceTemplate` 模型与索引 | 无（可与 0128 并行开发，串行合入） |
+
+执行规则：
+
+1. 每个迁移单独 PR，`makemigrations` 会自动重写 lockfile，提交时 lockfile 只保留最新一条，禁止手改。
+2. 冲突处理按 AGENTS.md：合并 `preview`、删除本地迁移、重跑 `makemigrations`。
+3. `page_kind` 使用 `default="project"` 保证存量安全；如需显式回填，用 `RunPython` 内 `Page.objects.filter(page_kind="").update(page_kind="project")` 批量更新，禁止逐行 `save()`。
+4. 索引：`Index(fields=["workspace", "page_kind", "archived_at"])`，支撑聚合查询。
+5. 回滚：`page_kind` 有默认值可安全回退；`WorkspaceTemplate` 为独立表，可整表回退。
+6. 合入前必须通过 `migration-check.yml` 与迁移锁文件一致性检查。
+
+---
+
+## 18. 附录 B：UI 尺寸规格（线上 F12 实测）
+
+本章数值全部取自 Plane 进阶版线上页面运行时实测，不来自设计稿或目测，用于保证本地实现与线上尺寸一致。
+
+### B.1 采集方法与环境
+
+- 页面：`https://app.plane.so/fanfanfan/`（Business 试用账号，已登录）。
+- 逻辑视口：宽 1440、高 900（`Emulation.setDeviceMetricsOverride` 生效后 `window.innerWidth = 1440`）。
+- 方法：对目标元素读取 `getBoundingClientRect()` 取宽高坐标，读取 `getComputedStyle()` 取字号、行高、字重、内边距、圆角；同时读取根节点 CSS 变量核对设计令牌。
+- 令牌核对：线上 `--control-height-md = 1.75rem`、`--control-radius-md = 0.375rem`，与本地 `@makeplane/propel@0.9.7` 的 `styles/variables.css` 完全一致，因此控件尺寸以令牌为准即可与线上对齐。
+
+### B.2 壳层与导航
+
+| 元素 | 线上实测 | 落地方式 |
+| --- | --- | --- |
+| 产品栏图标列（Work/Wiki/AI/设置） | 容器宽 44px，单项 44×47，图标 `size-5`（20px） | 本方案不新增产品栏；如需对齐按 44px |
+| 主侧栏宽度 | 250px | 复用 `packages/constants/sidebar.ts` 的 `SIDEBAR_WIDTH = 250` |
+| 侧栏导航行 | 高 32px、圆角 8px、左右 padding 8px、图标与文字 gap 8px、行间 1px | `h-8 rounded-lg px-2 gap-2`，容器 `gap-px` |
+| 侧栏一级项文字 | 14px / 500 | `text-sm font-medium` |
+| 侧栏项目导航项文字 | 13px / 500 | `text-[13px] font-medium` |
+| 项目分组标题行 | 高 32px、14px / 500 | 同导航行，仅文字层级不同 |
+| 内容区顶栏 | 高 48px（Wiki 页 `main` 内首个 header 实测 48） | `h-12` |
+| 顶栏图标按钮 | 24×24（布局切换页签 29×24） | `size-6` |
+| 顶栏页签 | 高 24px（概览 72×24、里程碑 81×24） | 复用现有 `Tabs` |
+| 内容区左内边距 | 40px（`main` 起点 x=319，标题 x=359） | 概览页 `px-10` |
+| 右侧属性栏 | 行宽 271px，起点 x=1136、右边界 1432，栏位约 296px | 280~296px，行高 32px |
+
+### B.3 排版
+
+| 元素 | 线上实测 |
+| --- | --- |
+| 页面标题（h1） | 24px / 600 / 行高 28.8px（1.2） |
+| 区块标题（状态、最新动态、需要关注、活动） | 14px / 500 / 行高 21.56px |
+| 属性栏标签 | 13px / 450，标签列宽 120px，行高 32px |
+| Wiki 首页欢迎语 | 16px / 400 |
+| 侧栏文字颜色 | 主文本接近 `oklch(0.9235…)`，次要文本 `oklch(0.7655…)` —— 对应本地 `text-primary` / `text-tertiary` |
+
+### B.4 控件令牌（与线上同版本）
+
+| 令牌 | 值 |
+| --- | --- |
+| `--control-height-xs / sm / md / lg / xl / 2xl` | 20 / 24 / 28 / 32 / 36 / 40 px |
+| `--control-padding-x-*` | 6 / 8 / 10 / 12 / 14 / 16 px |
+| `--control-radius-xs` | 4px |
+| `--control-radius-sm / md / lg` | 6px |
+| `--control-radius-xl / 2xl` | 8px |
+| `--control-glyph-*` | 14 / 14 / 16 / 16 / 16 / 20 px |
+| `--popup-width-min / max` | 204 / 400 px |
+| `--default-border-width` | 1px |
+| 卡片圆角 | 8px |
+| 页面级 padding 令牌 | `--padding-page = 1.35rem`（21.6px）；概览页实际为 40px 左内边距，按实测值实现 |
+
+### B.5 项目概览布局实测
+
+| 元素 | 线上实测 |
+| --- | --- |
+| 主内容列宽 | 713px（x=359~1072） |
+| 右侧属性栏 | 271~296px，属性行高 32px |
+| 项目标题基线 | 标题 y=321，高 29px |
+| 区块顺序 | 状态 → 最新动态 → 需要关注 → 活动 |
+| 区块下间距 | 12px（卡片 `padding-bottom: 12px`） |
+| 页签位置 | 顶栏内 y=52，高 24px，左起 x=342 |
+
+### B.6 落地硬性规则
+
+1. **禁止自造尺寸**：新增或改造的界面一律使用上表数值、propel 令牌或 `packages/constants` 常量，不允许出现来源不明的 `h-[43px]`、`text-[15px]` 之类数字。
+2. 一级导航项固定为 `h-8 rounded-lg px-2 gap-2 text-sm font-medium`，选中态 `bg-layer-transparent-selected` + `aria-current`，与线上实测 32px/8px 一致。
+3. 新增页面标题使用 `text-h3-semibold`（实测 24px/600/28.8px）。~~原写法 `text-2xl font-semibold leading-[1.2]` 在本仓库无效，见下方 v1.10 修正。~~
+4. 区块标题使用 `text-body-sm-medium`（实测 14px/500）。~~原写法 `text-sm font-medium` 同样无效。~~
+5. 属性栏沿用“标签在左、值在右、行高 32px、标签 12~13px”的既有结构（本项目用 `text-caption-md-regular` 12px 标签＋`text-body-sm-regular` 14px 值）。
+6. 图标按钮：顶栏 `size-6`，侧栏 `size-4`，与实测一致。
+7. 概览页内容区左内边距 40px（`px-10`）；列表页沿用现有列表容器内边距，不另设。
+8. 每个新增页面交付前，在 1440 宽视口截图，与线上同页面并排比对，尺寸偏差超过 2px 必须修正后重新提交。
+
+> **v1.10 修正（重要）**：本仓库的 Tailwind 主题只注册了 propel 的语义字号类，构建产物中不存在 `text-sm`／`text-base`／`text-lg`／`text-xl`／`text-2xl`／`text-3xl`。误用这些类不会报错，浏览器直接按默认 16px 渲染（项目概览首版即如此）。可用字号只有 `text-body-*`、`text-caption-*`、`text-h2-semibold`~`text-h6-semibold`、`text-11`／`text-13`／`text-40`。对照关系：24px/600 → `text-h3-semibold`；20px/600 → `text-h4-semibold`；18px/600 → `text-h5-semibold`；16px/500 → `text-body-md-medium`；14px/500 → `text-body-sm-medium`；14px → `text-body-sm-regular`；12px → `text-caption-md-regular`；11px → `text-caption-sm-regular`。新增界面前先按此表取类，并在浏览器里读 `getComputedStyle().fontSize` 复核。
+
+> **v1.11 补第 9 条：控件必须成套使用**。propel 的输入叶子是透明的：`Input` 只有包在 `InputGroup` 里才有边框、背景与聚焦环；`TextArea` 只有包在 `TextAreaGroup` 里才有同样的外框（`TextAreaGroup` 负责边框、圆角、聚焦/错误态与 resize 手柄）。单独放 `TextArea size="xl" surface="field"` 不会报错，但渲染出来是一片无框文字（模板弹窗与客户弹窗首版即如此，见 §13.1.1）。标准写法：`<TextAreaGroup resize="none"><TextArea size="xl" surface="field" autoResize maxRows={n} …/></TextAreaGroup>`。
+
+### B.7 未取得实测的项（执行时补测）
+
+线上站点在后续多次页面切换后持续白屏，以下三项未取到运行时数值，禁止凭印象填写：
+
+| 未测项 | 临时口径 | 补测时点 |
+| --- | --- | --- |
+| 工作项列表行高 | 沿用本地现有列表行实现，不改动 | P0-0 开工前补测 |
+| 模板库卡片与页签尺寸 | 沿用现有 `Tabs` 与卡片（圆角 8px） | P0-3 开工前补测 |
+| Wiki 资料库页标题尺寸 | 按页面标题 24px/600 实现 | P0-1 开工前补测 |
+
+### B.8 创建/编辑工作项弹窗（复测与修正）
+
+同一环境（1440×900、逻辑视口已生效）重新实测“创建工作项”弹窗，原实现整体偏大一档，已按实测修正。
+
+**修正对照**
+
+| 项 | 旧实现（错误） | 线上实测 | 现实现 |
+| --- | --- | --- | --- |
+| 弹窗宽度 | `full` = 1280（1440 视口下整屏） | 1000（`DialogContent size="xl"` = `w-250`） | `size="xl"`，默认不展开 |
+| 弹窗高度 | 740（固定撑满） | 563（内容自适应，上限 `100dvh-10rem` = 740） | 561 |
+| 顶距 | 80 | 80（`DialogPopup` 固定 top-80） | 80 |
+| 弹窗标题 | 24px / 700 / 32 | 20px / 600 / 24 | 20px / 600 / 24 |
+| 标题输入 | 28px / 600 / 33.6 | 20px / 500 / 25 | 20px / 500 / 25 |
+| 右列属性卡 | 416 宽、padding 20、无边框 | 380 宽、padding 16、1px 边框、圆角 12 | 380 / 16 / 边框 |
+| 两列间距 | 32 | 19 | 19 |
+| 属性行间距 | 10 | 8 | 8 |
+| 属性标签列 | 120 | 128 | 128 |
+| 底栏按钮高度 | 28 | 32 | 32 |
+| 关闭/收起按钮 | 20×(20) | 24×24 | 24×24 |
+| 项目/类型 chips 位置 | 在弹窗 header 内（标题下方独立一行） | 与属性卡同一顶线（y=137），属于左列首行 | 移入左列顶部 |
+
+**完整实测基准（修正后本地已对齐）**
+
+| 元素 | 线上实测 | 本地复测 |
+| --- | --- | --- |
+| 弹窗外框 | 1000×563，圆角 12，1px 边框 | 1000×561 |
+| 内边距 | 16（compact 四边 `p-4`） | 16 |
+| 左列宽 | 567 | 564 |
+| 右列卡 | 380×425，起点 x=823 / y=137，padding 16，gap 16，圆角 12 | 380×423，x=819 / y=137，16 / 16 / 12 |
+| 弹窗标题 | 20/600/24，y=97 | 20/600/24，y=97 |
+| 标题输入 | 20/500/25，y=181 | 20/500/25，y=181 |
+| 标题→描述 | 12 | 13 |
+| 描述正文 | 15px / 24px，行高 24 | 一致（编辑器默认） |
+| 项目 chip | 79×24，padding 0 8，圆角 6，y=137 | 81×24，0 8，6，y=137 |
+| 属性行 | 32 高、行间 8、标签列 128、值控件 219×32 | 32 / 8 / 128 / 211×32 |
+| 底栏 | 999×65，padding 16，border-top 1px，gap 12 | 999×65，同 |
+| 主按钮 | 94×32（padding 0 12，圆角 6） | 52×32（文案“保存”较短，尺寸规则一致） |
+| 关闭/收起 | 24×24，上/右各 16 | 24×24 |
+
+**残余差异（视觉不可辨，记录备查）**
+
+1. 左列 564 vs 567、右卡 x=819 vs 823：由 `DialogBody` 的 `-m-0.5 p-0.5` 负边距补偿与 1px 边框计位造成，累计 4px，不影响观感与断点行为。
+2. 值控件 211 vs 219：本站属性行标签列与值控件之间保留 8px 间距，线上为 0；改为 0 会同时影响工作项详情侧栏，故保留。
+3. 描述工具条（子工作项/依赖/关系/链接/附加/连接页面，高 36）在本地未渲染，属功能差异而非尺寸差异，随 P1 的编辑器工具条补齐。
+
+### B.9 弹窗关闭行为（v1.11 修复记录）
+
+“创建/编辑工作项”弹窗暴露两个关闭缺陷，均已修复并用浏览器逐项复测：
+
+| 缺陷 | 现象 | 根因 | 修法 |
+| --- | --- | --- | --- |
+| 父项弹层点外部不关 | 打开「父项」搜索弹层后，点弹层以外的任何位置都不关闭，只能按 Esc | Base UI 1.8 `dialog/root/useDialogRoot.js` 的 outside-press 只在 `isTopmost && !disablePointerDismissal` 且同时存在 modal+backdrop 时生效，判定条件要求点击目标命中 backdrop 或其内部节点；两层嵌套 modal 各有一层 `.bg-backdrop`（计数 2），点击落在最外层 viewport，且页面有 15 个 `[inert]` 节点，判定始终不成立 | 应用层兜底：`parent-issues-list-modal.tsx` 用 `popupRef` + `document` 捕获阶段 `pointerdown` 监听，`!popup.contains(target)` 即 `handleClose()` |
+| 右上角 X 不关（Esc 同样不关） | 点 X 无反应；按 Esc 也无反应 | X 是 `form.tsx` 内 `DialogCloseGroup` 的 `DialogClose`，而 `base.tsx` 外层 `<Dialog open={isOpen} disablePointerDismissal onOpenChange={() => {}}>` 把关闭请求吞掉 | 改为 `onOpenChange={(open) => { if (!open) handleClose(); }}`，保留 `disablePointerDismissal`（避免误点背景丢表单），让 X 与 Esc 共用同一条 `handleClose` 路径 |
+
+结论（写入规范）：`Dialog` 的 `onOpenChange` 不得为空实现；`propel DialogContent` 虽支持 `discard` 属性（Escape／点外部／DialogClose 先弹二次确认），但本仓库无使用先例，统一走 `onOpenChange → handleClose` 更可控。嵌套弹层的“点外部关闭”不要依赖 Base UI 的 outside-press。
+
+### B.10 P1 落地踩坑记录（v1.13）
+
+| 现象 | 根因 | 修法／规避 |
+| --- | --- | --- |
+| 收件箱首次进入列表 404、新建返回 400／500 | `Intake` 行只在项目设置里打开 `intake_view` 时才创建；没有 `is_default` 的 Intake，列表与创建都无处挂载 | 后端加 `ensure_default_intake(slug, project_id)`（get-or-create `name="Intake", is_default=True`），用于 `IntakeViewSet.list`、`IntakeIssueViewSet.list/create` |
+| 新建收件箱工作项在库中留下无 intake 关联的孤儿 triage 项 | 首次 POST 在 Intake 缺失时先建了 issue 再失败 | 由上面的 get-or-create 消除该路径；已产生的孤儿行用 `Issue.delete()`（软删）清理 |
+| 保存项目模板 500：`AttributeError: 'RegexField' object has no attribute 'match'` | 颜色校验误写成 `serializers.RegexField(...)`，DRF 字段没有 `match` | 改为 `re.compile(r"^#[0-9a-fA-F]{6}$")` 并 `import re` |
+| 「加入收藏夹」对项目页返回 404 | 页面收藏按 `entity_type="page"` 校验：带 `project_id` 走项目内页面，不带只认工作区级页面 | `WikiAddToFolderMenu` 增加 `projectId`，从 `page.project_ids[0]` 取；工作区页保持不传 |
+| 命令面板「最近访问」里工作项标题为空、跳转多一跳 | `get_entity_model_and_serializer("issue")` 返回 `(Issue, None)`，`entity_data` 为 `null` | 新增 `IssueFavoriteLiteSerializer`（`id/name/project_id/sequence_id/project_identifier`），前端直接拼 `/browse/<标识>-<序号>`，省掉 `/projects/<id>/issues/<id>` 的二次重定向 |
+| i18n 键总数与 `sync:check` 对不上、文案串到别的键 | 新增键的脚本把 `title/new/empty/empty_hint/toasts` 直接写在 `project_overview` 根层，覆盖了 `project_overview.title`（概览标题变成“附件”） | 键必须嵌在 `project_overview.attachments.*` 下；修正脚本会还原 `title`（中英）并移除误入根层的四个键 |
+| PowerShell 无法用 `<<'PY'` heredoc 跑 Python | Windows 下没有 Bash heredoc | 用 `$code = @'...'@ \| python -`，或把脚本落盘再执行（`.dev/*.py` 已是此写法） |
+
+### B.11 里程碑与发布踩坑记录（v1.14）
+
+| 现象 | 根因 | 修法／规避 |
+| --- | --- | --- |
+| 侧栏给工作项挂了里程碑，刷新后又显示「未设置」 | `store/issue/issue-details/issue.store.ts` 的 `addIssueToStore` 是按固定字段白名单重建对象，新字段没进白名单就被丢掉（接口其实已返回） | 在白名单补 `calendar_id`／`milestone_id`／`release_id`；**新增工作项字段时必须同步改这里**，否则详情页永远读不到 |
+| 原生 `<input type="date">` 用 `typeText` 提示 “typing target is no longer editable” | 名称输入触发重渲染，日期节点索引失效；且原生日期控件不接受普通键入 | 先取最新快照再操作；实测可用 `HTMLInputElement.prototype.value` setter + `input`/`change` 事件赋值（仅限测试驱动，业务代码仍用受控组件） |
+| `SelectTrigger` 传 `prependIcon`／`label` 不生效或报类型错 | propel 0.9.7 的 `SelectTrigger` 只接受 `icon`、`placeholder`、`size`、`variant`、`width`，选中值由 Base UI `items` 自动渲染 | 用 `items={[{value,label}]}` + `icon={<X/>}`，不要自绘 label |
+| `TextArea` 传 `resize="none"` 报 TS2322 | `resize` 属于 `TextAreaGroup` 而非 `TextArea` 叶子 | `<TextAreaGroup resize="none">` 包 `<TextArea size="xl" surface="field" autoResize maxRows={4}>` |
+| i18n 出现 `Path conflict`（`milestones`／`releases`） | `common.json` 已有同名叶子键，不能再造同名命名空间根键 | 统一用 `project_milestones.*`／`project_releases.*`，并清掉误写的根键 |
+| 发布页“发布于”少一天 | `renderFormattedDate` 内部 `getDate` 取字符串前 10 位（UTC 日历日），对时间戳会落到前一天 | 时间戳先 `new Date(value)` 再交给 `renderFormattedDate`，按本地时区渲染 |
+
+---
+
+## 19. 客户维度聚合视图方案
+
+### 19.1 定位判断
+
+客户要做成“以客户为锚点的横向聚合视图”，不是 CRM 台账。一个客户下挂它相关的项目、页面和独立 Wiki 页面，并把这些内容的工作项进度、最近更新、待关注项汇总到一页。这个定位决定三条设计约束：
+
+1. 客户是**工作区级一级对象**，与项目平级，不做项目属性；
+2. 客户不复制内容，只做**关联 + 聚合**，所有列表都是既有数据的视图；
+3. 客户自身属性要窄：名称、描述、阶段等少量可编辑字段，其余信息由下挂内容产生。
+
+不照搬线上 CRM 字段（合同金额、员工数、行业、收入等销售口径）。个人版没有销售流程，照搬只会得到一张常年为空的表。
+
+### 19.2 信息架构
+
+- 入口：侧栏 Work 分组内，“客户”与“项目”“Wiki”平级，路由 `/customers`、`/customers/{customerId}`。
+- 列表页：客户名、下挂项目数、页面数、最近更新时间、阶段；按阶段筛选，名称检索走顶部命令搜索（§9.5），页面内不设搜索框。
+- 详情页页签：`概览 | 项目 | 页面 | Wiki`，工作项统计并入概览，不单开页签。
+
+| 页签 | 内容 | 数据来源 |
+| --- | --- | --- |
+| 概览 | 客户基础属性；项目卡片（工作项完成进度）；最近更新页面；活动时间线；需要关注（逾期工作项、30 天无更新页面） | Project、Issue、Page 聚合 |
+| 项目 | 关联项目列表（复用项目卡片组件，含归档徽标） | `project.customer_id` |
+| 页面 | 项目页面与独立 Wiki 页面统一列表，用类型徽标区分 | `page.customer_id` + 项目客户继承 |
+| Wiki | 该客户关联 Wiki 页面的目录视图 + 标签筛选 | 统一 Wiki 数据源（§6） |
+
+### 19.3 数据模型（推荐双可空外键）
+
+| 变更 | 定义 |
+| --- | --- |
+| 新表 `customer` | `workspace_id`、`name`、`description`（富文本，可空）、`stage`（小枚举，可空）、`logo`（可空）、`created_by`、`created_at`、`updated_at`、`deleted_at` |
+| `project.customer_id` | FK → customer，`null=True`，`on_delete=SET_NULL`，索引 `(workspace_id, customer_id)` |
+| `page.customer_id` | FK → customer，`null=True`，`on_delete=SET_NULL` |
+| 工作项 | 不新增列，按所属项目继承客户 |
+
+取舍理由：
+
+- 不用多态中间表（`customer + entity_type + entity_id`）：个人版只挂“项目”和“页面”两类实体，两个可空外键即可覆盖；多态表会让每次列表都要二次 JOIN 且失去外键约束。
+- 不只靠项目继承：独立 Wiki 页面没有项目，必须能直接归客户。
+- 工作项不加列：`issue` 是最大表，加列与回填成本高；统计走“项目 → 客户”的既有聚合路径。
+
+页面归属规则（注意 `page.projects` 是多对多，走 `ProjectPage` 中间表，页面可挂多个项目）：
+
+1. `page.customer_id` 有值 → 以此为准（显式优先）。
+2. `page.customer_id` 为空，且页面只属于一个项目 → 读取时回退到该项目的客户（继承推导，只在聚合查询里做，不落库）。
+3. 页面属于多个项目，或为独立 Wiki 页面（无项目）→ 不自动继承，必须显式指定客户，否则不归入任何客户视图。
+
+这条规则让“页面”页签能同时展示“项目带出来的页面”和“跨项目的独立页”，也避免多项目页面被重复计入两个客户。
+
+### 19.4 聚合接口
+
+`GET /workspaces/{slug}/customers/{id}/overview/` 单次返回：
+
+- `customer`：基础属性；
+- `projects[]`：`id / name / logo / total_work_items / completed_work_items / updated_at / archived_at`；
+- `pages[]`：`id / name / type(project|wiki) / project_id / project_name / updated_at`；
+- `rollup`：`total / open / overdue / by_state`（按关联项目工作项去重合计）；
+- `activity[]`：近 30 天的 IssueActivity 与页面更新时间合并。
+
+实现约束：沿用附录 A.2 的“聚合查询独立设计”，分项查询后在 serializer 层拼装，不写跨表大 SQL；单客户内容量可控，不做分页以外的缓存设计。
+
+### 19.5 权限、归档与删除
+
+- 个人版：工作区 owner 全可见；多成员时按工作区成员 + 项目可见性过滤，不可见项目不进入客户视图，但客户对象本身可见。
+- 项目归档：客户下项目保留并显示归档徽标，其页面仍可见（沿用 §6.5）。
+- 删除客户：`SET_NULL`，项目与页面一律保留，不级联删除。
+- 页面读取权限复用 §6 口径，客户视图只是筛选入口，不新增权限模型。
+
+### 19.6 与既有章节的边界
+
+| 章节 | 关系 |
+| --- | --- |
+| §6 统一 Wiki | 客户视图是 Wiki 的一个筛选维度，不新造页面容器；Wiki 仍是页面归属的主结构 |
+| §9 项目概览 | 单项目纵向视图；客户详情是跨项目横向视图，两者不合并 |
+| §7 模板库 | 客户详情页不做模板，避免范围膨胀 |
+
+### 19.7 验收标准
+
+1. 客户 A 挂 2 个项目、3 个项目页面、1 个独立 Wiki 页面，详情页四项计数与列表一致。
+2. 独立 Wiki 页面在“页面/Wiki”页签可见，带 `Wiki` 类型徽标。
+3. 项目归档后，客户下该项目带归档徽标，页面仍在列表中。
+4. 删除客户后：项目与页面保留、`customer_id` 置空、客户不再出现在任何列表。
+5. 客户工作项统计 = 所关联项目工作项去重合计，切换项目不重复计数。
+6. 新建空客户：列表与详情均使用 Plane 规范空状态，不自绘插画。
+7. 所有尺寸与组件复用项目卡片、列表行、属性栏既有规范（附录 B），不出现自造数值。
+
+### 19.8 实施顺序
+
+| 步骤 | 内容 | 依赖 |
+| --- | --- | --- |
+| 19-a | `customer` 模型 + `project/page` 外键 + 迁移（接在 0128 之后） | 无 |
+| 19-b | 客户列表 + 创建/编辑（侧栏一级入口，走 Plane 现有 Modal 规范） | 19-a |
+| 19-c | 客户详情四页签与聚合接口 | 19-a、19-b、§6 Wiki 数据源 |
+| 19-d | 客户内工作项列表嵌入（可复用现有列表布局，默认只读展示） | 19-c |
+
+其中 19-c 依赖 §6 的独立 Wiki 页面能力，若 Wiki 尚未落地，先交付“项目 + 页面（项目页）”两页签，Wiki 页签置空状态占位。
+
+### 19.9 实现落地记录（v1.5）
+
+19-a~19-d 已在本地仓库落地并实测通过，后续改动以本节为准复核现状。
+
+**数据层**：`plane/db/models/customer.py`（`Customer`：workspace 外键、name、description、stage 四档、website、email、logo_props，`db_table="customers"`，`(workspace, name)` 索引）；`Project.customer`、`Page.customer` 均为可空 `SET_NULL` 外键；迁移 `0128_customer`，`migrations_lockfile.txt` 已同步为 `db: 0128_customer`。
+
+**接口层**：`CustomerViewSet`（list／create／retrieve／partial_update／destroy，按 workspace 过滤，`projects_count`／`pages_count` 注解）＋ `GET /api/workspaces/<slug>/customers/<pk>/overview/`。overview 返回 `customer`、`projects`（含每个项目工作项总数／完成数）、`pages`（`type=project|wiki`）、`rollup`（total／completed／open／overdue）。删除客户时在 view 内同步把 `project.customer`、`page.customer` 置空，不依赖 celery worker（单用户安装可能不跑 worker）。
+
+**页面归属规则（实现口径）**：页面显式挂 `page.customer` 时直接归属；未显式挂但只属于一个客户项目时，按“单项目继承”自动归属。页面的“项目页／独立页”归类自 v1.7 起直接读 `page.page_kind`（`project` 进项目页签，`wiki` 进 Wiki 页签），不再用“有无项目归属”推断。
+
+**前端**：侧栏一级入口（`workspace.ts` 静态项 `customers`，`sidebar-item.tsx` 白名单 + `helper.tsx` 图标）；`/customers` 列表页（新建；本地搜索已在 v1.11 移除，检索改走顶部命令搜索，见 §9.5；空状态用 `assetKey="customer"`）；`/customers/:customerId` 详情页（头部：名称／阶段／网站／邮箱／编辑／删除；四页签 概览｜项目｜页面｜Wiki；概览含工作项四项统计、描述、关联项目）；客户内“关联项目”弹窗按差异 PATCH 项目 `customer` 字段，勾选即归属、取消即解绑。i18n 新增 `customer` 命名空间（22 语言 key 齐平，en＋zh-CN 为人工文案，其余语言先取英文）。
+
+**与本章原方案的偏差**：①19-d 的“工作项列表嵌入”先落成“统计汇总 + 项目进度条（完成/总数）＋ 跳转项目工作项”，v1.6 已补一个只读“工作项”页签（见 §19.10），仍不嵌入可编辑的项目列表组件；②Wiki 页签的分类自 v1.7 起改用 `page_kind` 显式类型（见 §6.8）；③项目侧“客户”入口已在 v1.6 补齐（见 §19.10），归属动作两侧都能发起。
+
+### 19.10 收尾三项实现记录（v1.6）
+
+**① 项目设置 → 客户字段**：`apps/web/components/project/form.tsx` 在时区之后新增“客户”下拉（选项来自 `CustomerService.getCustomers`，含“未关联客户”空值项，`itemToStringLabel` 修掉 Base UI 下拉把 UUID 直接显示成值的老问题），提交时 `payload.customer = formData.customer ?? null` 显式带上——项目设置表单是字段白名单，不加进 `payload` 会出现“保存成功但库没变”。实测：选“未关联客户”保存后 `Project.customer_id` 变 `None`，再选回客户保存成功。
+
+**② 甘特“显示子工作项”父子分层收纳**（附录 C.6 的落地）：
+
+- 数据侧：`issue-filter-helper.store.ts` 的 `computedFilteredParams` 对 `layout=gantt` 追加 `sub_issue=true`。原因是不带这个参数时服务端 `filter_sub_issue_toggle` 会补 `parent__isnull=True`，接口只回父项，客户端根本拿不到子项可折叠。此改动只作用于甘特布局，列表/看板/表格的请求不变。
+- 视图侧：`issues/issue-layouts/gantt/base-gantt-root.tsx` 新增派生函数 `getRootIssueIds`（把混在名单里的子项摘出去，只留顶层行起点）、`getChildIdsByParent`（从工作项映射补 `parentId → childIds[]`，按 `sort_order`、`sequence_id` 排序）、`getVisibleIssueIds`（父行永远在前，展开的父项紧跟子行）。未改动 `base-issues.store.ts` 的 `groupedIssueIds` 语义，因此不波及其他三种布局。
+- 交互与样式：新增 `hierarchy-context.ts` 把 `showSubIssues / childIdsByParent / expandedParentIds / toggleExpandParent` 传给侧栏；`gantt-chart/sidebar/issues/sidebar.tsx` 在行首加 16px 展开位（`ChevronRightOutline`／`ChevronDownOutline`，`aria-expanded` + `common.expand`／`common.collapse`），子行 `pl-3` 缩进，行高仍取 `BLOCK_HEIGHT`，时间轴与侧栏共用同一份 `blockIds` 保证逐行对齐。
+- 语义确认：开关关闭＝父行占位、子项收纳（点箭头逐个展开）；开关开启＝父子各自成行，顺序仍是父在前。展开状态是纯视图 state，不写库、不影响其他布局。
+
+**③ 客户页只读工作项列表**：`CustomerOverviewEndpoint` 新增 `work_items`（该客户所有项目的工作项，`select_related(project, state)`，`target_date` 升序且空值置后，取前 100 条，字段含 `project_identifier`／`sequence_id`／`name`／`priority`／`target_date`／`state{group,name,color}`／`is_closed`）；同时把 overview 的 customer 换成带 `projects_count`／`pages_count` 注解的查询，避免详情页计数显示 0。前端 `customers/[customerId]/page.tsx` 在“概览”后插入“工作项”页签：状态色点 + `标识-序号 名称` + 目标日期，点击进 `/browse/<标识>-<序号>/` 的工作项详情；空状态用 `assetKey="work-item"`。i18n 补 `customer.tabs.work_items`、`customer.empty.work_items`、`customer.empty.work_items_hint` 三个键（29 命名空间 4124 keys，22 语言齐平，`sync:check` 全绿）。
+
+**跨页缓存失效**：项目设置保存 `customer` 后，用 SWR 全局 `mutate` 过滤 `CUSTOMERS_<slug>` 与 `CUSTOMER_OVERVIEW_<slug>` 两类 key；客户页“关联项目”保存后同样失效 `CUSTOMERS_<slug>`。实测在设置页保存瞬间即触发新的 `GET /api/workspaces/<slug>/customers/`，随后从设置页回到列表，计数直接从「1 个项目」变「0 个项目」，无需手动刷新。
+
+**验证记录**：三处均通过浏览器实测与数据库核对——项目客户字段往返保存、甘特折叠/展开（1 行 → 2 行缩进 → 折叠回 1 行）、客户页工作项页签跨项目展示并跳转详情。
+
+---
+
+## 20. 附录 C：进阶版差异全量核查（实测）
+
+核查对象：线上进阶版工作区 `app.plane.so/fanfanfan`（Business 试用，Owner 视角）× 本地仓库 `D:\plane`（AGPL 社区版代码基线）。
+
+### C.1 核查方法（三层对账）
+
+1. **线上实读**：浏览器内逐页取 DOM 文本、导航 href、菜单项与开关状态；时间线布局做"开启/关闭"对照实验，观察侧栏行数与层级。
+2. **本地代码**：只认三处源码——`apps/web/app/routes/*`（路由注册）、`packages/constants/src/settings/*`（设置项定义）、`apps/api/plane/db/models`（模型清单）。不认 `apps/web/build` 里的 chunk 文件名（旧产物会把已删功能显示成"存在"）。
+3. **判定口径**：只有"线上有页面 + 本地无路由/无模型/无入口"才算缺口；同名同位置但实现不同（如日历布局）不算缺口。
+
+### C.2 结构性根因（解释“为什么不止差一点”）
+
+| 层 | 证据位置 | 事实 |
+| --- | --- | --- |
+| 路由 | `apps/web/app/routes/extended.ts` | `export const extendedRoutes: RouteConfigEntry[] = []`，进阶功能路由层整层为空 |
+| 设置项 | `packages/constants/src/settings/workspace.ts` | `WORKSPACE_SETTINGS` 只有 general / members / export / webhooks 四项，`GROUPED_WORKSPACE_SETTINGS.FEATURES` 为空数组 |
+| 数据模型 | `apps/api/plane/db/models`（31 个文件） | 无 customer / teamspace / initiative / milestone / release / project_update / worklog 模型；`intake.py`、`issue_type.py` 已存在 |
+
+结论：本地缺的不是几个页面，而是整层进阶产品——工作区级业务对象、项目级扩展页、组织治理与计费，被同时从路由层和模型层剥离。任何"对齐线上"的工作都必须先补模型与路由，再做 UI，否则只能做空壳。
+
+### C.3 工作区设置层差异（线上 17 项 vs 本地 4 项）
+
+线上实测导航（href 均为 `/fanfanfan/settings/...`）：
+
+| 分组 | 设置项 | 线上路径 | 线上实测内容 | 本地状态 | 处置 |
+| --- | --- | --- | --- | --- | --- |
+| 管理 | 常规 | `/settings` | 工作区名称、Logo、时区、默认语言 | 有 | — |
+| 管理 | 账单与计划 | `/settings/billing` | Business 试用剩余天数、席位 | 无 | 不做（自建部署无订阅体系） |
+| 管理 | 成员 | `/settings/members` | 成员与角色 | 有 | — |
+| 功能 | 工作空间治理 | `/settings/governance` | 工作区级集中管理状态、工作流、自动化、模板；项目只可导入不可自建；提示"永久且不可撤销" | 无 | 不做（个人版裁剪，企业级集中管控） |
+| 功能 | 项目 | `/settings/project-configuration` | 工作区级项目默认配置 | 部分（`settings/projects` 为单项目配置） | 随 P2 |
+| 功能 | 团队空间 | `/settings/teamspaces` | 聚合团队项目，成员可访问其关联全部项目 | 无 | 不做（本仓库定位个人版，无组织/团队成员概念） |
+| 功能 | 计划 | `/settings/initiatives` | 多项目与工作项归入同一目标、跟踪整体进度、带标签 | 无 | P2 |
+| 功能 | 客户 | `/settings/customers` | 线上是 CRM 记录形态：客户名称、描述、电子邮件、网站、员工、行业、阶段、合同状态、收入 + 自定义属性，把客户请求关联到工作项并汇总状态 | 无 | **P0，但不照搬**：按 §20 重构为"客户维度聚合视图"，客户是聚合锚点，挂项目、页面、Wiki 与工作项统计 |
+| 功能 | 发布 | `/settings/releases` | 项目工作归入发布，未发布/已发布/已取消 + 发布标签 | 已实现 `Release`（v1.14） | 已完成（§11.7.1） |
+| 功能 | 工作日志 | `/settings/worklogs` | 按 Users / 项目 / 日期范围查看并下载工时表；工作项侧记录时间 | 无 | 不做（多人统计口径，§3.2） |
+| 功能 | 模板 | `/settings/templates` | 工作项、页面、项目模板，"创建模板"入口 | 无 | P0-3（§7 已规划） |
+| Wiki | 常规 / 页面标签 | `/settings/wiki`、`/settings/page-labels` | Wiki 模块设置与页面标签（用于页面分类筛选） | 页面标签已有（v1.15，§11.7.2）；`/settings/wiki` 常规设置未建 | 页面标签已完成；Wiki 常规设置后续评估 |
+| Plane AI | 常规 / 智能体 / 记忆 / 连接 | `/settings/plane-intelligence` 及 `/agents`、`/memory`、`/connections` | 模型接入、智能体、记忆、外部连接 | 无 | P0-4 仅占位 4 页 |
+| 开发者 | 集成 | `/settings/integrations` | 第三方集成配置 | 有（v1.15 补常量与头部，§11.7.2） | 已完成 |
+| 开发者 | 导入 | `/settings/imports` | 工作区导入（本地后端 `importer` 模型已在） | 有（v1.15，§11.7.2）；项目设置同步补「导入」入口 | 已完成 |
+| 开发者 | 导出 | `/settings/exports` | 导出记录 | 通用 CSV／JSON／XLSX 已有；MS Project XML 待实施 | P3：新增 MSPDI XML 单方向导出（§21） |
+| 开发者 | 身份 | `/settings/identity` | 身份 / SSO 从个人设置提升到工作区设置 | 无（本地在个人设置） | P2 |
+| 开发者 | Webhooks | `/settings/webhooks` | Webhook 列表 | 有 | — |
+| 开发者 | API 令牌 | `/settings/access-tokens` | 工作区级令牌 | 本地在个人设置 `/settings/profile/api-tokens` | 保持现状 |
+
+### C.4 项目级差异（线上 8 项导航 vs 本地 7 项）
+
+线上项目导航实测顺序：概览 → 工作项 → 周期 → 模块 → 发布 → 视图 → 页面 → Intake。
+
+| 项目页 | 线上实测 | 本地 | 处置 |
+| --- | --- | --- | --- |
+| 概览 `/overview` | 封面 + 项目名 + 「概览／里程碑」切换；发布更新（状态、健康度）；工作流卡（本周已关闭、新增、未完成、超 30 天）；活动周期；最新动态；需要关注（阻塞、逾期、无负责人、长期无更新）；活动流 | 概览已建；里程碑/发布改为独立项目页 | P0-2 已落地；「概览／里程碑」页签未启用，入口走项目导航（§11.7.1） |
+| 里程碑 | 线上为概览内二级视图；本地 v1.14 起为独立项目页 + 工作项字段 | 已实现 `Milestone` | 已完成（§11.7.1）；不做页签切换 |
+| 工作项 | 布局页签：列表 / 看板 / 日历 / 表格 / 时间线 | 一致（含日历布局） | 不构成差异 |
+| 周期、模块、视图、页面 | 有 | 有 | — |
+| 发布 `/releases` | 未发布／已发布／已取消三态 + 添加发布 + 发布标签 | 无 | P2 |
+| Intake `/intake` | Intake source + Add work item + 未处理／已处理页签 + 筛选 + 列表/详情双栏 | 无前端页面（后端 `intake.py` 已在） | P1，只补前端 |
+| 日历 `/calendars` | 线上无此项目级导航（日历只是工作项的一个布局） | 本地自建 | 本地增强，文档保留说明，勿在后续对齐中误删 |
+
+### C.5 布局与交互差异（甘特 / 时间线）
+
+实测对照（线上 Orange 项目：父工作项"我的"、子工作项"1111"）：
+
+| 观察点 | 线上 | 本地 |
+| --- | --- | --- |
+| 显示菜单结构 | 「显示属性」= ID、工作项类型；「排序方式」= 创建时间；「显示子工作项」 | 只有「显示子工作项」「显示空分组」两项（`extra-options.tsx`） |
+| 开关为开 | 侧栏 2 行，父与子各自成行 | 数据齐全时 2 行，一致 |
+| 开关为关 | 侧栏 1 行（父行），父行左侧有展开箭头，子项归入父项下、默认折叠可展开 | 子项直接消失，父行无箭头 |
+| 侧栏渲染模型 | 父子层级 + 折叠态 | 扁平渲染（`gantt-chart/sidebar/issues/sidebar.tsx` 直接 `blockIds.map`） |
+
+> v1.16 补充：新版 Timeline 还包含 FS／SS／FF 前后置关系、连接点拖放、蓝／红冲突线和日期级联。本地已有关系模型、API 与 `enableDependency` 骨架，但连线、拖放和级联均未完成，列为 P3，详见 §21；不得把现有开关视为功能已交付。
+
+本地根因两处：
+
+1. `apps/web/store/issue/helpers/base-issues.store.ts`：`const isShowWorkItemsEnabled = displayFilters?.sub_issue ?? false;`，在 ADD 分支 `if (isSubIssue && !isShowWorkItemsEnabled) continue;`——关闭时直接把子项跳过，不写入 `groupedIssueIds`。
+2. 甘特侧栏无层级：`base-gantt-root.tsx` 只取 `issues.groupedIssueIds[ALL_ISSUES]` 平铺下传，sidebar 逐行渲染，没有 parent/child 关系与展开状态。
+
+### C.6 “显示子工作项”的目标语义与改造路径
+
+先把语义定死，避免改错方向：
+
+- **开**：子工作项是列表一等行，与父行同级，各自成行。
+- **关**：子工作项不再是顶层行，但**不消失**——归到父行之下，父行带折叠箭头，默认折叠，展开可见；甘特条按同一层级绘制。
+- 即"关"是**分层收纳**，不是**过滤删除**。
+
+落地三处，缺一不可：
+
+1. **列表构造**：`sub_issue=false` 时保留子项 id，另建 `Record<parentId, childId[]>` 供渲染层使用；顶层行只放父项。
+2. **甘特侧栏**：按父子分组渲染（父行 + 可折叠子行），缩进与箭头复用列表布局既有子工作项折叠组件尺寸，不自绘。
+3. **显示菜单**：补齐「显示属性」（ID、工作项类型）与「排序方式」两个分组，沿用 `MenuCheckboxItem` + `MenuSeparator` 结构。
+
+建议先在甘特层做派生列表（在 `base-gantt-root` 内构造父/子分组），验证与线上一致后再评估是否下沉到 store。直接改 `base-issues.store.ts` 会同时影响列表、看板、表格、甘特四种布局，并会波及本次已完成的日历与甘特底纹改造。
+
+**落地状态（v1.6）**：已实现且实测通过，实现口径偏离了本节 1、2 两点的数据来源——因为服务端 `sub_issue=false` 时会补 `parent__isnull=True`，客户端拿不到子项，“保留子项 id”无从谈起。改为甘特布局请求时独占追加 `sub_issue=true`（只影响甘特），在 `base-gantt-root` 内从工作项映射派生父子层级；侧栏箭头与缩进按既有 16px 展开位 + `BLOCK_HEIGHT` 行高实现。第 3 点“显示属性/排序方式”在 `ISSUE_DISPLAY_FILTERS_BY_PAGE.issues.gantt_chart` 中原本已声明（`display_properties: ["key","issue_type"]`、`order_by` 五档），无需新增。详见 §19.10 ②。
+
+### C.7 优先级修正
+
+**P0（原计划，按实测补细节）**：统一壳层与导航；统一 Wiki（补页面标签、Wiki 设置）；项目概览（补里程碑视图、发布更新、需要关注）；模板库（工作项/页面模板 + 创建模板入口）；AI 占位（含 Plane AI 四页占位）。
+
+**P1（本次核查新增）**：甘特父子层级收纳（C.6）；显示菜单分组结构；Intake 前端页面。工作日志/工时属多人统计口径，已按 §3.2 排除。
+
+**P2（后置、可选）**：计划、发布、里程碑（发布／里程碑 v1.14 已完成，见 §11.7.1）、导入（v1.15 已完成，见 §11.7.2）；集成入口常量对齐已于 v1.15 完成。
+
+**P3（v1.16 新增，已评估待实施）**：甘特前后置关系与拖拽连线 → 日期级联与跨项目事务保存 → MS Project XML 导出，详见 §11.8 与 §21。
+
+**不做（个人版裁剪）**：团队空间（无组织成员概念）、账单与计划（自建部署无订阅）、工作空间治理（线上明确永久不可撤销，且属企业级集中管控）、身份/SSO、开发者平台。
+
+**P0（本次新增，与 §19 同批）**：客户维度聚合视图——客户列表 + 客户详情（项目／页面／Wiki／工作项统计四向汇总）。
+
+---
+
+**建议第一批实施顺序：统一应用壳层与导航 → 统一 Wiki → 项目概览基础版 → 全局模板库基础版 → AI 占位入口。**
+
+**第二批优先顺序：Intake 前端补齐 → 项目模板 → 项目更新与健康度。**
+
+**v1.1 执行门槛结论：附录 A 的 6 项前置已全部给出可执行决策，附录 B 已提供线上实测尺寸基准，无待拍板项。P0-0 可立即开工；P0-1 至 P0-3 在 0128 迁移落库后按序开工。**
+
+**v1.2 补充结论：创建/编辑工作项弹窗已按线上实测重做尺寸（1000×561 vs 线上 1000×563），宽度、字号、行高、控件高度全部对齐，残余差异仅 4px 级计位误差。**
+
+**v1.3 差异核查结论：本地与线上差的不只是甘特一处。工作区设置缺 13 项（线上 17 项、本地 4 项），项目导航缺 3 项（概览、发布、Intake），甘特缺父子层级收纳；根因是 `extendedRoutes` 为空、`GROUPED_WORKSPACE_SETTINGS.FEATURES` 为空、模型层无 customer/teamspace/initiative/milestone/release/project_update/worklog。甘特"关闭显示子工作项"的正确语义是分层收纳而非过滤删除，改造需同时动列表构造、侧栏层级与显示菜单，且应先在甘特层做派生，不下沉到全局 store。**
+
+**v1.5 客户落地结论：客户维度聚合视图已从方案变成可用功能——侧栏一级“客户”入口、列表页新建/搜索、详情页“概览｜项目｜页面｜Wiki”四页签、按客户汇总的工作项四项统计、以及从客户页反向关联/解绑项目的闭环全部实测通过。页面归属走“显式挂载优先、单项目继承兜底、其余判为 Wiki”三档规则，因此当前无需项目侧改造即可正确汇总；后续只需等 `page_kind` 落地把 Wiki 判定从推断换成显式类型。**
+
+**v1.6 收尾结论：三项遗留收尾全部落地。①项目设置补上“客户”选择器，与客户侧“关联项目”形成双向可维护的归属入口；②甘特“显示子工作项”从“过滤不显示”改为“父子分层收纳”——关闭时父行占位并带展开箭头、展开后子行缩进跟随，开启时父子各自成行且始终父在前，数据侧由甘特布局独占请求 `sub_issue=true` 拿到子项、视图层再派生行列表，未下沉改动全局工作项 store；③客户详情新增只读“工作项”页签，跨项目汇总展示（标识-序号、名称、状态色点、目标日期，点击进入工作项详情）。以 `sub_issue` 为界，甘特内部折叠状态是纯视图行为，不写库、不影响其他布局。归属变更（项目设置改客户、客户页关联项目）会跨页失效客户列表与客户详情的快照，不再需要手动刷新。**
+
+**v1.7 Wiki 结论：统一 Wiki 从方案变成可用功能。`Page.page_kind` 让“独立页面”与“项目页面”第一次有了显式类型，工作区级接口把两类内容汇到一处；列表页四态页签＋来源/归档徽标解决了“页面散落在项目里找不到”的问题（页签内的本地搜索已在 v1.11 收敛到顶部命令搜索，见 §9.5），独立页面由此获得 `/wiki/<pageId>/` 这一工作区级入口，与项目页面原有的编辑器路由并行不冲突。归档/恢复走页签级别的语义（默认视图只见未归档），符合 §6.5。当轮遗留的“独立页面正文只读”已在 v1.8 解决。**
+
+**v1.8 Wiki 结论：独立页面正文可编辑，统一 Wiki 闭环。做法不是另起编辑器，而是把项目页面的编辑器原样复用——`EPageStoreType.WORKSPACE` ＋ `WorkspacePage`（继承 `BasePage`，注入工作区级 service 与工作区权限）＋ `WorkspacePageStore`，`PageRoot` 与 `DocumentEditor` 一行未改，说明当初把 store 类型做成透传参数是对的。配套把工作区页面资源补齐到与项目页面资源同构：改名、锁定、可见性、描述（GET 二进制／PATCH 文档）、版本列表与详情、创建副本、归档/恢复、删除（须先归档）。实测覆盖：正文输入后 2 秒去抖 PATCH 落库并刷新仍在、标题 reaction PATCH、创建副本（新页 `page_kind=wiki` 且父级与归档为空）、设为私密/公开、归档后转只读且菜单出现删除、恢复后回到可编辑、删除后跳回列表。顺带修掉两个后端缺陷：`WorkspacePageVersionEndpoint` 误用 `as_view(action_map)` 导致整个 URLconf 无法导入；`unarchive_archive_page_and_descendants` 的递归裸 SQL 直绑 `UUID` 对象，在 SQLite 下归档/恢复必崩——改为 ORM 逐层展开后代再批量 `update`，两种数据库都成立，项目页归档同步受益。收尾又补了一处时序缺陷：页面详情开了 `revalidateOnFocus`，若在归档/锁定/改可见性之后仍有旧请求在飞，响应会把状态写回 store，导致徽标与只读态滞后；在四类写操作成功后按 `key.endsWith("_<pageId>")` 过滤做一次详情 `revalidate`，最后一次读即权威，400ms 内读 DOM 已正确。**
+
+**v1.9 Wiki 结论：列表从“能看见”升级为“能操作”。关键决定是不自造表格，而是让每行成为 workspace page store 里的页面实例——于是 `FavoriteStar`、`PageActions` 菜单、右键菜单、归档/删除确认弹窗、可见性图标全部天然继承项目页面的行为，行与详情页共用同一套操作语义，只有排布是自己写的。为此补了 `fetchPagesList`：只回写列表级字段，绝不回写 `description_html`，避免把正在编辑的正文冲掉；层级与分组仍由接口返回的原始行计算，不依赖 store。后端把聚合接口补成可筛选集合：`favorites`、`sort`（白名单正反向）、`UserFavorite` 子查询 annotate 的 `is_favorite`、`updated_by`／`updated_by_detail`，排序统一 `-is_favorite` 优先。四个实测缺陷值得记住：① 行内归档/收藏只改 store，列表是另一份 SWR 数据，归档后该行仍留在“全部”——补 `WIKI_PAGES` 前缀的 `revalidate`；② 收藏校验原本只认项目成员，独立页面必然 500，工作区收藏列表也用 `~Q(entity_type="page")` 把它过滤掉，改为按工作区成员＋页面可见性校验，并修正侧栏收藏项对无项目页面的跳转；③ `is_favorite` 直接写进 DRF `fields` 会被当成模型字段，列表直接 500，必须显式声明 `BooleanField(read_only=True)`；④ 列表行自带 `description_html` 快照，整体 hydrate 会覆盖正在编辑的正文。浏览器实测：项目筛选只剩目标项目、分组与平铺切换、三种排序键配升降序、星标翻黄且“只看收藏”只留一条、三层子页按 16px 逐级缩进、父行折叠后子树消失且箭头与无障碍名称翻转、行内归档后该行立即消失（子页升级为根）、从“已归档”恢复后该页签立即清空、侧栏收藏项直达 `/wiki/<id>/`。**
+**v1.10 项目概览结论：概览页从「线上有、本地无」变成可用页面，且是单请求驱动。** 后端新增一个聚合端点，把项目元信息、四项状态计数、活动周期、四类需要关注、最近 20 条活动、六项实体计数和成员一次性返回（28 条 SQL，热请求 60~72ms），页面因此只有一个加载态，不会出现六个区块各自转圈。取舍有三处值得记：① `Project` 本身没有起止日期，项目周期取工作项 `Min(start_date)`／`Max(target_date)`，没有工作项时显示“—”，不臆造字段；② 需要关注按 `blocked → overdue → unassigned_high → stale` 固定顺序、跨桶去重，每桶只给 5 条预览，全为 0 时整块退化成一句空状态，不渲染空表；③ 活动周期用 `start_date__date__lte` 比较日期，首版直接拿 `date` 与 tz-aware 字段比会刷 naive datetime 警告。前端按线上实测复刻：标题 24px/600/29px、区块标题 14px/500、主列 713px、右栏 296px、属性行 32px、左内边距 40px，全部用 DOM 几何取值核对而非目测；计数与预览行都能点进对应列表或工作项。首版踩到两个“看得见的坑”：本仓库没有 `text-sm`／`text-2xl` 这类工具类，误用后标题静默退回 16px，已统一换成 propel 的语义字号并写进附录 B.6；`common.lead`／`common.target_date` 不在 `common` 块里，取键会把键名原样吐到界面上，改为既有页面同样的 `t("lead")`／`t("target_date")` 写法。实测把一条工作项改成逾期、一条置为高优先级无负责人后，两个桶立刻出数并给出可点链接，还原后回到空状态，测试数据已清理。
+
+---
+
+## 21. MS Project 导出与甘特前后置关系方案
+
+> 本章为 v1.16 新增的技术评估与实施设计。两项均为**已评估、待实施**，当前未修改功能代码、未生成 MS Project 文件、未进行甘特依赖浏览器验收。阶段安排见 §11.8，验收硬门槛见 §14.9。
+>
+> **v1.18 适用优先级：** §22 与 §23 是后续实施的权威口径。§21.3 的“无项目根任务／Cycle 不进 WBS”、§21.6 的“Cycle 与 WBS 正交”、§21.13.3 的“只用工作项标识输入”以及 §21.13.4 的“Lag 不支持”均已被新需求取代，只保留为决策历史，不再用于开发或验收。其余导出、权限、事务和测试规则继续有效。
+>
+> **v1.19 最终技术路线：** §24 为最高优先级。§21.1 的“无独立排期引擎”、§21.8 的“复用 IssueRelation”和 §21.10 的“自然日最小位移级联”均为历史口径；排期依赖使用独立模型，工作日与 Lag 由 MPXJ 计算，自动任务执行全计划 CPM，Plane 以手动模式和 `dry_run` 防止意外改期。
+
+### 21.1 目标、结论与边界
+
+| 方案 | 可行性 | 改造量 | 结论 |
+| --- | --- | --- | --- |
+| 工作项导出匹配 Microsoft Project | 高 | 中 | 新增 Microsoft Project XML Data Interchange（MSPDI，`.xml`）单方向导出，复用现有异步导出、ZIP、历史和认证下载 |
+| 甘特前后置关系与拖拽连线 | 高 | 中高 | 复用 `IssueRelation` 与既有关系 API，主要补前端类型、SVG 连线、拖放、冲突状态和日期级联 |
+
+本期边界明确如下：
+
+1. 导出只做 **Plane → Microsoft Project XML**，不直接生成 `.mpp`，不做 XML 回导、双向同步或冲突合并。
+2. 甘特只实现 FS／SS／FF 三类依赖，不新增 SF、滞后时间（Lag）、关键路径和独立自动排程引擎。
+3. 创建或删除关系本身不修改日期、状态或完成度；日期联动只发生在甘特条形图的移动／缩放操作中。
+4. 模块、项目等非工作项甘特不开放依赖；工作项时间线沿用现有权限和归档只读规则。
+5. 不引入工时、工作日志、资源工时统计或“人×项目×时间段”报表，继续遵守 §3.2。
+
+### 21.2 当前仓库基础与差距
+
+| 层 | 已有基础 | 尚未形成的能力 |
+| --- | --- | --- |
+| 导出任务 | `bgtasks/export_task.py` 已查询有权限的工作项，预取标签、周期、模块、负责人、链接、评论、双向关系和父项，按项目或合并导出 ZIP | 没有 MS Project／MSPDI formatter，也没有任务 UID、大纲、资源分配和日历的专用映射 |
+| 通用导出器 | `utils/porters/exporter.py` 注册 CSV／JSON／XLSX；`IssueExportSerializer` 已含项目、标识、父子关系、日期、状态、优先级、负责人及关系 | 通用序列化结果不等于 MS Project 可识别的任务结构，需要专用 XML builder |
+| 导出界面 | `/settings/exports`、格式选择、历史记录和下载均已存在 | 格式常量、历史标签、提示语和下载显示未覆盖 `msproject_xml` |
+| 关系模型 | `IssueRelationChoices` 已含 `blocked_by`、`start_before`、`finish_before` 等；`IssueRelation` 对同向活动关系有唯一约束 | 缺自关联与双向任意关系互斥校验；`ignore_conflicts=True` 下重复请求可能返回空响应，需要明确业务反馈 |
+| 关系 API | `IssueRelationViewSet` 支持列表、创建、删除，允许同工作区跨项目关系，并校验 URL 中工作项与项目绑定 | 写入约束仍需服务端补齐；跨项目日期批量保存不能复用单项目接口 |
+| 前端关系层 | `IssueRelationService`、`IssueRelationStore` 已可读写；甘特查询在功能开关开启时可展开双向关系 | `TIssueRelationTypes`、`REVERSE_RELATIONS` 和详情选项缺 start／finish 类型；`ENABLE_ISSUE_DEPENDENCIES=false` |
+| 甘特组件 | `enableDependency` 已从 `BaseGanttRoot` 透传到块组件，日期移动／缩放和批量日期更新骨架已有 | `ChartDraggable` 未消费开关；`getIsCurrentDependencyDragging()` 固定返回 `false`；没有连线、端口、拖放、删除和级联实现 |
+
+结论：导出链路可复用，甘特也有预留骨架，但**不能只打开开关就宣称支持依赖**。
+
+### 21.3 导出单位、任务大纲与 WBS 编码
+
+**先区分四个概念，禁止再混用：**
+
+| 概念 | 来源 | 是否决定 MS Project 任务层级 |
+| --- | --- | --- |
+| Plane 父子关系 | `Issue.parent_id` 的完整祖先链 | 是，是导出大纲的唯一业务来源 |
+| MS Project 大纲 | Tasks 的先后顺序＋`OutlineLevel`＋`OutlineNumber` | 是，必须与父子树一致 |
+| 默认 WBS 结构码 | 导出时按大纲位置生成的 `1`、`1.1`、`1.2.1` | 本身不决定层级，只反映该次导出的大纲快照 |
+| 受控业务 WBS | 例如 `M071.EVT.001`，需要独立编码规则、唯一性、变更与基线管理 | 否；不能由工作项序号、周期或导出顺序冒充 |
+
+**导出单位：一个 Plane 项目生成一个 MS Project XML。** 选择多个项目时，分别生成 XML 后统一打包 ZIP，不生成多项目合并 XML。这样 WBS 在项目内解释，避免合并文件引入虚拟项目节点后改变所有工作项的层级和编码。单项目文件不额外制造“项目根任务”；MS Project 自身的项目摘要不占 Plane 工作项 WBS。
+
+**默认 WBS 算法：**
+
+1. 在单个项目的导出集合中，根工作项是没有 `parent_id`，或父项因归档／筛选等原因不在本次集合内的工作项。
+2. 根工作项和每一组兄弟工作项统一按 `sort_order ASC → sequence_id ASC → id ASC` 排序，保证同一数据快照的结果可重复。
+3. 对任务树做深度优先先序遍历。根节点依次为 `1`、`2`、`3`；子节点在父节点编码后追加兄弟序号，如 `1.1`、`1.2`、`1.2.1`。
+4. `OutlineNumber` 与默认 `WBS` 都使用该结构码；`OutlineLevel` 从 1 开始，每向下一层加 1。Tasks 的 XML 顺序必须与先序遍历一致，不能只填写编码而让任务物理顺序乱序。
+5. `UID`／`ID` 是文件内技术标识，工作项 `sequence_id` 是 Plane 业务标识，两者都不是 WBS，也不能参与层级计算。
+6. WBS 是**导出快照**，新增、删除或调整兄弟顺序后可能重新编号。稳定追溯始终使用自定义字段 `PlaneWorkItemId`（UUID）与 `PlaneWorkItemKey`（如 `M071-19`），不能承诺 WBS 永久稳定。
+
+示例：
+
+| WBS / OutlineNumber | OutlineLevel | 工作项 | Cycle 自定义字段 |
+| --- | --- | --- | --- |
+| `1` | 1 | `M071-12 EVT 整机测试` | `EVT` |
+| `1.1` | 2 | `M071-18 制定测试计划` | `Sprint 24` |
+| `1.2` | 2 | `M071-19 可靠性试验` | `Sprint 25` |
+| `1.2.1` | 3 | `M071-20 高温试验` | `Sprint 25` |
+| `2` | 1 | `M071-30 试产准备` | `PVT` |
+
+即便父子工作项属于不同 Cycle，仍保持父子 WBS；Cycle 不改变节点位置。
+
+**异常与边界：**
+
+- 父项未进入导出集合：子项挂到最近的已导出祖先；没有已导出祖先时提升为根，并记录原始父项，不能复制或虚构父任务。
+- 父链存在环、父项跨项目或数据无法解析：导出失败并列出问题工作项，不能静默猜层级。
+- 当前甘特前端只展开根节点的直接子行，但 XML 导出不得继承这个两层展示限制，必须递归完整 `parent` 链。
+- 只有实际拥有已导出子项的节点才设置 `Summary=1`；不能只看数据库 `sub_issues_count`。
+- 父工作项成为 Summary 后，MS Project 的开始／完成日期和完成度按子任务汇总。Plane 父项原有日期、状态和负责人另存自定义字段；若与子任务汇总不一致，进入差异报告，不宣称两种口径天然相同。
+- 若需要 `M071.EVT.001` 这类长期稳定、受评审和基线控制的业务 WBS，应另立 WBS 节点／编码模型及变更规则；不属于“增加 XML formatter”能顺带解决的范围。
+
+### 21.4 MS Project XML 文件结构
+
+导出的 XML 根对象使用 Microsoft Project XML Data Interchange 结构，至少包含：
+
+- `Project`：文件名、标题、创建时间、默认日历、日历集合；
+- `Tasks`：工作项、项目摘要任务、里程碑任务及各自的大纲和依赖；
+- `Resources`：去重后的负责人；
+- `Assignments`：工作项与负责人的多对多分配；
+- `ExtendedAttributes`：Plane 专有字段的可读名称与值。
+
+MS Project 的 `Task.UID` 使用本次文件内稳定且唯一的整数，不能直接塞入 Plane UUID。Plane UUID 另存自定义字段，便于追溯。任务默认按手工计划导出，避免打开文件后因自动排程静默改写 Plane 日期；具体兼容性以目标 MS Project Desktop 版本实测为准。
+
+### 21.5 工作项字段映射
+
+| Plane 字段／对象 | MS Project XML | 口径 |
+| --- | --- | --- |
+| 工作项 | `Task` | `Name` 使用“项目标识-序号 工作项名称” |
+| `Issue.id` | 自定义字段 `PlaneWorkItemId` | 保存原始 UUID，便于审计 |
+| `project_id` | 顶层项目摘要任务／自定义字段 | 合并导出时按项目分组，不平铺所有项目 |
+| `parent_id` | Tasks 顺序＋`OutlineLevel`＋`OutlineNumber`＋`Summary` | 按 §21.3 的完整父子树生成；默认 `WBS` 等于结构码，周期和模块不参与 |
+| `start_date` | `Start` | 使用项目日历时区的本地时间，不直接做 UTC 日期转换 |
+| `target_date` | `Finish` | 与 Start 一起形成持续时间和甘特条 |
+| 状态为 completed 组 | `PercentComplete=100` | 其他状态为 0；进行中不虚构 50% |
+| 状态名称 | 自定义字段 `PlaneState` | 保留 Plane 原始状态，不只依赖完成百分比 |
+| `priority` | `Priority` | urgent／high／medium／low 映射 1000／750／500／250；none 映射 500 |
+| `assignees` | `Resources`＋`Assignments` | 每个负责人一条 Assignment；资源按用户去重 |
+| `description_html` | `Notes` | 转纯文本，不把 HTML 标签直接写入备注 |
+| 标签、模块、周期 | 自定义文本字段 | 多值以统一分隔符连接 |
+| `milestone` | 自定义字段 `PlaneMilestone` | 首版只保留归属，不额外插入里程碑任务，避免虚拟节点改变工作项 WBS；真实里程碑任务视图另行设计 |
+| `release` | 自定义字段 `PlaneRelease` | 第一阶段保留归属，不将发布日期改写为任务日期 |
+| 工作项 URL | `HyperlinkAddress` | 从 MS Project 返回 Plane 详情 |
+
+缺少开始或目标日期时不自动推算，也不拿创建时间补齐；此类任务进入导出摘要中的“未排期”计数。评论、附件二进制和活动时间线第一阶段不写入 Notes，避免文件体积和敏感信息范围无序扩大。
+
+### 21.6 依赖、周期、日历与多项目规则
+
+依赖映射如下：
+
+| Plane 关系 | MS Project `PredecessorLink.Type` | 说明 |
+| --- | --- | --- |
+| `blocking`／`blocked_by` | FS（Finish-to-Start） | 前置完成后，后置才能开始 |
+| `start_before`／`start_after` | SS（Start-to-Start） | 两侧使用开始日期 |
+| `finish_before`／`finish_after` | FF（Finish-to-Finish） | 两侧使用目标／完成日期 |
+| `relates_to`／`duplicate` | 不生成计划依赖 | 可保留为备注，不参与排程 |
+
+第一阶段 `LinkLag=0`，不生成 SF，也不从日期差反推 Lag。只导出关系双方均在同一 XML 内的链接；目标未导出、无权限、已删除或拆到另一文件时，跳过并进入报告，禁止生成指向不存在 UID 的链接。
+
+**Cycle 与 WBS 完全正交：** `Cycle` 是项目内的时间盒，`CycleIssue` 是工作项关联，不是工作项父节点；数据层还允许同一工作项关联多个 Cycle。因此：
+
+1. Cycle 不生成 Summary Task，不产生 `OutlineLevel`，不进入 WBS 段码。
+2. 周期名称、ID、开始／结束日期写入任务自定义字段；多周期全部保留，不擅自选择“第一个周期”。
+3. 周期日期不改写工作项 Start／Finish，也不负责 Summary 日期汇总。
+4. 父子工作项即使挂在不同 Cycle，也保持原父子树；不能为了按周期分组而复制任务，否则 UID、依赖和完成度会重复。
+5. 如果业务真正需要“项目 → EVT／DVT／PVT 阶段 → 工作项”的 WBS，应显式建立阶段／WBS 节点模型，或先用父工作项表达阶段；系统不得根据 Cycle 名称猜测阶段。未来可做“按 Cycle 分组的计划视图”，但它是另一种报表分组，不是本版权威 WBS。
+
+日历映射沿用现有 `ProjectCalendar` 与 `ProjectCalendarException`：
+
+1. 每个项目日历生成一个 MS Project `Calendar`，`working_days` 映射周工作规则，节假日与调休映射日期例外。
+2. 工作项未指定日历时使用项目默认日历；指定 `calendar_id` 时使用对应任务日历。
+3. 当前模型只有工作日，没有每日工作时段；导出默认采用 08:00～17:00、8 小时工作日，并在文档中明确该假设。
+4. `Duration` 根据起止日期与映射日历计算，不能简单把自然日差当作工作时长。
+5. 日期时间按项目日历时区输出，避免此前发布日期曾出现的“UTC 少一天”问题（附录 B.11）。
+
+多项目选择时始终按“一个项目一个 XML”生成，再统一 ZIP；不做合并 XML，因此不会改变任何项目的 WBS 根节点和 OutlineLevel。跨项目依赖因双方不可能同时位于同一项目 XML 内，第一阶段一律进入跳过报告，不生成外部项目引用。
+
+### 21.7 导出实现位置与改造步骤
+
+1. **XML 生成器**：新增只写的 `MSProjectXMLFormatter`／builder，集中处理 UID 分配、任务树、资源去重、Assignment、日历和 XML 转义；不为满足通用接口而伪造导入 `decode` 能力。
+2. **导出查询**：在 `issue_export_task.py` 补齐状态分组、项目日历时区、负责人详情、里程碑／发布名称和双向关系；使用预取避免 N+1。
+3. **格式注册**：在 `DataExporter`、`ExportIssuesEndpoint`、`ExporterHistory.provider` 登记 `msproject_xml`；Django choices 变化按仓库规则生成迁移并更新迁移锁文件。
+4. **前端入口**：`packages/constants/src/workspace.ts` 的 `EXPORTERS_LIST` 增加新格式；导出弹窗、历史列、toast 与下载文案统一使用 22 语言 key。
+5. **文件交付**：沿用现有导出历史、ZIP 和认证下载，不另建公开静态地址。
+6. **兼容验收**：生成覆盖层级、单／双日期、多人、三种依赖、日历例外和多项目的固定样本；以真实 MS Project Desktop 打开后的结果作为最终验收。
+
+预估 4～6 个开发日，不含 `.mpp`、回导和双向同步。
+
+### 21.8 甘特关系语义与存储方向
+
+目标行为对齐 Plane 官方 Timeline Dependencies：从条形图左右连接点拖到另一条的左半区或右半区，连接两端决定类型；正常连线为蓝色，日期冲突为红色，箭头指向后置工作项。官方参考已登记于 §16。
+
+| 操作 | 类型 | 前置项显示 | 后置项显示 | 冲突条件 |
+| --- | --- | --- | --- | --- |
+| 第一项右端 → 第二项左半区 | FS | Blocking | Blocked by | 第二项开始日期 **早于或等于** 第一项目标日期 |
+| 第一项左端 → 第二项左半区 | SS | Starts before | Starts after | 第二项开始日期早于第一项开始日期 |
+| 第一项右端 → 第二项右半区 | FF | Finishes before | Finishes after | 第二项目标日期早于第一项目标日期 |
+
+存储不再建表，统一复用 `IssueRelation`：
+
+- FS：从第一项 A 向第二项 B 创建 `blocking`，实际存储为 `(issue=B, related_issue=A, relation_type=blocked_by)`，表示 B 被 A 阻塞；
+- SS：存储 `(issue=A, related_issue=B, relation_type=start_before)`；
+- FF：存储 `(issue=A, related_issue=B, relation_type=finish_before)`。
+
+左端拖到右半区按 SS 处理。目标缺少所选半区日期时，可按既有单侧日期降级：右端优先在 FS／FF 间降级，左端只在存在开始日期时创建 SS；无法满足条件则不创建。创建关系本身不改日期。
+
+### 21.9 连线、拖拽与删除实现
+
+**数据与约束**
+
+1. 补齐 `TIssueRelationTypes`、`REVERSE_RELATIONS`、关系选项、工作项详情回显和 i18n。
+2. P3-a 完成后再开启 `ENABLE_ISSUE_DEPENDENCIES`，让甘特请求展开 `issue_relation,issue_related`。
+3. 前端和服务端共同禁止自关联；同一对工作项只允许存在一条任意方向、任意类型的关系，包括 Relates to／Duplicate of。
+4. 访客、评论者、无项目编辑权限者和归档对象只读，不显示可用连接点或删除入口。
+
+**SVG 坐标层**
+
+- 在时间线内容容器中增加统一 SVG 层，以三次贝塞尔曲线和箭头绘制关系；坐标从当前可见 `blockIds`、行高与 `block.position` 派生。
+- 双方均已加载、未被过滤、未折叠且关系两端日期齐全时绘制；条形图滚出视口不删除连线，未加载工作项不绘制悬空线。
+- 条形图移动、缩放、父子折叠、分页、时间范围左右扩展时同步更新坐标；SVG 位于滚动内容内，横向和纵向滚动由容器天然驱动。
+- 正常线使用 `accent-primary`，冲突线使用 `danger-primary`；箭头、线宽、行高使用既有常量或语义 token，禁止来源不明的硬编码尺寸。
+- 可见路径之外增加透明宽点击区。点击打开只读“时间线依赖”弹窗，显示双方标识、名称、日期和关系类型，可跳转工作项或删除关系。
+
+**连接点拖放**
+
+- `ChartDraggable` 正式消费 `enableDependency`；左连接点要求开始日期，右连接点要求目标日期，悬停或键盘聚焦时显示。
+- 在时间线 Store 中补真实的 `dependencyDrag` 状态：来源工作项、来源端点、指针坐标、候选目标和候选落点半区；替换固定返回 `false` 的占位方法。
+- 沿用现有日期拖动的文档级鼠标监听方式，阻止连接点操作冒泡为条形图移动或打开详情；拖到边缘时支持横向自动滚动。
+- 通用甘特组件只接收标准化关系边和 `onDependencyCreate/Delete` 回调，不直接引用工作项 Store；实际 API 调用留在 `BaseGanttRoot`／Relation Store。
+- 创建失败时清除预览线并提示错误；删除只移除关系，不改工作项和日期。
+
+P3-a＋P3-b 预估 5～7 个开发日。
+
+### 21.10 日期级联算法
+
+完整对齐新版 Plane 时，必须实现级联，不能只画线。传播图由当前已加载关系生成，算法遵守以下口径：
+
+1. **自然日**：与官方 Timeline 口径一致，按自然日判断和位移；项目日历继续负责底纹和 MS Project 导出，不在本期擅自改成工作日自动排程。
+2. **自由间隔**：只推移为恢复日期顺序所必需的关联项，不主动拉动工作项来填满或消除间隔。
+3. **向后移动**：整体条后移会推动所有受影响后置项；目标日期后移推动 FS／FF 后置项；开始日期后移推动 SS 后置项。
+4. **向前移动**：整体条前移只推动发生冲突的前置项；开始日期前移影响 FS／SS 前置项；目标日期前移影响 FF 前置项。不会为了缩小间隔而拉动其他工作项。
+5. **保持工期**：被联动项整体平移，保留原有开始／目标日期间隔；只有单侧日期时只移动已有日期。
+6. **多路径与多级**：链式传播到全部已加载关联项；多个前置时取最大的必要位移。用 visited 状态与累计位移防止既有有向环造成死循环。
+7. **加载边界**：未加载或无日期的关联项不改日期，传播在该节点停止；折叠项不被后台擅自改期。
+8. **预览与保存**：拖动中仅更新 MobX 预览；松开鼠标后计算一次最终更新集合并批量保存；失败时恢复所有工作项拖动前日期。
+9. **详情编辑边界**：在工作项详情单独修改日期只产生冲突红线，不触发级联，也不自动修复既有冲突。
+
+P3-c 需为 FS／SS／FF、单／双日期、多前置、多级链、自由间隔、循环数据、折叠、分页和保存失败建立独立单元测试。
+
+### 21.11 跨项目批量保存
+
+现有 `POST /workspaces/<slug>/projects/<project_id>/issue-dates/` 只查询 URL 项目内的工作项，且不在集合内的 ID 会被跳过。它不适合直接承担跨项目级联，否则会出现部分项目已保存、另一部分静默未保存。
+
+完整版本新增工作区级批量日期端点，建议：
+
+`POST /api/workspaces/<slug>/issue-dates/`
+
+请求仍使用 `{updates: [{id, start_date?, target_date?}]}`，服务端必须：
+
+1. 一次查询全部工作项并校验均属于当前工作区；任何 ID 不存在、已删除或不可写都整体失败，不静默跳过。
+2. 按每个工作项所属项目校验 ADMIN／MEMBER 编辑权限，不能使用 URL 中单一项目权限代替全部项目。
+3. 在 `transaction.atomic()` 内校验所有起止日期并执行 `bulk_update`；任一失败则整体回滚。
+4. 为每个真实变更的工作项记录活动，项目 ID 取工作项自身 `project_id`。
+5. 返回逐项更新结果；前端只在整体成功后提交本地最终状态，失败恢复预览。
+
+P3-c 预估 3～5 个开发日；包含跨项目事务、活动记录与回归测试。
+
+### 21.12 UI、性能与工程约束
+
+- 遵循 §13 与附录 B：按钮、弹窗、菜单使用 Propel／Plane 既有组件，文案进入 22 语言包，不新增平行设计体系。
+- 连线只从标准化数据派生，不在每个工作项块中各自启动全局鼠标监听；拖动期间合并 MobX 更新，避免大规模 React 重渲染。
+- SVG 保留关系路径命中区，不以颜色作为唯一冲突信息；弹窗中同时展示类型和日期。
+- 新增后端测试覆盖关系权限、自关联、双向重复、跨项目范围、事务回滚和 XML 结构；前端测试覆盖端点选择、落点降级、冲突判断、级联与回滚。
+- 按 AGENTS.md 执行类型构建、i18n 同步检查、lint／format、Web 构建和后端检查。新 Python／TS／TSX 文件保留版权头。
+- P3-d 的真实 MS Project Desktop 验收不可由“XML 能解析”替代；若本机没有该软件，功能状态只能写“待桌面兼容验收”，不能写“全部完成”。
+
+### 21.13 可配置左栏与可输入的前后置关系
+
+用户提供的 ClickUp Gantt 示例中，左侧不是固定的“工作项＋工期”，而是可配置表格，`Dependencies` 也是其中一列。本地可以对齐这一交互，但应使用 Plane 的菜单、弹窗、语义 token 和视图保存体系，不复制 ClickUp 视觉样式。
+
+#### 21.13.1 列配置范围
+
+工作项列固定且不可隐藏，保留展开箭头、标识、名称和详情入口。其他列通过“添加列／显示属性”面板配置：
+
+| 列 | 默认 | 编辑方式 |
+| --- | --- | --- |
+| 工期 | 显示 | 由日期和当前工期口径派生，不直接保存文本 |
+| 前置任务 Predecessors | 显示 | 可编辑，见 §21.13.3 |
+| 后置任务 Successors | 隐藏 | 可编辑反向关系，也可只读显示 |
+| 开始日期、目标日期 | 隐藏 | 复用日期编辑器 |
+| 负责人、状态、优先级 | 隐藏 | 复用工作项属性控件 |
+| Cycle、Module、Milestone、Release、Labels | 隐藏 | 只读或复用既有属性控件，不参与 WBS |
+| 创建时间、更新时间、工作项标识 | 隐藏 | 只读 |
+
+支持显示／隐藏、拖拽排序和列宽调整。首版只提供 Plane 已有字段，不提供 ClickUp 的“Create new field”；通用自定义字段系统属于另一项能力，不能放一个无实际保存能力的入口。
+
+未保存的视图使用临时列状态；用户点击“保存视图”后，将列配置写入当前视图的 `view_props.gantt_columns`。配置使用有序数组：
+
+`[{key, visible, width}]`
+
+不能只扩展现有 `display_properties` 布尔集合，因为它无法表达顺序和宽度。工作项列即使提交异常配置也由前端强制保留。
+
+#### 21.13.2 动态宽度与时间线坐标
+
+当前 `SIDEBAR_WIDTH=360`，且侧栏、拖动、左右缩放、粘性日期标题、块行和自动滚动共有多处直接引用。可配置多列后不能继续用固定常量：
+
+1. 根组件通过 `ResizeObserver` 测量左栏实际可视宽度，写入 Gantt Context 与 CSS 变量 `--gantt-sidebar-width`。
+2. 所有时间线坐标统一读取同一个动态值；禁止各组件自行累加列宽。
+3. 左栏表头与每一行使用同一个列定义注册表和同一组宽度，行高继续固定为 `BLOCK_HEIGHT`，确保左右垂直对齐。
+4. 左栏设置最大可视宽度并提供内部横向滚动；时间线偏移取左栏可视宽度，不取所有列的总宽度。
+5. 列显隐、排序、调宽后重新计算拖动命中、依赖端口和 SVG 连线；现有硬编码 `day(s)` 一并改为 i18n。
+
+#### 21.13.3 前置／后置单元格如何输入
+
+**可以输入，但输入的是关系编辑表达式，不是新增一个普通文本字段。** 单元格内容始终由 `IssueRelation` 派生，MS Project XML 导出也读取同一关系数据。
+
+默认交互采用“输入标识搜索＋结构化选择”：
+
+1. 点击前置任务单元格，输入 `M071-12` 或工作项名称，搜索当前工作区内有权限关联的工作项。
+2. 选中后选择 FS／SS／FF，保存为对应 `IssueRelation`；后置列按相反方向写入同一关系。
+3. 已有关联显示为 `M071-12 · FS`、`M071-18 · SS`，可单独删除或修改类型。
+4. 自关联、双向重复、无权限和不存在的工作项在保存前提示，不创建空关系。
+
+为覆盖 MS Project 用户的键盘录入习惯，增加高级表达式输入：
+
+`M071-12:FS, M071-18:SS`
+
+规则如下：
+
+- 使用 Plane 工作项标识定位，**禁止使用会重编号的 WBS 或当前行号**；
+- 支持中英文逗号分隔多个关系，类型只接受 FS／SS／FF；
+- 回车后先完整解析和校验，再按“新增／保留／删除”计算差异；
+- 一次编辑多个关系时使用事务性批量关系端点，任何一项失败都不得部分落库；
+- 保存成功后重新从关系数据生成显示文本，用户输入原文不是权威数据；
+- 甘特拖拽、工作项详情和单元格输入调用同一关系命令层，避免三套方向映射。
+
+#### 21.13.4 与完整 MS Project 输入的差距
+
+当前模型只能无损支持 FS／SS／FF 和零 Lag。MS Project 中常见的 `5SF`、`3FS+2d`、`4SS-1d` 还包含 SF 和正负滞后时间，本地不能仅靠一个输入框实现。
+
+若要求完整支持，必须另行：
+
+- 增加 SF 关系枚举及正反向映射；
+- 在关系中增加带符号的 Lag 持久化字段，并明确自然日／工作日及日历口径；
+- 扩展冲突判断、日期级联、MSPDI `PredecessorLink` 和回显解析；
+- 增加跨时区、跨日历和负 Lag 的测试。
+
+在这些能力落地前，输入框明确拒绝 SF 和 `+2d`／`-1d`，不能接受后静默丢弃。
+
+#### 21.13.5 验收与工作量
+
+- 列显隐、顺序和宽度在保存视图后刷新仍在；未保存视图不误写其他视图。
+- 任意列组合下，左栏行与时间线行垂直对齐，拖动／缩放／自动滚动无横向偏移。
+- 前置列和后置列新增、修改、删除后，详情、连线和 MS Project 导出的方向完全一致。
+- 多关系表达式中夹带一个非法项时整体不保存；成功后可刷新还原，不依赖输入原文。
+- 访客、评论者、归档工作项和无项目编辑权限者的单元格只读。
+
+左栏配置和依赖单元格预计增加约 3～4 个开发日；不含 SF／Lag 和通用自定义字段系统。
+
+---
+
+## 22. 通用自定义字段系统
+
+> v1.18 新增，已设计、待实施。目标不是只给甘特增加“Create new field”按钮，而是建立工作区可复用、项目可启用、工作项可保存值的完整字段能力。
+
+### 22.1 范围与原则
+
+1. 字段定义在工作区维护，可被多个项目复用；项目只控制启用、必填、顺序和项目级默认值，不复制字段定义。
+2. 字段值归属于“工作项＋字段”，同一字段在不同项目保持同一类型和选项语义。
+3. 工作项详情、列表、甘特左栏、导入导出使用同一字段注册表、验证器和动态控件，不分别实现。
+4. 首版不做公式、Rollup、跨工作项引用、文件字段和字段间脚本；这些不是基础 CRUD 能顺带支持的能力。
+5. 删除字段采用软删除；从项目停用字段只隐藏入口，不删除其他项目或历史值。
+
+### 22.2 数据模型
+
+| 模型 | 关键字段 | 约束与用途 |
+| --- | --- | --- |
+| `CustomFieldDefinition` | `workspace`、`name`、`key`、`field_type`、`description`、`config`、`default_value`、`is_active`、`sort_order` | `(workspace, key)` 唯一；`key` 创建后不可变，用于 API 与导出稳定标识 |
+| `CustomFieldOption` | `field`、`label`、`value`、`color`、`sort_order` | 仅 select／multi_select；`(field, value)` 唯一；选项值不可随显示名修改 |
+| `ProjectCustomField` | `project`、`field`、`is_enabled`、`is_required`、`default_value`、`sort_order` | `(project, field)` 唯一；控制字段在项目中的可用性和顺序 |
+| `IssueCustomFieldValue` | `issue`、`field`、`value_json`、`updated_by`、`updated_at` | `(issue, field)` 唯一；`value_json` 为唯一权威值，不在工作项表为每个字段加列 |
+
+`config` 只保存类型相关配置，例如数值最小／最大值、小数位、文本最大长度、日期是否含时间。不得把选项数组同时复制到 definition.config 与 Option 表。
+
+首版以 `value_json` 支持 SQLite 与 PostgreSQL，联合索引覆盖 `(field, issue)`；常用精确筛选通过 JSON 查询与选项值完成。若未来出现大数据量范围排序需求，再增加由写入服务维护的数值／日期索引列，不在首版做双写。
+
+### 22.3 首版字段类型与值格式
+
+| 类型 | `value_json` 示例 | 校验 |
+| --- | --- | --- |
+| 单行文本／多行文本 | `"可靠性"` | 长度、空白策略 |
+| 数值 | `12.5` | 有限数值、最小／最大值、小数位 |
+| 日期／日期时间 | `"2027-01-15"` | ISO 格式与项目时区显示 |
+| 布尔 | `true` | 严格布尔，不接受任意字符串 |
+| 单选 | `"opt_evt"` 等稳定 option value | 必须属于当前字段有效选项 |
+| 多选 | `["opt_a", "opt_b"]` | 去重、全部属于有效选项 |
+| 人员 | `"user-uuid"` | 必须为当前工作区有效成员 |
+| URL | `"https://…"` | 仅允许安全的 http／https 地址 |
+
+空值统一为 `null`，不用空字符串、0 或 false 代替“未填写”。项目级必填在创建和显式保存字段时由后端校验；历史空值在列表中显示“待补充”，不阻塞用户保存其他无关属性。
+
+### 22.4 API、权限与事务
+
+- `GET/POST /workspaces/<slug>/custom-fields/`：定义列表与创建。
+- `GET/PATCH/DELETE /workspaces/<slug>/custom-fields/<field_id>/`：详情、修改与软删除。
+- `GET/POST/PATCH .../custom-fields/<field_id>/options/`：选项管理，删除已被引用的选项时要求先迁移值或仅归档。
+- `GET/PUT /workspaces/<slug>/projects/<project_id>/custom-fields/`：项目启用、顺序、必填和默认值一次性保存。
+- 工作项详情读写增加 `custom_fields` 映射；批量更新使用 `{field_id: value}` 并在单事务内完成全部类型校验。
+
+工作区 ADMIN 管理定义；项目 ADMIN 管理项目启用；有工作项编辑权限的 MEMBER 修改值；GUEST／COMMENTER 和归档对象只读。字段定义变更与工作项值变更均记录活动，不能只在浏览器保存。
+
+### 22.5 UI 与复用位置
+
+1. **工作区设置／自定义字段**：字段列表、创建、编辑、类型配置、选项排序和归档。
+2. **项目设置／字段**：添加已有字段、启用顺序、必填与项目默认值。
+3. **工作项详情**：动态属性渲染器按项目顺序插入字段，错误显示在对应控件旁。
+4. **列表与甘特左栏**：字段面板分为“Plane 属性”和“自定义字段”；“新建字段”完成定义后会自动启用当前项目并加入当前视图。
+5. **筛选**：首版支持文本精确／包含、单选／多选、布尔、数值与日期范围；排序先支持数值、日期、单选和文本。
+6. **项目模板**：只保存字段 ID 和项目配置，不复制工作区字段定义；目标工作区缺字段时创建前给出明确映射。
+
+### 22.6 导入与 MS Project 导出
+
+- 通用导入按字段 `key` 匹配列，先校验再写值；未知字段不静默忽略，进入导入预览的错误／跳过列。
+- MS Project XML 使用 `ExtendedAttributes` 建立友好字段名：文本映射 Text，数值映射 Number，日期映射 Date，布尔映射 Flag；单选／多选导出显示标签而非 option ID。
+- 自定义字段 UUID／key 另存隐藏映射信息，保证再次查看导出文件时能追溯定义；自定义字段不参与 WBS、OutlineLevel 或依赖方向。
+- 字段类型修改只有在新旧值可无损转换时允许；否则要求新建字段并迁移，不能强行清空已有值。
+
+---
+
+## 23. 统一甘特行模型、阶段 WBS 与 FS Lag
+
+> 本章是 v1.18 的权威设计，取代 §21 中被标记为历史口径的项目根、Cycle、Task ID 输入和 Lag 内容。
+>
+> **v1.19 补充：** 统一行模型、阶段 WBS、表达式和左右一致行为继续有效；持久化改为 §24 的 `IssueScheduleDependency`，排期改为 MPXJ＋自动／手动模式＋变化集，§23.7 的组件替换路线已废止。
+
+### 23.1 权威 WBS 与 Task ID
+
+单项目计划的固定层级为：**项目 → 阶段 → 根工作项 → 子工作项 → 更深层子工作项**。项目和阶段都是真实显示在左右两侧的摘要行，不是导出时临时补的隐藏节点。
+
+| Task ID | WBS / OutlineNumber | OutlineLevel | 行类型 | 示例 |
+| --- | --- | --- | --- | --- |
+| 1 | `1` | 1 | 项目摘要 | M071 项目 |
+| 2 | `1.1` | 2 | 阶段摘要 | EVT |
+| 3 | `1.1.1` | 3 | 根工作项 | EVT 整机测试 |
+| 4 | `1.1.1.1` | 4 | 子工作项 | 制定测试计划 |
+| 5 | `1.1.1.2` | 4 | 子工作项 | 可靠性试验 |
+| 6 | `1.2` | 2 | 阶段摘要 | DVT |
+| 7 | `1.2.1` | 3 | 根工作项 | DVT 样机验证 |
+
+规则：
+
+1. 阶段按 `Cycle.sort_order → start_date → id` 排序；根工作项和子工作项按 `sort_order → sequence_id → id` 排序。
+2. 对完整项目树做深度优先先序遍历，同时生成连续 Task ID 与分层 WBS。Task ID 是 MS Project 风格行标识，WBS 是层级编码，两者不再混用。
+3. 过滤和折叠只改变可见行，不重排完整树的 Task ID／WBS，因此可见 ID 可以不连续；阶段或工作项真正重排后才重新计算整棵树。
+4. 关系保存只使用工作项 UUID。Task ID／WBS 仅是当前计划树的输入和显示地址，重排后通过 UUID 自动换显示，不产生关系漂移。
+5. 未分配阶段的根工作项放入排在最后的虚拟“未分配阶段”摘要行，仍保持工作项位于第 3 层；虚拟阶段不创建 Cycle 数据，不参与依赖编辑。
+
+### 23.2 Cycle 改为阶段后的数据约束
+
+为兼容现有代码，数据库模型和 URL 可暂时保留 `Cycle`／`cycles` 名称，所有业务文案统一显示“阶段”；是否做物理表重命名另行评估，不把改名和大迁移捆绑。
+
+1. 一个根工作项最多属于一个有效阶段；在 `CycleIssue` 上增加“每个 issue 仅一条未删除关系”的条件唯一约束。
+2. 子工作项不独立选择阶段，始终继承其根工作项阶段。移动根工作项阶段即移动整棵子树，禁止出现父子分属不同阶段而破坏 WBS。
+3. 工作项详情和甘特只在根工作项行开放阶段编辑器；子工作项显示继承来源。
+4. 迁移前审计现有多 Cycle 和子项独立 Cycle 数据，逐项选择保留阶段；不得按“取第一条”静默丢弃。
+5. 阶段自身开始／结束日期是计划边界，另存 Plane 属性。MS Project 摘要条的 Start／Finish 由子任务 rollup；原阶段边界写入自定义字段并在越界时提示，不静默改写阶段边界。
+
+### 23.3 左右共用的行注册表
+
+建立唯一 `GanttPlanRow` 数据源，左侧表格、右侧条形图、SVG 连线、MS Project 导出均从它派生：
+
+`{rowId, taskId, wbs, outlineLevel, entityType, entityId, parentRowId, stageId, start, end, isSummary, isLeaf, canEdit, canLink}`
+
+- `entityType` 为 `project | stage | issue`；项目和阶段使用带类型前缀的 rowId，工作项使用 UUID，避免 ID 冲突。
+- 保存完整 `allRows` 与当前 `visibleRows`；折叠、过滤和虚拟列表只消费 visibleRows，不各自重算父子关系。
+- 左栏行高、右侧行高、滚动、选择、拖拽源和连线端口都使用同一个 rowId；禁止左侧按 Cycle 分组、右侧仍按原 issueIds 平铺。
+- 项目与阶段显示摘要条且不可直接拖拽日期；阶段计划边界在阶段编辑器修改。含子项的父工作项按摘要条处理，首版不通过拖动父条隐式移动整棵子树。
+- 项目／阶段不开放关系端口；工作项／子工作项开放。父工作项既有关系可显示，但其摘要日期与依赖冲突只提示，不自动移动整棵子树。
+
+### 23.4 右侧拖拽、关系线与左侧输入的一致行为
+
+1. 从工作项右端拖到另一工作项左半区，默认创建 FS＋0D；左半区／右半区组合仍可形成 SS／FF。
+2. 右侧创建后，左侧前置单元格立即显示对应表达式，例如 `3FS`；后置工作项是 Task ID 8 时，在前置项为 3 的关系上显示 `3FS+2D`。
+3. 左侧把表达式改为 `3FS+2D` 后，右侧同一条线更新 tooltip／`+2D` 标签、冲突颜色和后续级联，不新增第二条线。
+4. 点击连线与点击左侧关系 chip 打开同一个关系编辑器，可修改类型、Lag 或删除；两侧同时刷新。
+5. 选中任一侧关系时，另一侧同步高亮；无编辑权限时两侧均只读。
+6. 过滤或折叠导致一端不可见时不绘制悬空线，但左侧仍可用稳定工作项标识显示隐藏关系，不能因 Task ID 暂不可见而丢失信息。
+
+### 23.5 `3FS+2D` 表达式与持久化
+
+首版支持：
+
+- `3FS`：Task ID 3 为前置，FS，零 Lag；
+- `3FS+2D`：FS，延迟 2 个工作日；
+- `3FS-2D`：FS，提前重叠 2 个工作日；
+- `M071-12:FS+2D`：使用稳定工作项标识的等价输入；
+- 多个关系使用中英文逗号或分号分隔。
+
+解析器先按当前完整 `allRows` 将数字 Task ID 解析为工作项 UUID，再进入统一关系命令层。项目／阶段摘要行、隐藏但存在的合法工作项、已删除项和无权限项分别给出不同错误；不能把所有错误都报成“格式不正确”。
+
+`IssueRelation` 新增：
+
+`lag_minutes = models.IntegerField(default=0)`
+
+> **v1.19 起本节持久化方案已作废：** 不要在 `IssueRelation` 上加 `lag_minutes`，排期依赖改用 §24.4 的独立 `IssueScheduleDependency`。本节保留的只有表达式语法、Lag 的日历解释和左右一致性规则。
+
+- `+2D` 存为 `+960`，每天按 8 工作小时；`-2D` 存为 `-960`。
+- `D` 表示工作日，不是自然日；首版不支持百分比、`ED` 经过日、小时或周。
+- 正 Lag 表示延迟，负 Lag 表示提前重叠；反向查看同一关系时不把符号取反，始终沿“前置 → 后置”方向解释。
+- 首版继续支持 FS／SS／FF；SF 尚未加入时明确拒绝，不因第三方组件支持 SF 就自动开放。
+
+### 23.6 工作日 Lag、冲突与级联
+
+按 Microsoft Project 口径，Lag 使用**后置工作项日历**；没有任务日历时使用项目默认日历。后置时区、工作日和调休必须参与计算。
+
+以具体工作时间计算，禁止简单做“日期＋2”：
+
+1. FS：从前置完成时间开始，在后置日历上加减 `lag_minutes`，再取满足约束的后置可工作开始时间。`+2D` 表示前置完成后保留两个完整工作日的延隔，后置在下一可工作时间开始。
+2. SS：以前置开始时间为基准，在后置日历上应用 Lag，约束后置开始时间。
+3. FF：以前置完成时间为基准，约束后置完成时间。
+4. 创建／修改关系只标出满足或冲突，不自动改日期；拖动工作项日期时，级联算法使用同一约束函数求最小必要位移。
+5. 多前置时逐个计算候选时间并取最严格的有效约束；循环检测、自由间隔和失败回滚继续遵循 §21.10～§21.11。
+
+MS Project XML 中，`PredecessorLink.Type` 映射 FS／SS／FF，`LinkLag = lag_minutes × 10`（MSPDI 以十分之一分钟存储），LagFormat 使用工作日格式；导入验收必须核对 `3FS+2D` 在桌面软件中仍显示为同一类型和延隔。
+
+### 23.7 甘特组件选型与验证门槛（v1.19 已终止）
+
+v1.18 曾验证 DHTMLX Community 的树形网格、可配置列、关系＋Lag 和拖拽连线，并制作隔离 HTML。**该路线已终止，不进入 Plane 生产代码。** 用户目标是增强现有 Plane 甘特，不是替换底层 UI；DHTMLX Pro、Bryntum 付费版和其他甘特组件均不在默认实施范围。
+
+原 HTML 只保留为交互研究，新的权威技术路线见 §24：现有 Plane React／MobX 甘特＋Django Plan API＋独立 Java/MPXJ 无界面排期服务。MSPDI 由后端生成，不使用任何甘特厂商的在线导出服务。
+
+### 23.8 端到端验收场景
+
+1. 固定样本的项目／EVT／首个根工作项分别显示 Task ID 1／2／3，WBS 为 1／1.1／1.1.1，左右行完全一致。
+2. 在 Task ID 8 的前置单元格输入 `3FS+2D`，保存后数据库关系双方 UUID 正确、Lag 为 960；右侧仅一条 FS 线并显示 +2D。
+3. 从右侧 Task ID 3 拖到 8，左侧生成 `3FS`；随后点击任一侧修改为 +2D，另一侧和详情页同步。
+4. 阶段或工作项重排后 Task ID／WBS 可按规则变化，但关系仍指向原 UUID，刷新后无错连。
+5. 周五完成、周末和调休、后置独立日历、正负 2D、多前置与链式级联均有精确日期断言。
+6. 新建自定义字段后，可立即在项目启用、详情填值、甘特加列、列表筛选并导出为对应 ExtendedAttribute。
+7. 未分配阶段、多 Cycle 历史数据、父子阶段继承和虚拟未分配阶段均通过迁移与显示测试。
+
+---
+
+## 24. 保留 Plane 甘特的 MPXJ 排期服务方案
+
+> 本章是 v1.19 的**最高优先级实施口径**。它纠正 v1.18 的组件替换方向：现有 Plane 甘特继续负责渲染和交互，MPXJ 只作为无界面排期与 MSPDI 引擎。当前状态为“独立规则验证完成，Plane 集成待实施”，不得把验证脚本或 HTML 原型写成生产功能已落地。
+
+### 24.1 最终决策与边界
+
+| 层 | 决策 | 明确不做 |
+| --- | --- | --- |
+| 前端 | 保留 `GanttChartRoot`、`BaseGanttRoot`、现有条形图、React 与 MobX；沿现有扩展点补关系、列和变化集 | 不引入 DHTMLX／Bryntum，不并行运行第二套甘特行状态 |
+| 后端应用层 | Django 负责权限、事务、版本、成环业务校验、活动记录、预览与提交 | 不让计算引擎直接写 Plane 数据库 |
+| 排期引擎 | 独立 Java 服务调用 MPXJ `MicrosoftScheduler`，无状态接收计划快照并返回结果 | 不在 Django 生产进程内嵌入 JPype／JVM |
+| 文件互操作 | 同一 MPXJ 模型生成 MSPDI XML，复用 Plane 导出历史与认证下载 | 不生成 `.mpp`，不调用第三方在线导出，不做双向同步 |
+| 首版关系范围 | 同一 Plane 项目内的 FS／SS／FF＋有符号工作日 Lag | 跨项目排期、SF、资源平衡和双向 MS Project 同步后置 |
+
+“不改前端方式”指不换 UI 组件、技术栈和状态模型；**不等于完全不修改前端代码**。右侧端口与连线、左侧表达式编辑、关系弹窗、冲突态和变化集确认仍需在现有组件内实现。
+
+### 24.2 已完成的 MPXJ 实测证据
+
+验证产物位于 `schedule-engine-validation/`：报告 `MPXJ排期引擎验证报告.md`、脚本 `validate_mpxj.py`、机器结果 `results/validation-results.json` 和样本 `results/m071-mpxj-scheduled.xml`。
+
+| 验证项 | 实测结论 |
+| --- | --- |
+| 运行环境 | MPXJ 16.10.0、JPype1 1.8.1、Temurin JRE 21.0.13.1；真实 JVM 中调用 `org.mpxj.cpm.MicrosoftScheduler` |
+| 功能断言 | **42 项全部通过**，连续三次重跑通过；性能单独记录，不混成功能断言 |
+| `3FS+2D` | Task 3：2027-01-04 08:00 → 2027-01-06 17:00；Task 4：2027-01-11 08:00 → 2027-01-12 17:00 |
+| 日历与关系 | FS 跨周末、`FS-1D`、项目假日、后置项专属日历、多前置、级联、`SS+1D`、`FF+1D` 均通过 |
+| WBS | 项目 `1`、阶段 `1.1`、根工作项 `1.1.1`、子工作项 `1.1.3.1`；OutlineLevel 分别为 1／2／3／4 |
+| 成环 | 循环关系抛出 `org.mpxj.cpm.CycleException` |
+| MSPDI | Task 4 原始字段 `PredecessorUID=3`、`Type=1`、`LinkLag=9600`、`LagFormat=7`；回读保留日期、FS 和 `2.0d` |
+| 自动任务 | 已有较晚日期会被全计划重算提前到最早可行日期，不是“只推不拉”算法；**无前置的自动任务会被直接拉到项目开始日**（2027-02-01 的任务排成 2027-01-04，见 §26.4 探针） |
+| 手动任务 | 相同依赖下保留原日期，因此 Plane 必须显式保存计划模式并单独显示冲突 |
+| 性能观察 | 1000 个链式任务的单纯调度约 38～55ms；不含装配、网络、序列化和数据库，不能作为端到端承诺 |
+
+**尚未通过的发布门槛：** 本机没有 Microsoft Project Desktop，尚未完成桌面版首次打开和再次 Recalculate 的原生对照；不能宣称所有场景与微软完全一致。
+
+### 24.3 目标架构与职责
+
+```text
+Plane 现有甘特（React + MobX）
+  │ 拖动／缩放／端口连线／表达式输入
+  ▼
+Django Plan Command API
+  ├─ 权限、归档、同项目、重复、自关联与成环校验
+  ├─ Plan Snapshot：行树、WBS、日期、工期、日历、计划模式、依赖
+  ├─ base_version 与乐观锁
+  ▼
+独立 Java Schedule Service（无状态）
+  ├─ Plane Snapshot → MPXJ ProjectFile
+  ├─ MicrosoftScheduler.schedule
+  ├─ 冲突、摘要与变更原因归一化
+  └─ MSPDI Writer
+  ▼
+ScheduleResult / PlanPreview
+  ├─ changes：issue_id、old_start、old_finish、new_start、new_finish、reason
+  ├─ conflicts：手动任务或无法满足的依赖
+  └─ base_version / next_version / expires_at
+  ▼
+用户确认 → Django 单事务提交 → MobX 变化集 → 各视图刷新
+```
+
+Java 服务不得持有 Plane 会话或直接访问 Plane 数据库；同一请求快照必须包含全部参与计算的自动任务、手动任务、摘要和日历，避免按前端“已加载行”排期而造成数据缺页。
+
+### 24.4 数据模型：与现有关系和工作项解耦
+
+#### `IssueScheduleDependency`
+
+建议继承 `ProjectBaseModel`，字段如下：
+
+| 字段 | 类型 | 规则 |
+| --- | --- | --- |
+| `predecessor` | FK `Issue` | 前置工作项 UUID，删除级联 |
+| `successor` | FK `Issue` | 后置工作项 UUID，删除级联 |
+| `relation_type` | `FS／SS／FF` | 首版拒绝 SF |
+| `lag_minutes` | signed integer | `+2D=960`，`-2D=-960`；每天 8 工作小时 |
+| `created_by` | 继承或显式 FK | 审计 |
+| 时间戳／软删除 | 继承基类 | 支持历史和恢复 |
+
+服务端约束：两者均属于 URL 项目、`predecessor != successor`、两者均为非摘要工作项、活动记录内同一有序对唯一、保存前做全图成环检测。Task ID 只在表达式解析时出现，数据库始终保存 UUID。
+
+**不直接扩展 `IssueRelation`：** 当前模型对同一对工作项只允许一条活动关系，且没有 Lag；排期依赖与 Relates to／Duplicate／Blocked by 可以并存。若未来需要在详情“关系”区展示计划依赖，使用只读适配器聚合两个来源，不做双写。
+
+#### `ProjectPlanSettings` 与 `IssuePlanSettings`
+
+- 项目：`scheduling_enabled=false`、`default_issue_mode=manual`、`plan_version=1`、默认日历和表达式／列配置版本。
+- 工作项：`scheduling_mode=manual|auto`，默认跟随项目；存量数据一律初始化为手动，避免升级后全项目日期被重算。
+- 摘要行不保存独立计划模式，日期始终由子项派生。
+- 工作日历继续复用现有项目／工作项日历，不建立第二套日历来源。
+
+#### `PlanPreview`
+
+保存 `project`、`base_version`、`trigger`、`snapshot_hash`、`changes_json`、`conflicts_json`、`status`、`expires_at` 和创建人。确认只接受未过期、未提交且版本一致的预览；正式提交后记录一组关联活动，便于审计和撤销。
+
+### 24.5 Plan API 契约
+
+统一挂在 `/api/workspaces/<slug>/projects/<project_id>/plan/` 下：
+
+| API | 用途 |
+| --- | --- |
+| `GET /` | 返回完整行树、WBS、依赖、计划模式、日历版本和 `plan_version` |
+| `POST /dependencies/` | 创建结构化依赖；表达式先由应用层解析为 UUID |
+| `PATCH /dependencies/<id>/` | 修改 FS／SS／FF 或 Lag，不自动改日期 |
+| `DELETE /dependencies/<id>/` | 删除依赖，不改日期 |
+| `POST /schedule-preview/` | 接收触发操作和 base_version，执行 `dry_run`，返回变化集与冲突 |
+| `POST /apply/` | 单次明确操作（拖动、改日期）直接应用：服务端同样先算完整变化集，通过后单事务提交，返回 `changes`、`conflicts`、`next_version`、`batch_id`；只允许把日期向后推，不静默提前 |
+| `POST /schedule-commit/` | 接收 preview_id 和 base_version，乐观锁校验后单事务提交 |
+| `POST /batches/<batch_id>/undo/` | 撤销一个计划批次，恢复该批次日期；重新校验版本与权限，不覆盖之后的新编辑 |
+| `GET /ms-project.xml` | 从同一持久化计划模型生成 MSPDI，不读取浏览器状态 |
+
+`apply` 与 `schedule-preview` 的区别只在“是否需要用户二次确认”，不在计算是否完整：两者都必须服务端装配权威快照、跑同一套 MPXJ 规则并做版本／权限／成环校验。
+
+预览请求不能只发送被拖动行；Django 在服务端重新装配权威快照。提交时重新查询所有目标工作项，任何一项被其他视图修改、删除、归档或失去权限，都返回版本冲突并使整个预览失效。
+
+### 24.6 自动／手动、冲突与跨视图写入政策
+
+1. **自动任务：** 遵循 MPXJ 全计划 CPM，可向后推移，也可把自由间隔过大的任务提前；UI 必须在预览中明确显示“提前”而不是只显示“级联”。
+2. **手动任务：** 引擎保留日期；Plane 根据 FS／SS／FF＋Lag 计算冲突并显示红线，不擅自修复。
+3. **创建或修改关系：** 默认只保存关系与冲突，不立即级联；用户点击“预览排期”后才产生日期变化集。
+4. **其他视图编辑日期：** 手动模式只产生冲突；自动模式若项目启用排期，则复用同一 preview／commit 政策，不能在列表、看板或详情里走另一套算法。
+5. **摘要行：** 项目、阶段和有子项的工作项只读汇总；无日期工作项不被虚构工期，是否纳入 MS Project 由导出规则明确处理。
+6. **Lag：** `D` 为工作日，按后置工作项日历计算；无任务日历时使用项目默认日历。MSPDI `LinkLag=lag_minutes×10`。
+7. **撤销：** 一次确认提交产生一个计划批次，可恢复原变化集中的日期；恢复同样需要版本校验，不能覆盖之后的新编辑。
+
+### 24.7 现有 Plane 前端改造点
+
+- `BaseGanttRoot` 已有 `updateIssueDates` 和 `updateBlockDates` 链路，改为调用计划预览／提交，不再把浏览器计算的级联日期直接当权威结果。
+- `enableDependency` 已透传但 `ChartDraggable` 尚未完整消费，`getIsCurrentDependencyDragging()` 仍是占位；在现有时间线 Store 中补真实依赖拖拽状态。
+- 通用 `GanttChartRoot` 只接收标准化行、关系边和回调，不直接引用 Issue Store；实际 API 调用留在 Issue Gantt 适配层。
+- 新能力由 `projectIssuePlanning` 功能开关和项目计划设置共同开启，默认只作用于项目工作项甘特；模块、Epic 等其他甘特保持原行为。
+- 左栏从固定 `SIDEBAR_WIDTH` 改为统一行注册表驱动的动态网格；表头、数据行、条形图粘性标题、缩放和自动滚动读取同一宽度。
+- SVG 关系层从可见行和实时条形位置派生坐标；折叠或过滤导致一端不可见时不画悬空线，但不删除持久化关系。
+- 所有变更先进入 MobX 预览；只有 commit 成功后合并最终变化集，失败恢复拖动前快照。
+
+### 24.8 对其他视图的影响与隔离
+
+| 视图／能力 | 可能影响 | 强制保护 |
+| --- | --- | --- |
+| 任务列表／看板 | 自动任务日期变化；按日期排序时卡片位置变化 | 预览中列出受影响工作项；提交后统一失效缓存，不修改列表组件结构 |
+| 日历视图 | 工作项移动到新日期 | 使用同一变化集刷新；提交失败不保留局部乐观更新 |
+| 工作项详情 | 日期、计划模式和冲突状态变化 | 活动记录标注计划批次和触发前置项；普通关系列表不改变语义 |
+| 模块／Epic 甘特 | 修改公共组件可能波及 | 新参数默认关闭；只在项目 Issue Gantt 注入计划适配器，并做独立回归 |
+| 通用自定义字段 | 全量加载导致列表负载和 N+1 查询 | 独立值表、按 `include/fields` 请求、默认列隐藏、批量预取；不侵入基础列表必需字段 |
+| 通知与活动 | 一次排期可能产生大量消息 | 一个计划批次聚合同步，保留逐项历史但避免重复推送 |
+| 并发编辑 | 其他视图在预览期间修改同一工作项 | `base_version`＋逐项版本校验，过期预览整体失效 |
+| 权限 | 预览后成员权限或项目归档状态改变 | commit 时重新鉴权，不依赖预览时结果 |
+
+结论：**其他视图的 UI 可以不变，但共享日期会按用户确认的变化集联动。** 这是业务结果，不应被描述为“完全没有影响”。
+
+### 24.9 MSPDI 与自定义字段
+
+- 项目、阶段、根工作项和子工作项按 §23.1 的同一行树生成 Task ID、OutlineNumber、WBS 和 OutlineLevel。
+- 项目与阶段是摘要任务；未分配阶段使用虚拟摘要行但不写入 Issue 父子关系。
+- 通用自定义字段沿用 §22 的定义和选项，映射到 MSPDI ExtendedAttributes；值类型和选项 ID 在导出时再次校验。
+- 资源映射首版只保留负责人基本信息，不引入工时、工作日志或资源平衡。
+- 文件生成后继续复用 Plane 异步导出、ZIP、历史和认证下载；MPXJ 服务可以返回 XML 字节，但最终权限和下载审计由 Django 负责。
+
+### 24.10 实施顺序与发布门禁
+
+1. **P3-a：** 建设计划依赖、项目／工作项计划设置、完整 Plan Snapshot 和表达式解析；现有 `IssueRelation` 与 `Issue.parent_id` 回归。
+2. **P3-e：** 将已验证脚本转为独立 Java 服务，完成 Snapshot／Result 契约、42 项黄金案例服务化重跑和真实 Plane 日历适配。
+3. **P3-b：** 在现有甘特补统一行注册表、可配置左栏、端口、SVG 连线、表达式与 Lag 编辑器；禁止引入替代 UI 组件。
+4. **P3-c：** 落地自动／手动、preview／commit、乐观锁、活动批次、撤销及跨视图缓存失效。
+5. **P3-d：** MSPDI 与 ExtendedAttributes 导出，复用既有导出闭环。
+6. **P3-r：** MS Project Desktop 原生对照、1000／5000 行端到端性能、并发回滚和其他视图回归全部通过后才开启项目功能开关。
+
+发布必须同时满足：无组件替换、42 项黄金案例不回归、真实 MS Project 对照通过、变化集可解释、手动任务不被擅改、其他视图回归通过。
+
+### 24.11 v1.19 交互验收（已被 §25 取代）
+
+> **v1.20 起本节交互结论作废：** 下表的“拖动先弹预览、确认后才改日期”已被 §25.1 的“单拖直接生效＋撤销”替代。本节仅保留为 v1.19 的验收历史，不得据此实现前端。
+
+最终交互模型为 `ui-design-runs/gantt-component-validation/统一甘特计划模型.html`。它是**原生 HTML／JavaScript 的 Plane 交互说明**，不依赖第三方甘特 UI 组件，也不代表生产代码已经实施。页面明确展示“现有 Plane 甘特 → Django Plan API → Java／MPXJ → 预览变化集”的目标架构。
+
+已在内置浏览器逐项实测：
+
+1. 项目／阶段／工作项／子工作项的 Task ID、WBS、摘要日期和 `3FS+2D` 首屏正确。
+2. 新建“认证要求”单选字段后立即生成动态列；WBS 列可通过字段面板隐藏，左右行仍对齐。
+3. 左侧输入 `3FS+3D` 后，右侧同一关系更新为 `+3D` 并显示一个冲突；双击连线改为 `3FS+4D` 后，左侧表达式、右侧标签和红色冲突状态一致。
+4. 真实拖动 Task 3 一天，预览显示 Task 3 为 2027-01-05 → 2027-01-07、Task 4 为 2027-01-12 → 2027-01-13；确认前不修改原日期。
+5. 从 Task 6 完成端端口拖到 Task 3，右侧创建 FS 关系，左侧同步显示 `6FS`。
+6. 假日案例 `3FS+1D` 的预览为 Task 4：2027-01-19 → 2027-01-20；确认后任务条、摘要和左侧表达式同步更新。
+7. 取消预览会同时恢复日期和关系，回到 Task 3／4 初始日期及 `3FS+2D`，没有残留半份 dry_run 修改。
+8. 最终浏览器控制台无错误。HTML 使用内存示例数据，不连接 Plane API；生产端 Java 服务、数据库事务、版本冲突和其他视图联动仍需按本章实施与验收。
+
+---
+
+## 25. v1.20 甘特交互纠偏：单拖免确认、表头加列与固定左栏
+
+> **本章是甘特交互的最新权威口径，优先于 §24 中“每次拖动均打开变化集确认框”的描述。** §24 的 MPXJ 引擎、独立依赖模型、版本校验、事务及跨视图隔离结论不变；本章只纠正用户交互和提交触发方式。
+
+### 25.1 普通拖动：直接生效，不再每次确认
+
+后端需要安全计算，不等于前端必须每次弹窗。两类操作分开：
+
+| 操作 | 用户交互 | 服务端行为 |
+| --- | --- | --- |
+| 拖动手动工作项 | 松手即保存，显示轻量结果和“撤销” | 校验版本／权限后更新当前工作项；只标出依赖冲突，不自动移动其他手动任务 |
+| 拖动自动工作项 | 松手即进入计算并直接应用结果，无确认弹窗；失败则回滚并说明 | 一次 `apply` 请求完成装配、MPXJ 计算、版本／权限复核和单事务提交，返回变化集与 `batch_id` |
+| 点击“预览排期” | 显示整项目变化集，用户确认后提交 | 保留 §24 的 `preview → commit` 两步接口 |
+| 整项目重排、批量导入、批量模式切换 | 显式预览和确认 | 批量校验、单事务或明确分批策略 |
+
+单拖接口建议为 `POST /projects/<project_id>/plan/apply/`，输入触发工作项、请求日期、`base_version` 和操作来源，输出逐项变化、冲突、新 `plan_version` 和 `batch_id`。它不是绕过 `dry_run`：服务端仍先计算并校验完整变化集，只是**自动确认这一次明确的用户操作**，不让用户重复确认。
+
+撤销针对一个操作批次：`POST /plan/batches/<batch_id>/undo/` 必须重新校验当前版本和权限；若后续操作已经覆盖相关日期，不得强行回滚。轻提示建议为“已更新 3 项日期 · 撤销”，而不是再次打开模态框。
+
+### 25.2 字段不是一类：系统属性、计划专用字段、自定义字段
+
+| 类别 | 例子 | 权威来源 | 在甘特中的行为 |
+| --- | --- | --- | --- |
+| Plane 系统属性 | 工作项名称、开始日期、完成日期、负责人、状态、优先级、阶段、计划模式 | `Issue`、既有关系或 `IssuePlanSettings` | 使用 Plane 原生编辑器；可配置显隐／顺序，但不能当作自定义字段删除或改类型；名称列始终保留 |
+| 计划专用字段 | Task ID、WBS、前置任务、工期、后续可扩展的关键路径 | 行注册表、WBS 树、`IssueScheduleDependency`、排期结果 | Task ID／WBS／工期是派生值，只读；“前置任务”是 `3FS+2D` 专用关系编辑器，不存入通用自定义字段值表。Task ID 会随真实重排变化，不是稳定业务标识 |
+| 通用自定义字段 | 可靠性等级、认证要求及用户新建的文本／数值／日期／选项字段 | 自定义字段定义表和字段值表 | 与工作项详情“属性”区域共用同一定义、选项、权限和值；甘特只是另一个展示／编辑入口 |
+| 视图布局配置 | 当前显示哪些列、列顺序、列宽、左栏宽度 | 甘特视图配置 | 只保存字段 ID 和布局，不复制字段值，不决定字段是否存在于工作项详情 |
+
+因此，用户的判断成立：**既有 Plane 属性是固定语义的系统字段，后来扩展的是可配置字段，WBS 和依赖则是另一组计划专用字段。**三者可以出现在同一个“＋”列选择器中，但数据模型不能混用。
+
+### 25.3 ClickUp 式表头“＋”列配置
+
+1. 移除甘特顶部工具栏中的“字段”和“新建字段”按钮。
+2. 在左栏最后一个字段标题之后放置常驻“＋”，并固定在左栏表头右缘；横向滚动时仍可访问。
+3. 点击“＋”后，在按钮附近展开列选择器，提供字段搜索及以上三类分组；勾选即加列，取消勾选即移除。
+4. “新建字段”只放在该选择器底部，创建的是**通用自定义字段**，创建后立即加入当前视图，并同步可用于工作项详情属性。
+5. 列配置属于当前甘特视图；字段定义属于工作区／项目，字段值属于工作项。三者分别保存。
+
+### 25.4 左栏固定宽度与内部横向滚动
+
+- 桌面默认左栏宽度为 **680 px**，可记忆用户调整值，但不随字段数量向外撑宽，也不挤压右侧时间轴。
+- 所有可见列宽之和大于左栏可视宽度时，**仅左栏内部出现横向滚动**；右侧时间轴维持自己的横向滚动。
+- “＋”作为表头右缘的固定操作位，不参与列宽压缩；工作项名称始终显示，其他系统／计划／自定义列可显隐。
+- 左右两侧共用同一行模型和行高；垂直滚动必须同步，不能因左栏横向滚动破坏行对齐。
+- 小屏可使用响应式固定比例宽度，但仍遵守“列多时左栏内部滚动”，不改成整页横向撑开。
+
+### 25.5 v1.20 HTML 验收标准
+
+1. 普通任务条拖动后不出现模态框，日期和受影响的自动后置项直接更新；点击“撤销”恢复本批日期。
+2. “预览排期”按钮仍打开显式变化集；整项目演示的确认／取消语义保持正确。
+3. 左栏表头右缘“＋”可打开分组字段选择器，顶部工具栏不再出现字段按钮。
+4. 勾选开始日期、负责人、状态、优先级和自定义字段后，左栏总宽可超过可视宽度，但左栏本身保持 680 px，内部可横向滚动，“＋”仍可见。
+5. 既有前置表达式、SVG 连线、冲突和端口建链行为不回归，浏览器控制台无错误。
+
+**2026-12-12 浏览器实测结果：** 普通拖动 Task 3 一天后，Task 3 直接变为 2027-01-05 → 2027-01-07、Task 4 直接变为 2027-01-12 → 2027-01-13，未出现模态框；点击“撤销”后两项恢复 2027-01-04 → 2027-01-06 和 2027-01-11 → 2027-01-12。字段从 4 列增加到 12 列后，当前响应式左栏 `clientWidth` 保持 422 px，`scrollWidth` 从 679 增至 1210，滚动至最右端后“＋”仍完整可见。表头入口新建“认证要求”成功加入动态列；整项目预览正常打开，`3FS+3D` 同步为右侧 `+3D` 并产生冲突。最终控制台错误为 `[]`。
+
+---
+
+## 26. v1.21 日期精度与排期约束口径
+
+> **本章确认两项决策：日期只到日；不新增 `plan_start`／`plan_finish`，继续使用 `start_date`／`target_date`。** 本章补充由此产生的边界规则，并增加一条硬约束：自动排期不得静默提前日期。本章优先于 §21、§24 中关于时间粒度的假设。
+
+### 26.1 日精度
+
+1. `Issue.start_date`、`Issue.target_date` 保持 `DateField`，不迁移 `DateTimeField`。
+2. 排期引擎内部按 **08:00 开始、17:00 结束、每天 480 分钟** 计算；写回 Plane 只取日期部分。
+3. 甘特最小粒度是 1 个工作日，拖动按整天位移；不支持半天、小时和跨时区工作时段。
+4. `start_date` 是计划开始，`target_date` 是计划结束兼对外承诺日期。两者在首版共用一个字段，因此必须配合 §26.5 的“不静默提前”。
+5. 由于没有时间字段，**FS+0D 一律落到下一工作日 08:00**，不允许“同一天 17:00 完成后立即开始”。
+
+### 26.2 边界规则
+
+| 场景 | 首版规则 |
+| --- | --- |
+| `start_date` 落在周末或项目假日 | 吸附到下一个可工作日；提示“已按工作日历调整开始日” |
+| `target_date` 落在周末或项目假日 | 吸附到上一个可工作日的 17:00，即显示该日 |
+| 只有一端有日期 | 视为“未完整排期”，不参与 CPM，甘特显示为待补日期行并提示补齐 |
+| `start_date > target_date` | 拒绝保存并提示，不自动交换或补工期 |
+| 工期计算 | 两端之间的可工作日天数（含首尾）；`start == target` 视为 1 天 |
+| 0 工期／里程碑 | 首版不支持独立里程碑任务，`start == target` 按 1 天处理，导出不生成 Milestone 标记 |
+| 无日期工作项 | 不进入排期快照的自动计算；MSPDI 导出按 §24.9 的“无日期”规则处理并列入跳过报告 |
+| 跨工作日边界拖动 | 向前吸附后不得早于前置约束；向后吸附后若越过依赖下限，直接按新日期重算 |
+
+以上为可逆默认值；若业务需要“允许开始日晚于完成日表示倒排”，再单独设计，不在首版猜测。
+
+### 26.3 Lag 只接受整工作日
+
+- 表达式和 API 只接受 `±nD`，`n` 为非负整数；`D` 表示后置工作项日历上的完整工作日。
+- 数据库仍存 `lag_minutes`，但必须满足 `lag_minutes % 480 == 0`；不满足直接返回 400，不做静默取整。
+- `+2D` 存 960，MSPDI `LinkLag = 9600`、`LagFormat` 用工作日格式。首版不开放小时、`ED` 经过日和百分比；**`SF` 自 v1.22 起纳入首版**，语义与保护见 §27.6。
+- 这样做的原因：日期只有日精度，小时级 Lag 无法在界面上表达，也无法可靠回写。
+
+### 26.4 自动任务必须写约束（已实测）
+
+MPXJ 的自动任务是“越早越好”语义：**没有前置、也没有约束的自动任务，会被直接排到项目开始日**，而不是保留原日期。新增探针 `schedule-engine-validation/probe_unlinked_auto.py` 实测：
+
+| 场景 | 输入 | 排期结果 |
+| --- | --- | --- |
+| 自动任务、无前置、无约束 | 2027-02-01 → 2027-02-03 | **2027-01-04 → 2027-01-06**（被拉到项目开始日） |
+| 自动任务、无前置、`Start No Earlier Than` | 2027-02-01 → 2027-02-03 | 2027-02-01 → 2027-02-03（保留） |
+| 手动任务、无前置 | 2027-02-01 → 2027-02-03 | 2027-02-01 → 2027-02-03（保留） |
+
+因此落地规则是：
+
+1. 每个自动任务在快照里写入 `Start No Earlier Than = start_date 08:00`，除非用户显式选择“尽早开始”。
+2. 只在快照内加约束，不回写 Plane 字段，不改变用户看到的日期语义。
+3. “尽早开始”是逐任务的显式开关；没有该开关时，“无前置”不等于“从项目开始日启动”。
+4. 这条约束同时保护了“自动模式默认手动”的存量数据：即便误开自动排期，也不会整项目塌到项目开始日。
+
+### 26.5 单拖只后推，提前必须显式预览
+
+`target_date` 同时承担“对客户的承诺日期”，所以：
+
+1. **单次拖动直接生效时，只允许把后置自动任务向后推**；发现后置项有自由间隔（可以更早）时，保留原日期，不自动前移。
+2. 需要“提前”时，只能通过“预览排期”整项目重排，逐项列出“提前”的变化和原因，用户确认后才写入。
+3. 关系创建／修改（端口连线、`3FS+2D` 表达式）**只保存关系并标冲突，不改任何日期**；**唯一例外是显式画出 SF**：SF 的语义本身就是倒排，画出来即表达“把这个后置提前”的意图，因此允许建立 SF 时把后置拉早（仍受 §27.6 两条保护约束）。这与 §23.6.4、§24.6.3 一致，§23.4.3 中“后续级联”的表述按本条修正。
+4. 手动任务永远只显示冲突，不因任何自动计算改变日期。
+5. 单拖的撤销以一个 `batch_id` 为单位；若相关日期已被后续操作覆盖，撤销返回冲突而不是强写。
+
+### 26.6 导出与回读
+
+- `Start = start_date T08:00`，`Finish = target_date T17:00`；整日工期，不写半天。
+- `PredecessorLink`：`Type` 映射 FS／SS／FF，`LinkLag = lag_minutes × 10`，`LagFormat` 使用工作日。
+- **未验证风险：** 若项目日历不是每天 8 小时，`+2D` 的分钟数需要按日历重算，不能固定 960；同一份 XML 中 `LagFormat=7` 只表示显示单位。上线前需用非 8 小时日历做一次往返验证。
+- 回读 MS Project 文件时只取日期；若时间部分不是 08:00／17:00，记录“时间被舍入”的导入告警，不静默改写。
+- `WBS`／`OutlineNumber` 是否会被 MS Project 的 WBS 代码定义覆盖，仍需桌面版验证。
+
+### 26.7 验收补充
+
+1. 无前置的自动任务在单拖和整排后都保持原开始日，不被拉到项目开始日。
+2. 向左拖动自动任务，后置项不前移；向右拖动，后置项按依赖后推。
+3. `3FS+0D` 的后置开始日 = 前置完成日的下一个工作日。
+4. `start_date` 落到周末／假日时按 §26.2 吸附并给出提示。
+5. `lag_minutes` 不是 480 整数倍时接口返回 400。
+6. 导出 XML 的 Start／Finish 为对应日期的 08:00／17:00，回读后日期不变。
+
+**2026-12-12 实测（v1.21 模型）：** 将 Task 3 向左拖 3 天到 2027-01-01 后，Task 4 保持 2027-01-11 → 2027-01-12，没有被提前，提示“已更新 1 项日期”；向右拖 1 天，Task 4 被推到 2027-01-12 → 2027-01-13，提示“已更新 2 项日期”；点击撤销后两项恢复原日期，全程无确认弹窗，控制台错误为 `[]`。
+
+## 27. v1.22→v1.23 纯图形依赖操作与 SF
+
+> **本章结论：甘特右侧的依赖关系不再有任何编辑弹窗，全部由图形操作完成；补齐 SF，使四种关系与 MS Project 完全对齐。** 本章优先于 §26.3、§26.5 中“首版不开放 SF”“建链不改日期”的旧口径。
+
+### 27.1 为什么去掉弹窗
+
+v1.21 及之前的实现里，双击连线会弹出“编辑排期依赖”表单（类型下拉＋Lag 输入＋删除按钮）。这与 ClickUp 的操作习惯相反，也把“看图”和“改关系”割裂成两步。v1.22 的交互原则：
+
+1. **看到即能改**：连线的类型由“从哪个端拖出、落到目标条的哪一半”决定，不需要先选类型再连线。
+2. **不需要确认**：建链、改类型、删链都是单次操作立即生效，配合 toast 的“撤销”。
+3. **图形与表格同源**：任何图形操作都会同步写回左栏“前置任务”单元格（`3FS+2D` 形式），反之在单元格里改表达式也会立刻重画连线。
+4. **Lag 不进弹窗**：Lag 只在左栏单元格里以 `±nD` 编辑，图形层只表达“有没有这条关系、是什么类型”。
+
+### 27.2 落点矩阵：一次拖拽定四种类型
+
+前置条件：只有**叶工作项**（非摘要行）显示端口，摘要行（项目／阶段）不参与依赖。
+
+| 从 | 落到目标条左半区 | 落到目标条右半区 |
+| --- | --- | --- |
+| **完成端**（条右缘圆点） | `FS` 完成后才能开始 | `FF` 完成后才能完成 |
+| **开始端**（条左缘圆点） | `SS` 开始后才能开始 | `SF` 开始前必须完成 |
+
+补充规则：
+
+1. 拖到自身、拖到空白、拖到摘要行都拒绝，提示“请将关系落到另一个叶工作项”，不产生脏数据。
+2. 同一有序对（source → target）重复连线时**不报错、不重复建**，而是把已有关系的类型改成落点对应的类型（Lag 保留）；要表达反方向依赖，需要从另一端拖。
+3. 落点判定以目标条中心线为界，判定只在 `mouseup` 时做一次，拖动过程只画虚线预览。
+4. 建链后左栏表达式立即变为 `3FS` / `3SF+2D` 这类唯一表达，保证“图”和“表”不会出现两套真相。
+5. **起止边由类型决定，不能统一从右缘出发**：`SS`／`SF` 从前置**左缘**出线，`FS`／`FF` 从前置**右缘**出线；`FS`／`SS` 落到后置**左缘**（箭头向右），`FF`／`SF` 落到后置**右缘**（箭头向左）。每条线先向外走出 14 px 的短桩，再沿“行间空隙”走一段水平主线，最后折进目标边缘，全程正交折线、不压任务条，也不穿过前置条自身。
+6. **转角必须是圆角**：所有折点用 7 px 半径的二次曲线倒角，直角会让人误以为是“表格边框”。路径由 `L`＋`Q` 交替组成，例如 `M 236 100 L 243 100 Q 250 100 250 107 …`。
+7. **线上不写任何文字**：`+2D`、`SS` 这类标注一律不画在线身。类型和 Lag 只在左栏“前置任务”单元格里以 `3FS+2D` 表达，连线只承担“方向＋冲突”两个信息（箭头方向、红色虚线）。
+
+### 27.3 删除关系：悬停时把“×”放在光标旁
+
+第一版把“×”固定画在“连线中点”，看着不自然——用户的手指并不在那里。ClickUp 之所以自然，**是因为删除件出现在鼠标当前所在的位置**：指针压到线上，光标旁边立刻出现一个 ×，点下去就删。v1.22 按这个规则重做：
+
+1. **以光标为圆心**：`mousemove` 把 18 px 的圆形“×”定位到 `left = x − 9`、`top = y − 9`，即 X 的中心正好落在指针尖上；指针沿线滑动，× 始终压在指尖下，不偏不倚（v1.22 第二轮曾做“右上 9／11 px 偏移”，第三轮按实机截图纠正为居中）。
+2. **离开即消失**：指针离开连线 140 ms 后自动隐藏，不残留（截图里曾出现“× 停在连线中点不动”，就是隐藏计时未生效）。
+3. **点哪儿都删**：× 自身 `pointer-events:none`，真正的删除动作绑在连线本体上（12 px 透明命中带，`cursor:pointer`，`title="点击连线删除依赖"`）。这样“指针压住 ×→× 隐藏→再移回→× 复现”的闪烁被彻底消除，用户看到哪儿就点哪儿。
+4. **没有选中态**：不引入“选中—按 Delete—双击”等规则，规则只有一条：指到线上出 ×，点一下删。
+5. **删除只删关系**：日期不回退，toast 提供“撤销”，撤销同时恢复关系与被删前日期快照。
+6. **层级顺序**：日历底纹（0）＜ 依赖线（3）＜ 任务条（5）＜ 端口／缩放手柄（9～10）＜ × 图层（12，`pointer-events:none`）。连线不压任务条，条上的手柄与端口也不会被连线的透明命中带抢走。
+
+顺带修掉一个更隐蔽的缺陷：连线 12 px 的透明命中区原本压在端口圆点上，从端点拖新线时 `elementFromPoint` 命中的是 `dep-hit` 而不是 `port`，表现为“端口拖不动”。现在任务条层级高于连线（连线在下、条在上），端口移到条外 4～11 px 的区段，与缩放手柄互不重叠。
+
+### 27.4 任务条三段式：平移、缩放、连线
+
+Plane 原生的手感是“条身拖动＝改日期，边缘拖动＝改工期，端点小圆＝拉关系”。v1.22 保留这三段式，并在 22 px 高的条上做明确分区：
+
+| 命中区 | 视觉 | 拖动结果 |
+| --- | --- | --- |
+| 条身中间（约 60%） | `cursor: grab` | 整条平移：开始日与完成日同时顺延，工期不变 |
+| 左缘 7 px | `cursor: ew-resize` | 改开始日，完成日不动，工期随之增减（最小 1 天） |
+| 右缘 7 px | `cursor: ew-resize` | 改完成日，开始日不动，工期随之增减（最小 1 天） |
+| 左右端点小圆（条外 4～11 px，悬停显现） | `cursor: crosshair` | 拖出依赖连线（§27.2 的 2×2 矩阵） |
+
+实现要点：
+
+1. 两个手柄是条内的绝对定位子元素，`z-index` 低于端点圆点，宽度 7 px；端口圆点整体外移到条外，二者不再抢命中区（这正是第一版“想拉边却拉出关系”的原因）。
+2. 缩放是**基于工期**的计算：右缘 `工期 = 原工期 + Δ天`，左缘 `工期 = 原工期 − Δ天`，再反推开始／完成日，因此不会出现“日期变了工期没变”的漂移。
+3. 拖动过程实时改条的 `left/width` 做预览，`mouseup` 才写回并触发一次级联；和条身平移一样是单次操作＋撤销。
+4. 摘要行（项目／阶段）不显示手柄和端口，只能折叠，不参与排期。
+
+### 27.5 成员入口：两级，不在甘特里建人
+
+甘特里的“负责人”只是选择器，成员本身由 Plane 管理，入口有两级：
+
+1. **工作区设置 → 成员**：把同事加进工作区，分配工作区角色（Owner／Admin／Member／Guest）。
+2. **项目设置 → 成员**：把工作区成员加入本项目，决定谁能出现在该项目的负责人下拉里。
+3. 甘特列、工作项侧栏“负责人”读的是同一份项目成员列表，不会出现“甘特能选、详情不能选”的错位；也没有“甘特专用成员”这种第二套数据。
+
+模型里新增了右上角“👥 项目成员”入口，点开可看到成员清单与这两级入口的说明；真实环境对应 `/项目/settings/members`，跳转由前端路由接管。
+
+### 27.6 SF：语义、实测与两条保护
+
+**语义（与 MS Project 一致）**：`A SF B` 表示“B 必须不晚于 A 开始前完成”，即 B 的完成受 A 的**开始**约束，方向上会把 B 往前拉。
+
+MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3 开始 2027-01-04 08:00）：
+
+| 场景 | 后置任务结果 | 说明 |
+| --- | --- | --- |
+| `SF+0D` | 2026-12-31 → 2027-01-01 | 完成落在前置开始前的最后一个工作日 |
+| `SF+1D` | 2027-01-01 → 2027-01-04 17:00 | 正 Lag 把完成日往后放，可越过前置开始当天 17:00 |
+| `SF-1D` | 2026-12-30 → 2026-12-31 | 负 Lag 再往前一个工作日 |
+| MSPDI 回写 | `PredecessorUID=1`、`Type=2`、`LinkLag=0`、`LagFormat=7` | SF 的 `Type` 常量是 **2**；FS=1、SS=3、FF=0 |
+
+据此确定两条保护，缺一不可：
+
+1. **不早于项目开始日**：SF 反推出的后置开始日若早于项目开始日 08:00，**不写入任何日期**，只把这条关系标为冲突（红色虚线＋左栏红字）。因为这种结果已经不是“排期”，而是把任务排到了项目开始之前，属于数据错误。
+2. **显式画 SF 才允许拉早**：用户画出 SF 就是在表达“我要把它提前”，所以建立 SF 允许把后置提前；而**手动拖动任务条仍然只后推、不提前**（§26.5）。两个口径不冲突：一个是“改关系”的显式意图，一个是“挪日期”的隐式副作用。
+
+另外，SF 与 FS 同时存在同一有序对时按“改类型”处理（§27.2），从根上避免 FS 与 SF 互相矛盾；若跨任务形成 A→B→C→A 的矛盾环，级联会检测状态震荡并停止，提示“依赖相互矛盾，已停止级联”，不写入半成品结果。
+
+### 27.7 建链即重排：一次操作、一个变化集、一个撤销
+
+1. `endLink` 落定后立刻执行一次增量级联（只从这条关系出发，`forceIds` 保证即使源日期没变也求值一次），随后渲染新日期。
+2. 升序（FS／SS／FF）只**后推**目标；`SF` 允许**前拉**，但受 §27.6 两条保护限制。
+3. 结果通过统一的 `applyGraphChange` 落地：它在同一个动作里完成“替换任务快照 → 重算摘要 → 重绘 → 弹 toast（含撤销）”，撤销会把任务与关系一起回滚，避免出现“关系撤了、日期没回”的半状态。
+4. toast 分级提示：有日期变化说“已更新 N 项日期”；有冲突说“N 项日期冲突待处理”；震荡说“依赖相互矛盾，已停止级联”。冲突不阻断保存，只阻断“悄悄改日期”。
+5. 循环上限 50 轮，并用“日期签名集合”判重，防止两条关系互相推拉导致浏览器卡死。
+
+### 27.8 在 Plane 现有前端的落点
+
+不改 Plane 甘特组件本身，按既有路线（§24）落在三处：
+
+| 层 | 改动 |
+| --- | --- |
+| 前端（`apps/web` 甘特） | 端口拖拽、落点半区判定、悬停删除图层、连线样式（冲突红虚线）、toast 撤销；表达式的双向同步复用现有“前置任务”单元格 |
+| API（`apps/api`） | `IssueScheduleDependency` 增加 `type`（`FS/SS/FF/SF`）与 `lag_minutes`（480 的整数倍）、唯一约束 `(issue, predecessor, deleted_at)`；新建／改类型／删除三支接口都返回 `plan_version` 与变化集 |
+| 排期服务（Java／MPXJ） | 把 `type` 映射为 MSPDI `Type`（FS=1、SS=3、FF=0、SF=2）；单链操作用增量级联，整项目重排仍走 `dry_run` → `apply`，两者共用同一份约束口径 |
+
+**跨视图影响不变**：日期仍写 `start_date`／`target_date`，任务列表、看板、日历、详情页读到的就是新日期；视图本身不需要改造，但按日期排序的卡片会移动，这一点继续在预览弹窗里显式提示（§24.8）。
+
+### 27.9 v1.23 验收（已实测）
+
+在 `ui-design-runs/gantt-component-validation/统一甘特计划模型.html` 上用真实指针操作验证：
+
+| 项 | 结果 |
+| --- | --- |
+| 完成端 → 左半区 | 建 `3FS`，左栏表达式同步，toast“已创建 3FS” |
+| 完成端 → 右半区 | 建 `3FF`，同一有序对改类型而非新增 |
+| 开始端 → 左半区 | 建 `3SS` |
+| 开始端 → 右半区 | 建 `3SF`；`+2D` 时后置被拉到 01-04 → 01-05 且无冲突 |
+| `3SF`（0 Lag） | 反推开始日早于项目开始日 → 日期不变、标 1 项冲突、红色虚线 |
+| 线型起止点 | `3SS` 路径 `M 124 …`（前置左缘）左出、左进；`3FF` 右出、右进（箭头向左）；`3SF` 左出、右进；三种都走行间空隙不压任务条 |
+| 圆角 | 路径为 `L`＋`Q` 交替，折点半径 7 px，实测 `M 236 100 L 243 100 Q 250 100 250 107 …` |
+| 线上标注 | 连线上无任何文字（`.lag-label` 数量为 0），类型／Lag 只在左栏单元格 |
+| 悬停定位 | 指针落在连线 (751, 403) 时，`.dep-chip` 圆心测得 (751, 403)，即 X 正好压在指尖；指针移开 140 ms 后消失 |
+| 点击线身删除 | 在 (751, 403) 单击（命中 12 px 透明带而非 × 本身）：`.dep-group` 1 → 0，toast `已删除依赖关系，日期保持不变`＋撤销按钮，× 同步消失 |
+| 右缘缩放 | 拖右端 3 天：`01-11 → 01-12` 变 `01-11 → 01-14`，toast“调整完成日 · 工期 4 天” |
+| 左缘缩放 | 拖左端 2 天：变 `01-13 → 01-14`，toast“调整开始日 · 工期 2 天”，完成日不动 |
+| 条身平移 | 拖条身 +1 天：`01-14 → 01-18`（跳过周末），工期不变，toast“拖动 +1 天” |
+| 成员入口 | 右上角“👥 项目成员”打开成员清单，并说明工作区／项目两级入口 |
+| 撤销 | 关系类型与全部日期一起回滚 |
+| 拖动任务条后违反 SF | 立即提示“1 项日期冲突待处理”，不自动回拉 |
+| 控制台 | `[]`，无异常 |
+
+**仍待后端验证（不阻塞本版交互）**：SF 在真实 `IssueScheduleDependency` 上的往返（Plane → MSPDI → MPXJ → 回写）需用桌面版 MS Project 打开 XML 复核一次 `Type=2` 与完成日；跨时区、非 8 小时项目日历下的 SF+ND 分钟数换算同样待验证（与 §26.6 的未验证风险同批处理）。

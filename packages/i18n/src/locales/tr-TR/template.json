@@ -328,6 +328,62 @@
         "work_item": "Şablon bulunamadı.",
         "project": "Şablon bulunamadı."
       }
+    },
+    "list": {
+      "updated_by": "{name} tarafından değiştirildi",
+      "updated_by_unknown": "Bilinmeyen bir kullanıcı tarafından değiştirildi",
+      "updated_at": "{date} tarihinde değiştirildi",
+      "duplicate": "Çoğalt",
+      "more": "Diğer işlemler",
+      "copy_name": "{name} kopyası",
+      "empty": {
+        "archived": "Arşivlenen şablonlar burada görünür."
+      },
+      "tabs": {
+        "all": "Tümü",
+        "work_item": "İş öğeleri",
+        "page": "Sayfalar",
+        "archived": "Arşivlenmiş",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "İş öğesi",
+        "page": "Sayfa",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Şablon kaydedilemedi.",
+        "action_failed": "İşlem başarısız. Tekrar deneyin."
+      },
+      "toasts": {
+        "duplicated": "Şablon çoğaltıldı",
+        "archived": "Şablon arşivlendi",
+        "restored": "Şablon geri yüklendi",
+        "page_created": "Şablondan sayfa oluşturuldu"
+      },
+      "fields": {
+        "default_title": "Varsayılan başlık",
+        "default_content": "Varsayılan içerik"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

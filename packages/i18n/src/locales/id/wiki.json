@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "Search wiki pages",
+    "tabs": {
+      "all": "All",
+      "wiki": "Standalone",
+      "project": "Project pages",
+      "archived": "Archived"
+    },
+    "empty": {
+      "title": "No pages yet",
+      "description": "Pages created in this workspace's projects appear here.",
+      "page_body": "This page has no content yet.",
+      "page_not_found": "Halaman tidak ditemukan",
+      "page_not_found_hint": "Halaman ini tidak ada atau Anda tidak memiliki izin untuk melihatnya.",
+      "filtered_title": "Tidak ada halaman yang cocok",
+      "filtered_description": "Coba pencarian lain atau hapus filter."
+    },
+    "source": {
+      "wiki": "Standalone",
+      "project": "Project"
+    },
+    "badges": {
+      "page_archived": "Page archived",
+      "project_archived": "Project archived"
+    },
     "upgrade_flow": {
       "title": "Tingkatkan untuk membuka Wiki",
       "description": "Buka halaman publik, riwayat versi, halaman yang dibagikan, kolaborasi real-time, dan halaman ruang kerja untuk wiki, dokumen seluruh perusahaan, dan basis pengetahuan dengan Plane Pro.",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "Halaman bertingkat memerlukan paket berbayar. Tingkatkan untuk membukanya."
+    },
+    "create": {
+      "button": "New wiki page",
+      "title": "New wiki page",
+      "name": "Title",
+      "name_placeholder": "Untitled",
+      "access": "Visibility",
+      "access_public": "All workspace members",
+      "access_private": "Only me",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "name_required": "Please enter a page title.",
+      "create_failed": "Could not create the page. Please try again.",
+      "created": "Page created"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Restore",
+      "archived_toast": "Page archived",
+      "unarchived_toast": "Page restored"
+    },
+    "toolbar": {
+      "favorites": "Hanya favorit",
+      "project_filter": "Proyek",
+      "all_projects": "Semua proyek",
+      "grouped": "Dikelompokkan menurut sumber",
+      "ungrouped": "Tanpa pengelompokan",
+      "group_by_source": "Kelompokkan menurut sumber",
+      "sort_updated_at": "Terakhir diubah",
+      "sort_created_at": "Dibuat",
+      "sort_name": "Nama",
+      "expand": "Perluas",
+      "collapse": "Ciutkan",
+      "updated_by": "Diubah oleh {name}",
+      "updated_by_unknown": "Diubah oleh pengguna tak dikenal",
+      "updated_at": "Diubah {date}",
+      "add_to_folder": "Add to folder",
+      "no_folders": "No folders yet",
+      "folder_toast": "Added to {name}"
     }
   }
 }

@@ -5,9 +5,11 @@
  */
 
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 // plane utils
 import { cn } from "@plane/utils";
 // hooks
+import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
 import { HEADER_HEIGHT, SIDEBAR_WIDTH } from "../../constants";
@@ -15,7 +17,12 @@ import type { IWeekBlock } from "../../views";
 
 export const WeekChartView = observer(function WeekChartView(_props: any) {
   const { currentViewData, renderView } = useTimeLineChartStore();
+  // router params
+  const { projectId } = useParams<{ projectId: string }>();
+  // store hooks
+  const { isNonWorkingDate } = useProjectCalendar();
   const weekBlocks: IWeekBlock[] = renderView;
+  // Day columns follow the project calendar, so public holidays and make-up days come along too
 
   return (
     <div className={`absolute top-0 left-0 flex h-max min-h-full w-max`}>
@@ -85,7 +92,9 @@ export const WeekChartView = observer(function WeekChartView(_props: any) {
                   })}
                   style={{ width: `${currentViewData?.data.dayWidth}px` }}
                 >
-                  {["sat", "sun"].includes(weekDay?.dayData?.shortTitle) && <div className="h-full bg-surface-2" />}
+                  {projectId && isNonWorkingDate(projectId, null, weekDay.date) && (
+                    <div className="h-full bg-layer-1" />
+                  )}
                 </div>
               ))}
             </div>

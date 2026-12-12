@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Customers",
     "more": "More",
     "hide": "Hide",
     "stickies": "Stickies",
     "your_work": "Your work",
     "projects": "Projects",
     "pages": "Pages",
+    "calendars": "Calendars",
     "new_work_item": "New work item",
     "home": "Home",
     "inbox": "Inbox",
@@ -31,6 +34,10 @@
     "epics": "Epics",
     "upgrade_plan": "Upgrade plan",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "Overview",
+    "templates": "Templates",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

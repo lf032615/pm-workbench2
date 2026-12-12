@@ -5,6 +5,10 @@
  */
 
 export * from "./activity";
+export * from "./calendar";
+export * from "./overview";
 export * from "./project_filters";
 export * from "./projects";
 export * from "./project_link";
+export * from "./milestone";
+export * from "./updates";

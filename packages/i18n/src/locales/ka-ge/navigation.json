@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "კლიენტები",
     "more": "მეტი",
     "hide": "დამალვა",
     "stickies": "Stickies",
     "your_work": "შენი სამუშაო",
     "projects": "პროექტები",
     "pages": "გვერდები",
+    "calendars": "კალენდრები",
     "new_work_item": "ახალი სამუშაო ელემენტი",
     "home": "მთავარი",
     "inbox": "შეტყობინებები",
@@ -31,6 +34,10 @@
     "epics": "Epics",
     "upgrade_plan": "Upgrade plan",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "მიმოხილვა",
+    "templates": "შაბლონები",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

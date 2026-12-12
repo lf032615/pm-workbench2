@@ -192,7 +192,8 @@
       "account": "Аккаунт",
       "miscellaneous": "Прочее",
       "preferences": "Настройки",
-      "help": "Помощь"
+      "help": "Помощь",
+      "recents": "Recently visited"
     }
   }
 }

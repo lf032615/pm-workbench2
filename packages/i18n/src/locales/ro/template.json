@@ -328,6 +328,62 @@
         "work_item": "Nu s-au găsit șabloane.",
         "project": "Nu s-au găsit șabloane."
       }
+    },
+    "list": {
+      "updated_by": "Modificat de {name}",
+      "updated_by_unknown": "Modificat de un utilizator necunoscut",
+      "updated_at": "Modificat la {date}",
+      "duplicate": "Duplică",
+      "more": "Mai multe acțiuni",
+      "copy_name": "Copie {name}",
+      "empty": {
+        "archived": "Șabloanele arhivate apar aici."
+      },
+      "tabs": {
+        "all": "Toate",
+        "work_item": "Elemente de lucru",
+        "page": "Pagini",
+        "archived": "Arhivate",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Element de lucru",
+        "page": "Pagină",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Șablonul nu a putut fi salvat.",
+        "action_failed": "Acțiunea a eșuat. Încearcă din nou."
+      },
+      "toasts": {
+        "duplicated": "Șablon duplicat",
+        "archived": "Șablon arhivat",
+        "restored": "Șablon restabilit",
+        "page_created": "Pagină creată din șablon"
+      },
+      "fields": {
+        "default_title": "Titlu implicit",
+        "default_content": "Conținut implicit"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

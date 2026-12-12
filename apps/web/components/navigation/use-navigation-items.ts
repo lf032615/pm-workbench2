@@ -7,7 +7,14 @@
 import { useMemo, useCallback } from "react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
-import { CyclesOutline, ModuleOutline, PagesOutline, ViewsOutline, WorkItemsOutline } from "@makeplane/propel/icons";
+import {
+  CalendarOutline,
+  CyclesOutline,
+  ModuleOutline,
+  PagesOutline,
+  ViewsOutline,
+  WorkItemsOutline,
+} from "@makeplane/propel/icons";
 import type { EUserProjectRoles, IPartialProject } from "@plane/types";
 import type { TNavigationItem } from "@/components/navigation/tab-navigation-root";
 
@@ -74,6 +81,16 @@ export const useNavigationItems = ({
         sortOrder: 4,
       },
       {
+        i18n_key: "sidebar.calendars",
+        key: "calendars",
+        name: "Calendars",
+        href: `/${workspaceSlug}/projects/${projectId}/calendars`,
+        icon: CalendarOutline,
+        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
+        shouldRender: project?.calendar_view !== false,
+        sortOrder: 5,
+      },
+      {
         i18n_key: "sidebar.pages",
         key: "pages",
         name: "Pages",
@@ -81,7 +98,7 @@ export const useNavigationItems = ({
         icon: PagesOutline,
         access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER, EUserPermissions.GUEST],
         shouldRender: !!project?.page_view,
-        sortOrder: 5,
+        sortOrder: 6,
       },
     ],
     [project]

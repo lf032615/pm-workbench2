@@ -328,6 +328,62 @@
         "work_item": "Geen sjablonen gevonden.",
         "project": "Geen sjablonen gevonden."
       }
+    },
+    "list": {
+      "updated_by": "Gewijzigd door {name}",
+      "updated_by_unknown": "Gewijzigd door onbekende gebruiker",
+      "updated_at": "Gewijzigd op {date}",
+      "duplicate": "Dupliceren",
+      "more": "Meer acties",
+      "copy_name": "Kopie van {name}",
+      "empty": {
+        "archived": "Gearchiveerde sjablonen verschijnen hier."
+      },
+      "tabs": {
+        "all": "Alles",
+        "work_item": "Werkitems",
+        "page": "Pagina's",
+        "archived": "Gearchiveerd",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Werkitem",
+        "page": "Pagina",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Sjabloon opslaan mislukt.",
+        "action_failed": "De actie is mislukt. Probeer opnieuw."
+      },
+      "toasts": {
+        "duplicated": "Sjabloon gedupliceerd",
+        "archived": "Sjabloon gearchiveerd",
+        "restored": "Sjabloon hersteld",
+        "page_created": "Pagina gemaakt van sjabloon"
+      },
+      "fields": {
+        "default_title": "Standaardtitel",
+        "default_content": "Standaardinhoud"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

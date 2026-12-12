@@ -6,12 +6,14 @@
 
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 import { ArrowNarrowRightOutline } from "@makeplane/propel/icons";
 // helpers
 import type { IBlockUpdateData, IGanttBlock } from "@plane/types";
 import { cn } from "@plane/utils";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
@@ -33,11 +35,21 @@ export const BlockRow = observer(function BlockRow(props: Props) {
   // states
   const [isHidden, setIsHidden] = useState(false);
   const [isBlockHiddenOnLeft, setIsBlockHiddenOnLeft] = useState(false);
+  // router params
+  const { workspaceSlug } = useParams();
   // store hooks
   const { getBlockById, updateActiveBlockId, isBlockActive } = useTimeLineChartStore();
   const { getIsIssuePeeked } = useIssueDetail();
+  const { fetchedMap, fetchCalendars } = useProjectCalendar();
 
   const block = getBlockById(blockId);
+  const projectId = block?.data?.project_id;
+
+  // Non-working day shading needs the project calendars, fetched once per project
+  useEffect(() => {
+    if (!projectId || !workspaceSlug || fetchedMap[projectId]) return;
+    void fetchCalendars(workspaceSlug.toString(), projectId);
+  }, [projectId, workspaceSlug, fetchedMap, fetchCalendars]);
 
   useEffect(() => {
     const intersectionRoot = document.querySelector("#gantt-container") as HTMLDivElement;

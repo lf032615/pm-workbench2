@@ -43,6 +43,9 @@ from plane.db.models import (
     IssueDescriptionVersion,
     ProjectMember,
     EstimatePoint,
+    ProjectCalendar,
+    Milestone,
+    Release,
 )
 from plane.utils.content_validator import (
     validate_html_content,
@@ -100,6 +103,26 @@ class IssueCreateSerializer(BaseSerializer):
     )
     project_id = serializers.UUIDField(source="project.id", read_only=True)
     workspace_id = serializers.UUIDField(source="workspace.id", read_only=True)
+    # Accepts the plain `calendar_id` the client sends; NULL means "use the project default"
+    calendar_id = serializers.PrimaryKeyRelatedField(
+        source="calendar",
+        queryset=ProjectCalendar.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    # Same write surface convention as calendar_id, so the client always sends `<relation>_id`
+    milestone_id = serializers.PrimaryKeyRelatedField(
+        source="milestone",
+        queryset=Milestone.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    release_id = serializers.PrimaryKeyRelatedField(
+        source="release",
+        queryset=Release.objects.all(),
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Issue
@@ -119,6 +142,11 @@ class IssueCreateSerializer(BaseSerializer):
 
     def get_fields(self):
         fields = super().get_fields()
+        # `calendar_id` is the single write surface for the calendar relation
+        fields.pop("calendar", None)
+        # ... and the same for milestone/release, whose `_id` fields are declared above
+        fields.pop("milestone", None)
+        fields.pop("release", None)
         # is_draft is set when a work item is created, not changed afterwards.
         if self.instance is not None:
             fields["is_draft"].read_only = True
@@ -142,6 +170,13 @@ class IssueCreateSerializer(BaseSerializer):
             and attrs.get("start_date", None) > attrs.get("target_date", None)
         ):
             raise serializers.ValidationError("Start date cannot exceed target date")
+
+        # A milestone or release must belong to the same project as the work item (no cross-project IDs)
+        project_id = self.context.get("project_id")
+        for field in ("milestone", "release"):
+            relation = attrs.get(field, None)
+            if relation is not None and str(relation.project_id) != str(project_id):
+                raise serializers.ValidationError({field: "The selected item belongs to another project."})
 
         # Validate description content for security
         if "description_html" in attrs and attrs["description_html"]:
@@ -195,6 +230,10 @@ class IssueCreateSerializer(BaseSerializer):
             ).exists()
         ):
             raise serializers.ValidationError("Parent is not valid issue_id please pass a valid issue_id")
+
+        # A work item may only follow a calendar that belongs to its own project
+        if attrs.get("calendar") and str(attrs["calendar"].project_id) != str(self.context.get("project_id")):
+            raise serializers.ValidationError("Calendar is not valid for this project")
 
         if (
             attrs.get("estimate_point")
@@ -812,6 +851,9 @@ class IssueSerializer(DynamicBaseSerializer):
             "parent_id",
             "cycle_id",
             "module_ids",
+            "calendar_id",
+            "milestone_id",
+            "release_id",
             "label_ids",
             "assignee_ids",
             "sub_issues_count",
@@ -867,6 +909,9 @@ class IssueListDetailSerializer(serializers.Serializer):
             "sequence_id": instance.sequence_id,
             "project_id": instance.project_id,
             "parent_id": instance.parent_id,
+            "calendar_id": instance.calendar_id,
+            "milestone_id": instance.milestone_id,
+            "release_id": instance.release_id,
             "created_at": instance.created_at,
             "updated_at": instance.updated_at,
             "created_by": instance.created_by_id,

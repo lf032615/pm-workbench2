@@ -6,6 +6,8 @@
       "package.json": ["./package.json"]
     },
     "strictNullChecks": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "target": "ES2022",
     "exactOptionalPropertyTypes": false,
     "noUnusedParameters": false,
     "noUnusedLocals": false,

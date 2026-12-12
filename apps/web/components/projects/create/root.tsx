@@ -34,6 +34,19 @@ export type TCreateProjectFormProps = {
   updateCoverImageStatus: (projectId: string, coverImage: string) => Promise<void>;
 };
 
+/** The upload helpers reject with the API payload rather than an Error, so keep the readable part. */
+const describeUploadError = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  const payload = (error as { data?: unknown } | undefined)?.data;
+  if (typeof payload === "string" && payload) return payload;
+  if (payload && typeof payload === "object") {
+    const candidate = payload as Record<string, unknown>;
+    const message = candidate.error ?? candidate.detail ?? candidate.message;
+    if (typeof message === "string" && message) return message;
+  }
+  return "";
+};
+
 export const CreateProjectForm = observer(function CreateProjectForm(props: TCreateProjectFormProps) {
   const { setToFavorite, workspaceSlug, data, onClose, handleNextStep, updateCoverImageStatus } = props;
   // store
@@ -67,6 +80,8 @@ export const CreateProjectForm = observer(function CreateProjectForm(props: TCre
     formData.identifier = formData.identifier?.toUpperCase();
     const coverImage = formData.cover_image_url;
     let uploadedAssetUrl: string | null = null;
+    // A cover image is cosmetic: its upload must never block project creation
+    let coverUploadError: string | null = null;
 
     if (coverImage) {
       const imageType = getCoverImageType(coverImage);
@@ -81,12 +96,7 @@ export const CreateProjectForm = observer(function CreateProjectForm(props: TCre
           });
         } catch (error) {
           console.error("Error uploading cover image:", error);
-          setToast({
-            type: "error",
-            title: t("toast.error"),
-            message: error instanceof Error ? error.message : "Failed to upload cover image",
-          });
-          return Promise.reject(error);
+          coverUploadError = describeUploadError(error);
         }
       } else {
         formData.cover_image = coverImage;
@@ -108,6 +118,16 @@ export const CreateProjectForm = observer(function CreateProjectForm(props: TCre
           title: t("success"),
           message: t("project_created_successfully"),
         });
+
+        if (coverUploadError !== null) {
+          setToast({
+            type: "error",
+            title: t("toast.error"),
+            message: t("project_calendars.cover_upload_failed", {
+              error: coverUploadError || t("project_calendars.upload_error_unknown"),
+            }),
+          });
+        }
 
         if (setToFavorite) {
           handleAddToFavorites(res.id);

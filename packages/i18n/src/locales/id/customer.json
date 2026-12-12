@@ -1,0 +1,83 @@
+{
+  "customer": {
+    "title": "Customers",
+    "create": "New customer",
+    "create_title": "New customer",
+    "edit_title": "Edit customer",
+    "delete_title": "Delete customer",
+    "delete_confirmation": "Projects and pages stay untouched — they simply stop being grouped under this customer.",
+    "search_placeholder": "Search customers",
+    "empty": {
+      "title": "No customers yet",
+      "description": "Create a customer to gather its projects, pages and wiki in one place.",
+      "search_title": "No matching customers",
+      "search_description": "Try another name, or create this customer.",
+      "no_description": "No description yet.",
+      "projects": "No projects linked yet.",
+      "projects_hint": "Use “Link projects” on the Projects tab to roll projects up here.",
+      "pages": "No project pages yet.",
+      "pages_hint": "Pages created inside this customer's projects show up here.",
+      "wiki": "No standalone wiki pages yet.",
+      "wiki_hint": "Wiki pages that belong to this customer show up here.",
+      "work_items": "No work items yet.",
+      "work_items_hint": "Work items from every project linked to this customer show up here.",
+      "no_projects_to_link": "This workspace has no projects yet."
+    },
+    "fields": {
+      "name": "Customer name",
+      "name_placeholder": "e.g. Acme Corp",
+      "description": "Description",
+      "description_placeholder": "What this customer is about, who the contact is…",
+      "stage": "Stage",
+      "website": "Website",
+      "website_placeholder": "https://example.com",
+      "email": "Contact email",
+      "email_placeholder": "name@example.com"
+    },
+    "stage": {
+      "prospect": "Prospect",
+      "active": "Active",
+      "paused": "Paused",
+      "closed": "Closed"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "work_items": "Work items",
+      "projects": "Projects",
+      "pages": "Pages",
+      "wiki": "Wiki"
+    },
+    "rollup": {
+      "total": "Work items",
+      "completed": "Completed",
+      "open": "Open",
+      "overdue": "Overdue"
+    },
+    "actions": {
+      "create": "Create",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "toasts": {
+      "created": "Customer created",
+      "updated": "Customer updated",
+      "deleted": "Customer deleted"
+    },
+    "errors": {
+      "name_required": "Customer name is required.",
+      "create_failed": "Could not create the customer.",
+      "update_failed": "Could not save the customer.",
+      "delete_failed": "Could not delete the customer.",
+      "link_failed": "Could not link the projects."
+    },
+    "link_projects": "Link projects",
+    "link_projects_title": "Link projects to this customer",
+    "count": {
+      "projects": "{value} projects"
+    },
+    "project_field": "Customer",
+    "no_customer": "No customer"
+  }
+}

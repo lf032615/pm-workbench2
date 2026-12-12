@@ -192,7 +192,47 @@
       "imports": {
         "title": "Importy",
         "heading": "Importy",
-        "description": "Propojte a importujte data z vašich stávajících nástrojů pro řízení projektů pro zefektivnění integrace pracovního postupu."
+        "description": "Propojte a importujte data z vašich stávajících nástrojů pro řízení projektů pro zefektivnění integrace pracovního postupu.",
+        "providers": {
+          "title": "Available sources",
+          "csv": "CSV file",
+          "json": "JSON file",
+          "github": "GitHub",
+          "jira": "Jira",
+          "available": "Available",
+          "unavailable": "Not available",
+          "unsupported_hint": "Remote importers are not enabled on this instance. Export to CSV/JSON first."
+        },
+        "form": {
+          "title": "Import work items",
+          "select_project": "Target project",
+          "choose_file": "Choose file",
+          "no_file": "No file selected",
+          "validate": "Validate",
+          "validating": "Validating…",
+          "import": "Import",
+          "importing": "Importing…",
+          "valid_rows": "{valid} of {total} rows are valid",
+          "errors_title": "Rows with problems",
+          "preview": "Preview (first 10 rows)",
+          "locked_hint": "Pick a target project first."
+        },
+        "history": {
+          "title": "Import history",
+          "empty": "No imports yet.",
+          "project": "Project",
+          "created": "{count} work items created",
+          "status": {
+            "queued": "Queued",
+            "processing": "Processing",
+            "completed": "Completed",
+            "failed": "Failed"
+          }
+        },
+        "toasts": {
+          "completed": "Import completed",
+          "failed": "Import failed"
+        }
       },
       "worklogs": {
         "title": "Pracovní záznamy",
@@ -494,6 +534,38 @@
         "heading": "Skripty",
         "new_script": "Nový skript",
         "description": "Automatizujte své pracovní postupy pomocí vlastních skriptů a pravidel automatizace."
+      },
+      "page_labels": {
+        "title": "Page labels",
+        "description": "Labels used to group and filter Wiki pages. Only admins can change them.",
+        "new": "New label",
+        "empty": "No page labels yet.",
+        "fields": {
+          "name": "Label name",
+          "color": "Color",
+          "description": "Description"
+        },
+        "actions": {
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "delete": {
+          "description": "Delete this label? Pages keep their content; the label is removed from them."
+        },
+        "toasts": {
+          "created": "Label created",
+          "updated": "Label updated",
+          "deleted": "Label deleted"
+        },
+        "filter": {
+          "all": "All labels",
+          "placeholder": "Label"
+        },
+        "page_selector": {
+          "title": "Labels",
+          "empty": "No labels",
+          "manage": "Manage labels"
+        }
       }
     },
     "empty_state": {

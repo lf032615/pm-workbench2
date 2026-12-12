@@ -122,6 +122,9 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
     if (ENABLE_ISSUE_DEPENDENCIES && displayFilters?.layout === EIssueLayoutTypes.GANTT)
       issueFiltersParams["expand"] = "issue_relation,issue_related";
 
+    // 甘特需要拿到子工作项自行做父子折叠，因此始终请求包含子工作项的数据
+    if (displayFilters?.layout === EIssueLayoutTypes.GANTT) issueFiltersParams["sub_issue"] = true;
+
     return issueFiltersParams;
   };
 

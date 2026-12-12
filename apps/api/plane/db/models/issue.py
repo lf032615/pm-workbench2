@@ -167,6 +167,29 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         null=True,
         blank=True,
     )
+    # Working calendar used by this work item. NULL means "use the project default calendar".
+    calendar = models.ForeignKey(
+        "db.ProjectCalendar",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issues",
+    )
+    # Delivery checkpoint and shipped version this work item belongs to (one each).
+    milestone = models.ForeignKey(
+        "db.Milestone",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issues",
+    )
+    release = models.ForeignKey(
+        "db.Release",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issues",
+    )
 
     issue_objects = IssueManager()
 

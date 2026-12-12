@@ -115,6 +115,7 @@ def issue_on_results(
         "sequence_id",
         "project_id",
         "parent_id",
+        "calendar_id",
         "cycle_id",
         "sub_issues_count",
         "created_at",

@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Klienci",
     "more": "Więcej",
     "hide": "Ukryj",
     "stickies": "Karteczki",
     "your_work": "Twoja praca",
     "projects": "Projekty",
     "pages": "Strony",
+    "calendars": "Kalendarze",
     "new_work_item": "Nowy element pracy",
     "home": "Strona główna",
     "inbox": "Skrzynka odbiorcza",
@@ -31,6 +34,10 @@
     "epics": "Epiki",
     "upgrade_plan": "Apgrejduj plan",
     "plane_pro": "Plejn Pro",
-    "business": "Biznes"
+    "business": "Biznes",
+    "overview": "Przegląd",
+    "templates": "Szablony",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

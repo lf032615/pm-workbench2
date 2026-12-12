@@ -19,7 +19,8 @@ import { PageLoader } from "@/components/pages/loaders/page-loader";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // plane web hooks
-import { EPageStoreType, usePageStore } from "@/hooks/store";
+import { useProjectPageStore } from "@/hooks/store";
+import type { EPageStoreType } from "@/hooks/store";
 
 type Props = {
   children: React.ReactNode;
@@ -28,15 +29,15 @@ type Props = {
 };
 
 export const PagesListMainContent = observer(function PagesListMainContent(props: Props) {
-  const { children, pageType, storeType } = props;
+  const { children, pageType } = props;
   // plane hooks
   const { t } = useTranslation();
   // store hooks
   const { currentProjectDetails } = useProject();
   const { isAnyPageAvailable, getCurrentProjectFilteredPageIdsByTab, getCurrentProjectPageIdsByTab, loader } =
-    usePageStore(storeType);
+    useProjectPageStore();
   const { allowPermissions } = useUserPermissions();
-  const { createPage } = usePageStore(EPageStoreType.PROJECT);
+  const { createPage } = useProjectPageStore();
   // states
   const [isCreatingPage, setIsCreatingPage] = useState(false);
   // router

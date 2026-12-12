@@ -5,6 +5,7 @@
  */
 
 import { useMemo } from "react";
+import { mutate } from "swr";
 // plane imports
 import { IS_FAVORITE_MENU_OPEN } from "@plane/constants";
 import { setToast } from "@plane/blocks/toast";
@@ -13,6 +14,8 @@ import { copyUrlToClipboard } from "@plane/utils";
 // hooks
 // store types
 import type { TPageInstance } from "@/store/pages/base-page";
+// services
+import { WIKI_PAGES_SWR_KEY } from "@/services/wiki.service";
 // local storage
 import useLocalStorage from "./use-local-storage";
 
@@ -42,6 +45,7 @@ export const usePageOperations = (
     addToFavorites,
     archived_at,
     duplicate,
+    id: pageId,
     is_favorite,
     is_locked,
     getRedirectionLink,
@@ -51,6 +55,7 @@ export const usePageOperations = (
     lock,
     unlock,
     archive,
+    restore,
   } = page;
   // local storage
   const { setValue: toggleFavoriteMenu, storedValue: isFavoriteMenuOpen } = useLocalStorage<boolean>(
@@ -60,6 +65,30 @@ export const usePageOperations = (
   // page operations
   const pageOperations: TPageOperations = useMemo(() => {
     const pageLink = getRedirectionLink();
+
+    /**
+     * Re-read the page after a server-side state change.
+     *
+     * Archive / restore / lock / visibility are written through their own
+     * endpoints, but the page detail is also revalidated on window focus. A fetch
+     * that started before the write can land after it and push the previous
+     * `archived_at` / `is_locked` / `access` back into the store, leaving the
+     * header badge and the editor's read-only state out of sync until reload.
+     * Revalidating once the write resolved makes the last read authoritative.
+     */
+    const revalidatePageDetails = () =>
+      mutate((key) => typeof key === "string" && key.endsWith(`_${pageId}`), undefined, { revalidate: true });
+
+    /**
+     * Archive / restore change *which* rows a list should contain, and the wiki
+     * list is served by its own read key, so it has to be re-read as well.
+     */
+    const revalidatePageLists = () =>
+      mutate(
+        (key) => Array.isArray(key) && key[0] === WIKI_PAGES_SWR_KEY,
+        undefined,
+        { revalidate: true }
+      );
 
     return {
       copyLink: async () => {
@@ -94,6 +123,7 @@ export const usePageOperations = (
           if (access === EPageAccess.PUBLIC)
             await makePrivate({});
           else await makePublic({});
+          await revalidatePageDetails();
           setToast({
             type: "success",
             title: "Success!",
@@ -110,7 +140,9 @@ export const usePageOperations = (
       toggleArchive: async () => {
         if (archived_at) {
           try {
-            await archive({ shouldSync: true, archived_at: null });
+            await restore({});
+            await revalidatePageDetails();
+            await revalidatePageLists();
             setToast({
               type: "success",
               title: "Success!",
@@ -126,6 +158,8 @@ export const usePageOperations = (
         } else {
           try {
             await archive({});
+            await revalidatePageDetails();
+            await revalidatePageLists();
             setToast({
               type: "success",
               title: "Success!",
@@ -144,6 +178,7 @@ export const usePageOperations = (
         if (is_favorite) {
           try {
             await removePageFromFavorites();
+            await revalidatePageLists();
             setToast({
               type: "success",
               title: "Success!",
@@ -159,6 +194,7 @@ export const usePageOperations = (
         } else {
           try {
             await addToFavorites();
+            await revalidatePageLists();
             if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
             setToast({
               type: "success",
@@ -178,6 +214,7 @@ export const usePageOperations = (
         if (is_locked) {
           try {
             await unlock({});
+            await revalidatePageDetails();
             setToast({
               type: "success",
               title: "Success!",
@@ -193,6 +230,7 @@ export const usePageOperations = (
         } else {
           try {
             await lock({});
+            await revalidatePageDetails();
             setToast({
               type: "success",
               title: "Success!",
@@ -212,13 +250,20 @@ export const usePageOperations = (
     access,
     addToFavorites,
     archived_at,
+    archive,
+    restore,
     duplicate,
     getRedirectionLink,
     is_favorite,
     is_locked,
     isFavoriteMenuOpen,
+    lock,
+    makePrivate,
+    makePublic,
+    pageId,
     removePageFromFavorites,
     toggleFavoriteMenu,
+    unlock,
   ]);
   return {
     pageOperations,

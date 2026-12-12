@@ -10,6 +10,7 @@ export * from "./auth";
 export * from "./calendar";
 export * from "./chart";
 export * from "./cycle";
+export * from "./customer";
 export * from "./dashboard";
 export * from "./emoji";
 export * from "./endpoints";

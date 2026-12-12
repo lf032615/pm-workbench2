@@ -14,14 +14,21 @@ type TSidebarPropertyListItemProps = {
   children: ReactNode;
   appendElement?: ReactNode;
   childrenClassName?: string;
+  /** Label column width. Defaults to the work item detail sidebar gutter (7.5rem). */
+  labelWidthClassName?: string;
 };
 
 export function SidebarPropertyListItem(props: TSidebarPropertyListItemProps) {
-  const { icon: Icon, label, children, appendElement, childrenClassName } = props;
+  const { icon: Icon, label, children, appendElement, childrenClassName, labelWidthClassName } = props;
 
   return (
     <div className="flex items-start gap-2">
-      <div className="flex min-h-8 w-30 shrink-0 items-center text-body-xs-regular text-tertiary">
+      <div
+        className={cn(
+          "flex min-h-8 shrink-0 items-center text-body-xs-regular text-tertiary",
+          labelWidthClassName ?? "w-30"
+        )}
+      >
         {/* Top-aligned so the icon stays beside the first line when a long label wraps. */}
         <div className="flex h-full w-full items-start gap-1.5">
           <span className="shrink-0 py-0.5">

@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Clienți",
     "more": "Mai multe",
     "hide": "Ascunde",
     "stickies": "Notițe",
     "your_work": "Munca ta",
     "projects": "Proiecte",
     "pages": "Documentație",
+    "calendars": "Calendare",
     "new_work_item": "Activitate nouă",
     "home": "Acasă",
     "inbox": "Căsuță de mesaje",
@@ -31,6 +34,10 @@
     "epics": "Epice",
     "upgrade_plan": "Actualizare plan",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "Prezentare generală",
+    "templates": "Șabloane",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

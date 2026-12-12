@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Клиенти",
     "more": "Още",
     "hide": "Скриване",
     "stickies": "Stickies",
     "your_work": "Вашата работа",
     "projects": "Проекти",
     "pages": "Страници",
+    "calendars": "Календари",
     "new_work_item": "Нов работен елемент",
     "home": "Начало",
     "inbox": "Входяща кутия",
@@ -31,6 +34,10 @@
     "epics": "Епици",
     "upgrade_plan": "Надграждане на плана",
     "plane_pro": "Plane Pro",
-    "business": "Business"
+    "business": "Business",
+    "overview": "Преглед",
+    "templates": "Шаблони",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Zákazníci",
     "more": "Viac",
     "hide": "Skryť",
     "stickies": "Poznámky",
     "your_work": "Vaša práca",
     "projects": "Projekty",
     "pages": "Stránky",
+    "calendars": "Kalendáre",
     "new_work_item": "Nová pracovná položka",
     "home": "Domov",
     "inbox": "Doručená pošta",
@@ -31,6 +34,10 @@
     "epics": "Epiky",
     "upgrade_plan": "Apgrejd plán",
     "plane_pro": "Plejn Pro",
-    "business": "Biznis"
+    "business": "Biznis",
+    "overview": "Prehľad",
+    "templates": "Šablóny",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

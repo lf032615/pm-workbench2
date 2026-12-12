@@ -63,6 +63,12 @@ export type TBaseIssue = {
   cycle_id: string | null;
   module_ids: string[] | null;
   type_id: string | null;
+  /** Working calendar of this work item; null means "use the project default calendar" */
+  calendar_id?: string | null;
+  /** Project milestone this work item belongs to; null means unassigned */
+  milestone_id?: string | null;
+  /** Release (shippable version) this work item is planned into; null means unassigned */
+  release_id?: string | null;
 
   created_at: string;
   updated_at: string;

@@ -6,7 +6,9 @@ from .analytic import AnalyticView
 from .api import APIActivityLog, APIToken
 from .asset import FileAsset
 from .base import BaseModel
+from .calendar import ProjectCalendar, ProjectCalendarException, PublicHolidaySource
 from .cycle import Cycle, CycleIssue, CycleUserProperties
+from .customer import Customer
 from .deploy_board import DeployBoard
 from .draft import (
     DraftIssue,
@@ -52,16 +54,22 @@ from .page import Page, PageLabel, PageLog, ProjectPage, PageVersion
 from .project import (
     Project,
     ProjectBaseModel,
+    Milestone,
+    Release,
     ProjectIdentifier,
+    ProjectLink,
     ProjectMember,
     ProjectMemberInvite,
     ProjectNetwork,
     ProjectPublicMember,
+    ProjectUpdate,
+    ProjectUpdateHealth,
     ProjectUserProperty,
 )
 from .session import Session
 from .social_connection import SocialLoginConnection
 from .state import State, StateGroup, DEFAULT_STATES
+from .template import WorkspaceTemplate
 from .user import Account, Profile, User, BotTypeEnum
 from .view import IssueView
 from .webhook import Webhook, WebhookLog

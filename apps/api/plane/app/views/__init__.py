@@ -24,6 +24,29 @@ from .project.member import (
     ProjectMemberPreferenceEndpoint,
 )
 
+from .project.overview import (
+    ProjectOverviewEndpoint,
+)
+
+from .project.attachments import (
+    ProjectAttachmentDetailEndpoint,
+    ProjectAttachmentsEndpoint,
+)
+
+from .project.milestone import (
+    ProjectMilestoneDetailEndpoint,
+    ProjectMilestonesEndpoint,
+    ProjectReleaseDetailEndpoint,
+    ProjectReleasesEndpoint,
+)
+
+from .project.updates import (
+    ProjectLinkDetailEndpoint,
+    ProjectLinksEndpoint,
+    ProjectUpdateDetailEndpoint,
+    ProjectUpdatesEndpoint,
+)
+
 from .user.base import (
     UserEndpoint,
     UpdateUserOnBoardedEndpoint,
@@ -33,6 +56,15 @@ from .user.base import (
 
 
 from .base import BaseAPIView, BaseViewSet
+
+from .calendar.base import (
+    CalendarPublicHolidayImportEndpoint,
+    CalendarPublicHolidayPreviewEndpoint,
+    ProjectCalendarViewSet,
+)
+
+from .customer.base import CustomerOverviewEndpoint, CustomerViewSet
+from .template.base import WorkspaceTemplateViewSet
 
 from .workspace.base import (
     WorkSpaceViewSet,
@@ -66,6 +98,11 @@ from .workspace.invite import (
     UserWorkspaceInvitationsViewSet,
 )
 from .workspace.label import WorkspaceLabelsEndpoint
+from .workspace.page_label import (
+    WorkspacePageLabelDetailEndpoint,
+    WorkspacePageLabelEndpoint,
+    WorkspacePageLabelsEndpoint,
+)
 from .workspace.state import WorkspaceStatesEndpoint
 from .workspace.user import (
     UserLastProjectWithWorkspaceEndpoint,
@@ -176,6 +213,12 @@ from .page.base import (
 )
 from .page.version import PageVersionEndpoint
 from .page.live import PageLiveAccessEndpoint
+from .page.workspace import (
+    WorkspacePageDescriptionViewSet,
+    WorkspacePageDuplicateEndpoint,
+    WorkspacePageVersionEndpoint,
+    WorkspacePageViewSet,
+)
 
 from .search.base import GlobalSearchEndpoint, SearchEndpoint
 from .search.issue import IssueSearchEndpoint
@@ -234,3 +277,4 @@ from .error_404 import custom_404_view
 from .user.base import AccountEndpoint, ProfileEndpoint, UserSessionEndpoint
 
 from .timezone.base import TimezoneEndpoint
+from .wiki.base import WorkspaceWikiPageEndpoint

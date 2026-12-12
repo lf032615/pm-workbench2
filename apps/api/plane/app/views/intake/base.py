@@ -54,6 +54,28 @@ from plane.utils.serializers import writable_data
 from plane.db.models.intake import SourceType
 
 
+def ensure_default_intake(slug, project_id):
+    """Return the project intake, creating the default one on first use.
+
+    Upstream only creates the Intake row when the feature is switched on from
+    project settings. The single-user build exposes Intake as a built-in inbox,
+    so opening the page (or filing the first request) has to work without that
+    detour: get-or-create keeps the row unique per project and idempotent.
+    """
+    intake = Intake.objects.filter(workspace__slug=slug, project_id=project_id).first()
+    if intake:
+        return intake
+    project = Project.objects.filter(workspace__slug=slug, pk=project_id).first()
+    if not project:
+        return None
+    return Intake.objects.create(
+        name="Intake",
+        project=project,
+        workspace=project.workspace,
+        is_default=True,
+    )
+
+
 class IntakeViewSet(BaseViewSet):
     serializer_class = IntakeSerializer
     model = Intake
@@ -72,7 +94,9 @@ class IntakeViewSet(BaseViewSet):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def list(self, request, slug, project_id):
-        intake = self.get_queryset().first()
+        intake = self.get_queryset().first() or ensure_default_intake(slug, project_id)
+        if not intake:
+            return Response({"error": "Intake not found"}, status=status.HTTP_404_NOT_FOUND)
         return Response(IntakeSerializer(intake).data, status=status.HTTP_200_OK)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
@@ -176,7 +200,7 @@ class IntakeIssueViewSet(BaseViewSet):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def list(self, request, slug, project_id):
-        intake = Intake.objects.filter(workspace__slug=slug, project_id=project_id).first()
+        intake = ensure_default_intake(slug, project_id)
         if not intake:
             return Response({"error": "Intake not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -268,7 +292,7 @@ class IntakeIssueViewSet(BaseViewSet):
         )
         if serializer.is_valid():
             serializer.save()
-            intake_id = Intake.objects.filter(workspace__slug=slug, project_id=project_id).first()
+            intake_id = ensure_default_intake(slug, project_id)
             # create an intake issue
             intake_issue = IntakeIssue.objects.create(
                 intake_id=intake_id.id,

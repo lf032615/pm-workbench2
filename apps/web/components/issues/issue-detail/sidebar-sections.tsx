@@ -4,21 +4,28 @@
  * See the LICENSE file for details.
  */
 
+import { useCallback, useEffect, useMemo } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import {
+  CalendarOutline,
   CompletedAtOutline,
   CreatedAtOutline,
   CyclesOutline,
   EstimateOutline,
   LabelsOutline,
+  MilestoneOutline,
   ModuleOutline,
   ParentOutline,
+  ReleaseTagOutline,
   UpdatedAtOutline,
   UserOutline,
 } from "@makeplane/propel/icons";
+import { Select } from "@plane/blocks/select";
+import type { SelectVariant } from "@plane/blocks/select";
 import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
+import type { IProjectCalendar } from "@plane/types";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
@@ -28,10 +35,13 @@ import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
+import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 // local imports
 import { IssueCycleSelect } from "./cycle-select";
 import { IssueLabel } from "./label";
+import { IssueMilestoneSelect } from "./milestone-select";
 import { IssueModuleSelect } from "./module-select";
+import { IssueReleaseSelect } from "./release-select";
 import type { TIssueOperations } from "./root";
 import { IssueDetailSidebarGroup } from "./sidebar-group";
 
@@ -49,6 +59,101 @@ const AUDIT_DATE_FORMAT = "MMM d, yyyy h:mma";
 
 const formatAuditDate = (date: string | null | undefined) =>
   date ? renderFormattedDate(new Date(date), AUDIT_DATE_FORMAT) : undefined;
+
+/** Sentinel option row: clearing the pick makes the work item follow the project default calendar. */
+const PROJECT_DEFAULT_CALENDAR_ID = "__project_default_calendar__";
+
+type TCalendarOption = { id: string; name: string };
+
+type TIssueCalendarSelectProps = {
+  workspaceSlug: string;
+  projectId: string;
+  issueId: string;
+  issueOperations: TIssueOperations;
+  calendarId: string | null | undefined;
+  disabled?: boolean;
+  variant: SelectVariant;
+  className?: string;
+};
+
+/**
+ * Work item level working calendar picker. Only work items may change their own calendar here;
+ * the calendar's definition (working days, exceptions) is owned by the project Calendar page.
+ */
+const IssueCalendarSelect = observer(function IssueCalendarSelect(props: TIssueCalendarSelectProps) {
+  const {
+    workspaceSlug,
+    projectId,
+    issueId,
+    issueOperations,
+    calendarId,
+    disabled = false,
+    variant,
+    className,
+  } = props;
+  // store hooks
+  const { t } = useTranslation();
+  const { getCalendarsByProjectId, fetchedMap, fetchCalendars } = useProjectCalendar();
+
+  useEffect(() => {
+    if (!projectId || fetchedMap[projectId]) return;
+    void fetchCalendars(workspaceSlug, projectId);
+  }, [workspaceSlug, projectId, fetchedMap, fetchCalendars]);
+
+  const calendars = getCalendarsByProjectId(projectId);
+  const defaultCalendar: IProjectCalendar | undefined = calendars.find((item) => item.is_default) ?? calendars[0];
+
+  const options: TCalendarOption[] = useMemo(
+    () => [
+      {
+        id: PROJECT_DEFAULT_CALENDAR_ID,
+        name: defaultCalendar
+          ? t("project_calendars.project_default_named", { name: defaultCalendar.name })
+          : t("project_calendars.project_default"),
+      },
+      ...calendars.map((calendar) => ({ id: calendar.id, name: calendar.name })),
+    ],
+    [calendars, defaultCalendar, t]
+  );
+
+  const getValues = useCallback(() => options, [options]);
+
+  const selected =
+    options.find((option) => option.id === (calendarId ?? PROJECT_DEFAULT_CALENDAR_ID)) ?? options[0] ?? null;
+
+  return (
+    <Select<TCalendarOption>
+      getValues={getValues}
+      value={selected}
+      onChange={(nextId) => {
+        void issueOperations.update(workspaceSlug, projectId, issueId, {
+          calendar_id: nextId === PROJECT_DEFAULT_CALENDAR_ID ? null : nextId,
+        });
+      }}
+      disabled={disabled}
+      getOptionValue={(option) => option.id}
+      getOptionLabel={(option) => option.name}
+      getOptionIcon={() => <CalendarOutline className="size-4 shrink-0 text-primary" />}
+      placeholder={t("project_calendars.project_default")}
+      emptyMessage={t("project_calendars.no_calendars_title")}
+      pinSelected={false}
+    >
+      <Select.Trigger<TCalendarOption>
+        variant={variant}
+        disabled={disabled}
+        className={className}
+        prependIcon={<CalendarOutline />}
+        label={(selectedOptions) => selectedOptions[0]?.name ?? t("project_calendars.project_default")}
+      >
+        {(selectedOptions) => (
+          <span className="min-w-0 grow truncate text-left">
+            {selectedOptions[0]?.name ?? t("project_calendars.project_default")}
+          </span>
+        )}
+      </Select.Trigger>
+    </Select>
+  );
+});
 
 /**
  * Work item properties shared by the detail page sidebar and the peek overview: grouped into
@@ -71,7 +176,8 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
   const projectDetails = getProjectById(issue.project_id);
   const createdByDetails = getUserDetails(issue.created_by);
   const createdByName = createdByDetails?.display_name?.includes("-intake") ? "Plane" : createdByDetails?.display_name;
-  const hasProjectStructureProperties = !!projectDetails?.cycle_view || !!projectDetails?.module_view;
+  // milestones/releases always exist for a project, so the group no longer depends on cycle/module views
+  const hasProjectStructureProperties = !!projectDetails;
 
   const auditRows = [
     createdByName ? { key: "created_by", icon: UserOutline, text: `${t("common.created_by")} ${createdByName}` } : null,
@@ -126,6 +232,21 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
             <IssueLabel workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} disabled={disabled} />
           </SidebarPropertyListItem>
 
+          {projectDetails?.calendar_view !== false && (
+            <SidebarPropertyListItem icon={CalendarOutline} label={t("project_calendars.property_label")}>
+              <IssueCalendarSelect
+                workspaceSlug={workspaceSlug}
+                projectId={projectId}
+                issueId={issueId}
+                issueOperations={issueOperations}
+                calendarId={issue.calendar_id}
+                disabled={disabled}
+                variant="select-ghost-md"
+                className="h-8"
+              />
+            </SidebarPropertyListItem>
+          )}
+
           {projectId && areEstimateEnabledByProjectId(projectId) && (
             <SidebarPropertyListItem icon={EstimateOutline} label={t("common.estimate")}>
               <EstimateSelect
@@ -174,6 +295,28 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
                   />
                 </SidebarPropertyListItem>
               )}
+
+              <SidebarPropertyListItem icon={MilestoneOutline} label={t("sidebar.milestones")}>
+                <IssueMilestoneSelect
+                  workspaceSlug={workspaceSlug}
+                  projectId={projectId}
+                  issueId={issueId}
+                  issueOperations={issueOperations}
+                  milestoneId={issue.milestone_id}
+                  disabled={disabled}
+                />
+              </SidebarPropertyListItem>
+
+              <SidebarPropertyListItem icon={ReleaseTagOutline} label={t("sidebar.releases")}>
+                <IssueReleaseSelect
+                  workspaceSlug={workspaceSlug}
+                  projectId={projectId}
+                  issueId={issueId}
+                  issueOperations={issueOperations}
+                  releaseId={issue.release_id}
+                  disabled={disabled}
+                />
+              </SidebarPropertyListItem>
             </IssueDetailSidebarGroup>
           </>
         )}

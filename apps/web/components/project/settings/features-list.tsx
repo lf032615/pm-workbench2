@@ -10,7 +10,7 @@ import { useTranslation } from "@plane/i18n";
 import { setPromiseToast } from "@plane/blocks/toast";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import type { IProject } from "@plane/types";
-import { CyclesOutline, ModuleOutline, PagesOutline, ViewsOutline } from "@makeplane/propel/icons";
+import { CalendarOutline, CyclesOutline, ModuleOutline, PagesOutline, ViewsOutline } from "@makeplane/propel/icons";
 // components
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsHeading } from "@/components/settings/heading";
@@ -64,6 +64,15 @@ const PROJECT_FEATURES_LIST = {
     isPro: false,
     isEnabled: true,
   },
+  calendars: {
+    key: "calendars",
+    property: "calendar_view",
+    title: "Calendars",
+    description: "Manage project working days, holidays, and make-up days.",
+    icon: <CalendarOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
+    isPro: false,
+    isEnabled: true,
+  },
 };
 
 export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: Props) {
@@ -113,7 +122,7 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
           }
           titleAccessory={
             featureItem.isPro ? (
-              <Tooltip label="Pro feature">
+              <Tooltip label="Pro 功能">
                 <UpgradeBadge className="rounded-sm" />
               </Tooltip>
             ) : undefined

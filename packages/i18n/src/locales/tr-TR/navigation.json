@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "Müşteriler",
     "more": "Daha fazla",
     "hide": "Gizle",
     "stickies": "Yapışkan Notlar",
     "your_work": "Çalışmalarınız",
     "projects": "Projeler",
     "pages": "Sayfalar",
+    "calendars": "Takvimler",
     "new_work_item": "Yeni iş öğesi",
     "home": "Ana Sayfa",
     "inbox": "Gelen Kutusu",
@@ -31,6 +34,10 @@
     "epics": "Epiks",
     "upgrade_plan": "Apgreyd plen",
     "plane_pro": "Pleyn Pro",
-    "business": "Biznis"
+    "business": "Biznis",
+    "overview": "Genel bakış",
+    "templates": "Şablonlar",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

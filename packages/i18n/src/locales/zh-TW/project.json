@@ -414,5 +414,288 @@
         }
       }
     }
+  },
+  "project_calendars": {
+    "title": "行事曆",
+    "property_label": "行事曆",
+    "list_title": "工作日曆",
+    "default_badge": "預設",
+    "project_default": "專案預設",
+    "project_default_named": "專案預設（{name}）",
+    "rename_calendar": "重新命名行事曆",
+    "new_calendar": "新增日曆",
+    "no_calendars_title": "專案還沒有工作日曆",
+    "no_calendars_description": "建立後即可設定每週工作日與節假日例外。",
+    "assignment_hint": "每個工作項目可指定日曆；未指定時使用專案預設日曆。",
+    "weekly_working_days": "每週工作日",
+    "saving": "儲存中…",
+    "set_as_default": "設為預設",
+    "delete_calendar": "刪除日曆",
+    "delete_calendar_title": "刪除日曆",
+    "delete_calendar_description": "刪除「{name}」後，使用該日曆的工作項目會自動回落到專案預設日曆。此操作無法復原。",
+    "import_public_holidays": "匯入國定假日",
+    "cancel": "取消",
+    "delete": "刪除",
+    "create": "建立",
+    "save": "儲存",
+    "preset_5_days": "5 天制",
+    "preset_6_days": "6 天制",
+    "preset_7_days": "7 天制",
+    "weekday_toggle_aria": "切換{day}",
+    "weekday_full": {
+      "1": "週一",
+      "2": "週二",
+      "3": "週三",
+      "4": "週四",
+      "5": "週五",
+      "6": "週六",
+      "7": "週日"
+    },
+    "weekday_short": {
+      "1": "一",
+      "2": "二",
+      "3": "三",
+      "4": "四",
+      "5": "五",
+      "6": "六",
+      "7": "日"
+    },
+    "weekdays_mon_to_fri": "每週一至週五工作",
+    "weekdays_mon_to_sat": "每週一至週六工作",
+    "weekday_separator": "、",
+    "month_title": "{year} 年 {month} 月",
+    "today": "今天",
+    "previous_month": "上個月",
+    "next_month": "下個月",
+    "legend_non_working": "非工作日",
+    "legend_holiday": "放假",
+    "legend_makeup": "補班",
+    "legend_makeup_note": "補班（仍為工作日）",
+    "exception_start_date": "開始日期",
+    "exception_end_date": "結束日期",
+    "exception_end_date_hint": "留空則只設定開始日期當天；選擇結束日期可一次設定整段連續區間。",
+    "click_date_hint": "先點起始日期，再點結束日期可一次設定連續區間；同一天點兩次僅設定當天",
+    "exceptions": "例外日期",
+    "add": "新增",
+    "search_name": "搜尋名稱",
+    "search_exceptions_aria": "搜尋例外名稱",
+    "filter_by_year_aria": "依年份篩選",
+    "all_years": "全部年份",
+    "year_label": "{year} 年",
+    "no_matching_exceptions": "沒有符合的例外",
+    "no_matching_exceptions_hint": "調整搜尋或年份篩選，也可以新增一筆例外。",
+    "add_exception": "新增例外日期",
+    "date_range": "日期區間",
+    "date": "日期",
+    "invalid_date_range": "結束日期不可早於開始日期",
+    "date_range_too_long": "一次最多設定 {count} 天，請縮小範圍後重試",
+    "range_summary": "{range} 共 {count} 天，將統一使用此名稱與類型",
+    "range_end_hint": "已選起始日 {start}，請再點一天作為結束日（同一天點兩次僅設定當天）",
+    "name_and_type": "名稱與類型",
+    "range_rows": "{range}（{count} 天）",
+    "edit_exception_aria": "編輯例外",
+    "delete_exception_aria": "刪除例外",
+    "exceptions_priority_hint": "例外優先於每週工作日規則；匯入國定假日後可在此逐筆調整。",
+    "badge_holiday": "放假",
+    "badge_makeup": "補班",
+    "exception_type_holiday": "放假（非工作日）",
+    "exception_type_makeup": "補班（工作日）",
+    "add_exception_title": "新增例外日期",
+    "edit_exception_title": "編輯例外日期",
+    "name": "名稱",
+    "name_placeholder_exception": "如：春節、公司年會",
+    "type": "類型",
+    "required_date": "請選擇日期",
+    "required_name": "請填寫名稱",
+    "date_already_exists": "該日期已有例外，請直接編輯既有記錄",
+    "save_failed": "儲存失敗，請稍後重試",
+    "create_calendar_title": "新增工作日曆",
+    "name_placeholder_calendar": "如：台灣區工作日曆",
+    "calendar_name_required": "請填寫日曆名稱",
+    "create_failed": "建立失敗，請檢查名稱或時區後重試",
+    "set_as_project_default": "設為專案預設日曆",
+    "default_calendar_hint": "未指定日曆的工作項目都會使用預設日曆。",
+    "import_public_holidays_description": "資料來自官方年度節假日公告，匯入後可在例外清單中逐筆調整。",
+    "country_region": "國家 / 地區",
+    "year": "年份",
+    "overwrite_exceptions": "覆蓋既有自訂例外",
+    "overwrite_exceptions_hint": "關閉時，同日的手動例外會被保留並列為衝突。",
+    "conflicts_title": "以下日期已有自訂例外，本次不會被覆蓋：",
+    "conflict_item": "{date} {name}（目前：{existing}）",
+    "source_version": "依據：{version}",
+    "summary_add": "新增",
+    "summary_update": "更新",
+    "summary_skip": "略過",
+    "summary_conflict": "衝突",
+    "preview": "預覽",
+    "confirm_import": "確認匯入",
+    "no_holiday_data": "沒有可用的官方假日資料，或讀取失敗",
+    "import_failed": "匯入失敗，請稍後重試",
+    "cover_upload_failed": "專案已建立，但封面圖上傳失敗：{error}",
+    "upload_error_unknown": "未知錯誤"
+  },
+  "project_overview": {
+    "title": "概覽",
+    "status": {
+      "title": "狀態",
+      "completed_this_week": "本週完成",
+      "created_this_week": "本週新增",
+      "open": "未完成工作項目",
+      "overdue": "逾期工作項目",
+      "active_cycle": "進行中的週期",
+      "no_active_cycle": "今天沒有進行中的週期"
+    },
+    "attention": {
+      "title": "需要關注",
+      "blocked": "已封鎖",
+      "overdue": "已逾期",
+      "unassigned_high": "高優先級且無負責人",
+      "stale": "超過 14 天未更新",
+      "clear": "目前沒有需要關注的事項"
+    },
+    "activity": {
+      "title": "最近活動",
+      "empty": "尚無活動",
+      "created": "建立了",
+      "updated": "更新了"
+    },
+    "properties": {
+      "range": "專案期間"
+    },
+    "unassigned": "未指派",
+    "updates": {
+      "title": "專案更新",
+      "empty": "尚無專案更新",
+      "empty_hint": "發佈一則更新，同步進度並設定專案健康度。",
+      "new": "發佈更新",
+      "view_all": "查看全部更新",
+      "dialog": {
+        "create_title": "發佈專案更新",
+        "edit_title": "編輯專案更新",
+        "submit_create": "發佈更新",
+        "submit_edit": "儲存更新"
+      },
+      "fields": {
+        "title": "標題",
+        "summary": "進度摘要",
+        "health": "健康度"
+      },
+      "actions": {
+        "edit": "編輯",
+        "delete": "刪除"
+      },
+      "delete": {
+        "title": "刪除更新",
+        "description": "此更新將被永久刪除。"
+      },
+      "toasts": {
+        "created": "更新已發佈",
+        "updated": "更新已儲存",
+        "deleted": "更新已刪除"
+      }
+    },
+    "links": {
+      "title": "專案連結",
+      "empty": "尚無連結",
+      "empty_hint": "把規格、表格或看板固定在這裡，團隊隨時找得到。",
+      "new": "新增連結",
+      "fields": {
+        "title": "標題",
+        "url": "連結位址"
+      },
+      "remove": {
+        "title": "移除連結",
+        "description": "此連結將從專案中移除。"
+      },
+      "toasts": {
+        "created": "連結已新增",
+        "removed": "連結已移除"
+      }
+    },
+    "attachments": {
+      "title": "附件",
+      "new": "新增附件",
+      "empty": "尚無附件",
+      "empty_hint": "把設計文件、測試報告或壓縮檔掛到這個專案上。",
+      "toasts": {
+        "uploaded": "已上傳 {name}",
+        "removed": "附件已移除"
+      }
+    }
+  },
+  "project_milestones": {
+    "title": "里程碑",
+    "subtitle": "把工作項對齊到共同的交付日期。",
+    "new": "新增里程碑",
+    "empty": "尚無里程碑",
+    "empty_hint": "新增里程碑後，可在工作項側欄把它掛到該里程碑上。",
+    "fields": {
+      "name": "名稱",
+      "target_date": "目標日期",
+      "status": "狀態",
+      "description": "描述",
+      "none": "未设置"
+    },
+    "status": {
+      "backlog": "待排程",
+      "planned": "已計畫",
+      "in_progress": "進行中",
+      "completed": "已完成",
+      "cancelled": "已取消"
+    },
+    "progress": "已完成 {completed} / {total} 個工作項",
+    "overdue": "已逾期",
+    "actions": {
+      "edit": "編輯",
+      "delete": "刪除",
+      "start": "標記為進行中",
+      "complete": "標記為已完成"
+    },
+    "delete": {
+      "title": "刪除里程碑？",
+      "description": "工作項資料保留，只解除與里程碑的關聯。"
+    },
+    "toasts": {
+      "created": "里程碑已建立",
+      "updated": "里程碑已更新",
+      "deleted": "里程碑已刪除"
+    }
+  },
+  "project_releases": {
+    "title": "發布",
+    "subtitle": "把工作項歸到可交付的版本裡。",
+    "new": "新增發布",
+    "empty": "尚無發布",
+    "empty_hint": "新增發布後，可在工作項側欄把它掛到該發布上。",
+    "fields": {
+      "name": "名稱",
+      "target_date": "目標日期",
+      "status": "狀態",
+      "description": "描述",
+      "none": "未设置"
+    },
+    "status": {
+      "unreleased": "未發布",
+      "released": "已發布"
+    },
+    "released_on": "發布於 {date}",
+    "progress": "已完成 {completed} / {total} 個工作項",
+    "actions": {
+      "edit": "編輯",
+      "release": "標記為已發布",
+      "unrelease": "退回未發布",
+      "delete": "刪除"
+    },
+    "delete": {
+      "title": "刪除發布？",
+      "description": "工作項資料保留，只解除與發布的關聯。"
+    },
+    "toasts": {
+      "created": "發布已建立",
+      "updated": "發布已更新",
+      "released": "已標記為已發布",
+      "unreleased": "已退回未發布",
+      "deleted": "發布已刪除"
+    }
   }
 }

@@ -11,7 +11,9 @@ import { useParams } from "next/navigation";
 import { MODULE_STATUS } from "@plane/constants";
 import { ModuleStatusIcon } from "@plane/blocks/icons";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
+import type { IGanttBarCalendarSegment } from "@plane/types";
 // components
+import { GanttBarCalendarSegments } from "@/components/gantt-chart/blocks/bar-calendar-segments";
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { getBlockViewDetails } from "@/components/issues/issue-layouts/utils";
 // constants
@@ -22,10 +24,12 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 
 type Props = {
   moduleId: string;
+  /** Calendar segments already clipped to this bar by the gantt block shell */
+  calendarSegments?: IGanttBarCalendarSegment[];
 };
 
 export const ModuleGanttBlock = observer(function ModuleGanttBlock(props: Props) {
-  const { moduleId } = props;
+  const { moduleId, calendarSegments = [] } = props;
   // router
   const router = useAppRouter();
   const { workspaceSlug } = useParams();
@@ -58,8 +62,9 @@ export const ModuleGanttBlock = observer(function ModuleGanttBlock(props: Props)
         }
       >
         <div className="absolute top-0 left-0 h-full w-full bg-surface-1/50" />
+        <GanttBarCalendarSegments segments={calendarSegments} />
         <div
-          className="sticky w-auto truncate overflow-hidden px-2.5 py-1 text-body-xs-regular text-primary"
+          className="sticky z-[2] w-auto truncate overflow-hidden px-2.5 py-1 text-body-xs-regular text-primary"
           style={{ left: `${SIDEBAR_WIDTH}px` }}
         >
           {moduleDetails?.name}

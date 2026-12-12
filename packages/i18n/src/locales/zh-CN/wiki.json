@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "搜索页面",
+    "tabs": {
+      "all": "全部",
+      "wiki": "独立页面",
+      "project": "项目页面",
+      "archived": "已归档"
+    },
+    "empty": {
+      "title": "还没有页面",
+      "description": "这个工作区项目里创建的页面会汇总到这里。",
+      "page_body": "这个页面还没有正文。",
+      "page_not_found": "未找到页面",
+      "page_not_found_hint": "该页面不存在，或你没有查看权限。",
+      "filtered_title": "没有符合条件的页面",
+      "filtered_description": "换个搜索词或去掉筛选试试。"
+    },
+    "source": {
+      "wiki": "独立",
+      "project": "项目"
+    },
+    "badges": {
+      "page_archived": "页面已归档",
+      "project_archived": "项目已归档"
+    },
     "upgrade_flow": {
       "title": "升级以解锁 Wiki",
       "description": "升级到 Plane Pro 以解锁公共页面、版本历史、共享页面、实时协作，以及用于 Wiki、公司内部文档和知识库的工作区页面。",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "嵌套页面需要付费计划。升级以解锁。"
+    },
+    "create": {
+      "button": "新建 Wiki 页面",
+      "title": "新建 Wiki 页面",
+      "name": "标题",
+      "name_placeholder": "未命名页面",
+      "access": "可见范围",
+      "access_public": "所有工作区成员",
+      "access_private": "仅自己",
+      "cancel": "取消",
+      "submit": "创建",
+      "name_required": "请输入页面标题。",
+      "create_failed": "创建失败，请重试。",
+      "created": "页面已创建"
+    },
+    "actions": {
+      "archive": "归档",
+      "unarchive": "恢复",
+      "archived_toast": "页面已归档",
+      "unarchived_toast": "页面已恢复"
+    },
+    "toolbar": {
+      "favorites": "只看收藏",
+      "project_filter": "项目",
+      "all_projects": "全部项目",
+      "grouped": "已按来源分组",
+      "ungrouped": "不分组",
+      "group_by_source": "按来源分组",
+      "sort_updated_at": "修改日期",
+      "sort_created_at": "创建日期",
+      "sort_name": "名称",
+      "expand": "展开",
+      "collapse": "收起",
+      "updated_by": "更新人：{name}",
+      "updated_by_unknown": "更新人未知",
+      "updated_at": "更新于 {date}",
+      "add_to_folder": "加入收藏夹",
+      "no_folders": "暂无收藏夹",
+      "folder_toast": "已加入「{name}」"
     }
   }
 }

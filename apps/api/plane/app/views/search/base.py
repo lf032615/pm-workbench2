@@ -41,6 +41,8 @@ from plane.db.models import (
     ProjectMember,
     ProjectPage,
     WorkspaceMember,
+    Customer,
+    WorkspaceTemplate,
 )
 
 
@@ -176,18 +178,27 @@ class GlobalSearchEndpoint(BaseAPIView):
 
         pages = (
             # Guests only see pages they own unless guest_view_all_features;
-            # private pages are owner-only, as in PageViewSet
+            # private pages are owner-only, as in PageViewSet.
+            # Standalone wiki pages carry no project, so they are reached through the
+            # `page_kind="wiki"` branch instead of the project membership joins.
             Page.objects.filter(
                 q,
-                Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
-                | Q(projects__guest_view_all_features=True)
-                | Q(owned_by=self.request.user),
+                Q(workspace__slug=slug),
                 Q(owned_by=self.request.user) | Q(access=Page.PUBLIC_ACCESS),
-                projects__project_projectmember__member=self.request.user,
-                projects__project_projectmember__is_active=True,
-                projects__project_projectmember__deleted_at__isnull=True,
-                projects__archived_at__isnull=True,
-                workspace__slug=slug,
+            )
+            .filter(
+                Q(page_kind="wiki")
+                | (
+                    Q(projects__project_projectmember__member=self.request.user)
+                    & Q(projects__project_projectmember__is_active=True)
+                    & Q(projects__project_projectmember__deleted_at__isnull=True)
+                    & Q(projects__archived_at__isnull=True)
+                    & (
+                        Q(projects__project_projectmember__role__gt=ROLE.GUEST.value)
+                        | Q(projects__guest_view_all_features=True)
+                        | Q(owned_by=self.request.user)
+                    )
+                )
             )
             .annotate(
                 project_ids=Coalesce(
@@ -293,6 +304,36 @@ class GlobalSearchEndpoint(BaseAPIView):
             )[:100]
         )
 
+    def filter_customers(self, query, slug, _project_id, _workspace_search):
+        """Workspace level customers have no project scope, so `project_id` never narrows them."""
+        fields = ["name", "description"]
+        q = Q()
+        if query:
+            for field in fields:
+                q |= Q(**{f"{field}__icontains": query})
+
+        return (
+            Customer.objects.filter(q, workspace__slug=slug)
+            .order_by("-created_at")
+            .distinct()
+            .values("id", "name", "stage", "workspace__slug")
+        )
+
+    def filter_templates(self, query, slug, _project_id, _workspace_search):
+        """Workspace templates are readable by every member, so no role gate is needed."""
+        fields = ["name", "description"]
+        q = Q()
+        if query:
+            for field in fields:
+                q |= Q(**{f"{field}__icontains": query})
+
+        return (
+            WorkspaceTemplate.objects.filter(q, workspace__slug=slug, archived_at__isnull=True)
+            .order_by("sort_order", "-created_at")
+            .distinct()
+            .values("id", "name", "template_type", "description", "workspace__slug")
+        )
+
     def get(self, request, slug):
         query = request.query_params.get("search", False)
         entities_param = request.query_params.get("entities")
@@ -308,6 +349,8 @@ class GlobalSearchEndpoint(BaseAPIView):
             "issue_view": self.filter_views,
             "page": self.filter_pages,
             "intake": self.filter_intakes,
+            "customer": self.filter_customers,
+            "template": self.filter_templates,
         }
 
         # Determine which entities to search

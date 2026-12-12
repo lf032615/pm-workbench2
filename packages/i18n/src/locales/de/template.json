@@ -328,6 +328,62 @@
         "work_item": "Keine Vorlagen gefunden.",
         "project": "Keine Vorlagen gefunden."
       }
+    },
+    "list": {
+      "updated_by": "Geändert von {name}",
+      "updated_by_unknown": "Geändert von unbekannt",
+      "updated_at": "Geändert am {date}",
+      "duplicate": "Duplizieren",
+      "more": "Weitere Aktionen",
+      "copy_name": "{name} Kopie",
+      "empty": {
+        "archived": "Archivierte Vorlagen erscheinen hier."
+      },
+      "tabs": {
+        "all": "Alle",
+        "work_item": "Arbeitselemente",
+        "page": "Seiten",
+        "archived": "Archiviert",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Arbeitselement",
+        "page": "Seite",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Vorlage konnte nicht gespeichert werden.",
+        "action_failed": "Die Aktion ist fehlgeschlagen. Erneut versuchen."
+      },
+      "toasts": {
+        "duplicated": "Vorlage dupliziert",
+        "archived": "Vorlage archiviert",
+        "restored": "Vorlage wiederhergestellt",
+        "page_created": "Seite aus Vorlage erstellt"
+      },
+      "fields": {
+        "default_title": "Standardtitel",
+        "default_content": "Standardinhalt"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

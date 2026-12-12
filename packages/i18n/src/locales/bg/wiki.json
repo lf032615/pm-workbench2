@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "Search wiki pages",
+    "tabs": {
+      "all": "All",
+      "wiki": "Standalone",
+      "project": "Project pages",
+      "archived": "Archived"
+    },
+    "empty": {
+      "title": "No pages yet",
+      "description": "Pages created in this workspace's projects appear here.",
+      "page_body": "This page has no content yet.",
+      "page_not_found": "Страницата не е намерена",
+      "page_not_found_hint": "Тази страница не съществува или нямате права да я прегледате.",
+      "filtered_title": "Няма съвпадащи страници",
+      "filtered_description": "Опитайте друго търсене или премахнете филтър."
+    },
+    "source": {
+      "wiki": "Standalone",
+      "project": "Project"
+    },
+    "badges": {
+      "page_archived": "Page archived",
+      "project_archived": "Project archived"
+    },
     "upgrade_flow": {
       "title": "Надстройте, за да отключите уикито",
       "description": "Отключете публични страници, история на версиите, споделени страници, сътрудничество в реално време и страници на работното пространство за уикита, фирмени документи и бази знания с Plane Pro.",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "Вложените страници изискват платен план. Надградете, за да ги отключите."
+    },
+    "create": {
+      "button": "New wiki page",
+      "title": "New wiki page",
+      "name": "Title",
+      "name_placeholder": "Untitled",
+      "access": "Visibility",
+      "access_public": "All workspace members",
+      "access_private": "Only me",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "name_required": "Please enter a page title.",
+      "create_failed": "Could not create the page. Please try again.",
+      "created": "Page created"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Restore",
+      "archived_toast": "Page archived",
+      "unarchived_toast": "Page restored"
+    },
+    "toolbar": {
+      "favorites": "Само любими",
+      "project_filter": "Проект",
+      "all_projects": "Всички проекти",
+      "grouped": "Групирано по източник",
+      "ungrouped": "Без групиране",
+      "group_by_source": "Групирай по източник",
+      "sort_updated_at": "Последна промяна",
+      "sort_created_at": "Създадено",
+      "sort_name": "Име",
+      "expand": "Разгъни",
+      "collapse": "Свий",
+      "updated_by": "Променено от {name}",
+      "updated_by_unknown": "Променено от неизвестен потребител",
+      "updated_at": "Променено на {date}",
+      "add_to_folder": "Add to folder",
+      "no_folders": "No folders yet",
+      "folder_toast": "Added to {name}"
     }
   }
 }

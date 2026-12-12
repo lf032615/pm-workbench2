@@ -8,7 +8,7 @@ import type { RefObject } from "react";
 import React from "react";
 import { observer } from "mobx-react";
 // hooks
-import type { IGanttBlock } from "@plane/types";
+import type { IGanttBarRenderContext, IGanttBlock } from "@plane/types";
 // helpers
 import { cn } from "@plane/utils";
 // components
@@ -17,7 +17,8 @@ import { RightResizable } from "./blockResizables/right-resizable";
 
 type Props = {
   block: IGanttBlock;
-  blockToRender: (data: any) => React.ReactNode;
+  blockToRender: (data: any, context: IGanttBarRenderContext) => React.ReactNode;
+  renderContext: IGanttBarRenderContext;
   handleBlockDrag: (e: React.MouseEvent<HTMLDivElement, MouseEvent>, dragDirection: "left" | "right" | "move") => void;
   isMoving: "left" | "right" | "move" | undefined;
   enableBlockLeftResize: boolean;
@@ -31,6 +32,7 @@ export const ChartDraggable = observer(function ChartDraggable(props: Props) {
   const {
     block,
     blockToRender,
+    renderContext,
     handleBlockDrag,
     enableBlockLeftResize,
     enableBlockRightResize,
@@ -53,7 +55,7 @@ export const ChartDraggable = observer(function ChartDraggable(props: Props) {
         })}
         onMouseDown={(e) => enableBlockMove && handleBlockDrag(e, "move")}
       >
-        {blockToRender({ ...block.data, meta: block.meta })}
+        {blockToRender({ ...block.data, meta: block.meta }, renderContext)}
       </div>
       {/* right resize drag handle */}
       <RightResizable

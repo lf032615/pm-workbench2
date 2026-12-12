@@ -5,7 +5,15 @@
  */
 
 import type { IconGlyph } from "@makeplane/propel/components/icon";
-import { BuildingOutline, ExportOutline, MembersOutline, WebhooksOutline } from "@makeplane/propel/icons";
+import {
+  BuildingOutline,
+  ExportOutline,
+  ImportsOutline,
+  IntegrationsOutline,
+  LabelsOutline,
+  MembersOutline,
+  WebhooksOutline,
+} from "@makeplane/propel/icons";
 // plane imports
 import type { ISvgIcons } from "@plane/blocks/icons";
 import type { TWorkspaceSettingsTabs } from "@plane/types";
@@ -15,4 +23,7 @@ export const WORKSPACE_SETTINGS_ICONS: Record<TWorkspaceSettingsTabs, IconGlyph 
   members: MembersOutline,
   export: ExportOutline,
   webhooks: WebhooksOutline,
+  imports: ImportsOutline,
+  integrations: IntegrationsOutline,
+  page_labels: LabelsOutline,
 };

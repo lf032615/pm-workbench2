@@ -5,11 +5,14 @@
  */
 
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 // components
 import { cn } from "@plane/utils";
 import { HEADER_HEIGHT, SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
+import { MIN_CALENDAR_DAY_WIDTH } from "@/components/gantt-chart/blocks/bar-calendar-segments";
 // helpers
 // hooks
+import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 // types
 import type { IMonthView } from "../../views";
@@ -18,6 +21,10 @@ import { getNumberOfDaysBetweenTwoDates } from "../../views/helpers";
 export const MonthChartView = observer(function MonthChartView(_props: any) {
   // chart hook
   const { currentViewData, renderView } = useTimeLineChartStore();
+  // router params
+  const { projectId } = useParams<{ projectId: string }>();
+  // store hooks
+  const { isNonWorkingDate } = useProjectCalendar();
   const monthView: IMonthView = renderView;
 
   if (!monthView) return <></>;
@@ -98,11 +105,30 @@ export const MonthChartView = observer(function MonthChartView(_props: any) {
             {weeks?.map((weekBlock) => (
               <div
                 key={`column-${weekBlock.startDate.toString()}-${weekBlock.endDate.toString()}`}
-                className={cn("h-full overflow-hidden border-r-[0.5px] border-subtle-1", {
+                className={cn("relative h-full overflow-hidden border-r-[0.5px] border-subtle-1", {
                   "bg-accent-primary/20": weekBlock.today,
                 })}
                 style={{ width: `${currentViewData?.data.dayWidth * 7}px` }}
-              />
+              >
+                {/** Non-working days inside the week, from the project calendar */}
+                {projectId &&
+                  currentViewData.data.dayWidth >= MIN_CALENDAR_DAY_WIDTH &&
+                  Array.from({ length: 7 }).map((_, dayIndex) => {
+                    const day = new Date(weekBlock.startDate);
+                    day.setDate(day.getDate() + dayIndex);
+                    if (!isNonWorkingDate(projectId, null, day)) return null;
+                    return (
+                      <div
+                        key={`off-${day.toDateString()}`}
+                        className="absolute inset-y-0 bg-layer-1"
+                        style={{
+                          left: `${dayIndex * currentViewData.data.dayWidth}px`,
+                          width: `${currentViewData.data.dayWidth}px`,
+                        }}
+                      />
+                    );
+                  })}
+              </div>
             ))}
           </div>
         </div>

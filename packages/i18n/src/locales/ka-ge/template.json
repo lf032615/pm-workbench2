@@ -328,6 +328,62 @@
         "work_item": "No templates found.",
         "project": "No templates found."
       }
+    },
+    "list": {
+      "updated_by": "შეცვალა {name}",
+      "updated_by_unknown": "შეცვალა უცნობმა მომხმარებელმა",
+      "updated_at": "შეცვლილია {date}",
+      "duplicate": "დუბლირება",
+      "more": "სხვა მოქმედებები",
+      "copy_name": "{name} ასლი",
+      "empty": {
+        "archived": "დაარქივებული შაბლონები აქ გამოჩნდება."
+      },
+      "tabs": {
+        "all": "ყველა",
+        "work_item": "სამუშაო ერთეულები",
+        "page": "გვერდები",
+        "archived": "დაარქივებული",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "სამუშაო ერთეული",
+        "page": "გვერდი",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "შაბლონის შენახვა ვერ მოხერხდა.",
+        "action_failed": "მოქმედება ვერ შესრულდა. სცადეთ ხელახლა."
+      },
+      "toasts": {
+        "duplicated": "შაბლონი დუბლირდა",
+        "archived": "შაბლონი დაარქივდა",
+        "restored": "შაბლონი აღდგა",
+        "page_created": "გვერდი შეიქმნა შაბლონიდან"
+      },
+      "fields": {
+        "default_title": "ნაგულისხმევი სათაური",
+        "default_content": "ნაგულისხმევი შიგთავსი"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

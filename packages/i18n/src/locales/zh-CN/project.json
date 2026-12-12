@@ -414,5 +414,288 @@
         }
       }
     }
+  },
+  "project_calendars": {
+    "title": "日历",
+    "property_label": "日历",
+    "list_title": "工作日历",
+    "default_badge": "默认",
+    "project_default": "项目默认",
+    "project_default_named": "项目默认（{name}）",
+    "rename_calendar": "重命名日历",
+    "new_calendar": "新建日历",
+    "no_calendars_title": "项目还没有工作日历",
+    "no_calendars_description": "创建后即可配置每周工作日与节假日例外。",
+    "assignment_hint": "每个工作项可指定日历；未指定时使用项目默认日历。",
+    "weekly_working_days": "每周工作日",
+    "saving": "保存中…",
+    "set_as_default": "设为默认",
+    "delete_calendar": "删除日历",
+    "delete_calendar_title": "删除日历",
+    "delete_calendar_description": "删除「{name}」后，使用该日历的工作项会自动回落到项目默认日历。此操作不可撤销。",
+    "import_public_holidays": "导入公共假日",
+    "cancel": "取消",
+    "delete": "删除",
+    "create": "创建",
+    "save": "保存",
+    "preset_5_days": "5 天制",
+    "preset_6_days": "6 天制",
+    "preset_7_days": "7 天制",
+    "weekday_toggle_aria": "切换{day}",
+    "weekday_full": {
+      "1": "周一",
+      "2": "周二",
+      "3": "周三",
+      "4": "周四",
+      "5": "周五",
+      "6": "周六",
+      "7": "周日"
+    },
+    "weekday_short": {
+      "1": "一",
+      "2": "二",
+      "3": "三",
+      "4": "四",
+      "5": "五",
+      "6": "六",
+      "7": "日"
+    },
+    "weekdays_mon_to_fri": "每周一至周五工作",
+    "weekdays_mon_to_sat": "每周一至周六工作",
+    "weekday_separator": "、",
+    "month_title": "{year} 年 {month} 月",
+    "today": "今天",
+    "previous_month": "上个月",
+    "next_month": "下个月",
+    "legend_non_working": "非工作日",
+    "legend_holiday": "放假",
+    "legend_makeup": "补班",
+    "legend_makeup_note": "补班（仍为工作日）",
+    "exception_start_date": "开始日期",
+    "exception_end_date": "结束日期",
+    "exception_end_date_hint": "留空则只设置开始日期当天；选择结束日期可一次设置整段连续区间。",
+    "click_date_hint": "先点起始日期，再点结束日期可一次设置连续区间；同一天点两次仅设置当天",
+    "exceptions": "例外日期",
+    "add": "添加",
+    "search_name": "搜索名称",
+    "search_exceptions_aria": "搜索例外名称",
+    "filter_by_year_aria": "按年份筛选",
+    "all_years": "全部年份",
+    "year_label": "{year} 年",
+    "no_matching_exceptions": "没有匹配的例外",
+    "no_matching_exceptions_hint": "调整搜索或年份筛选，也可以添加一条新例外。",
+    "add_exception": "添加例外日期",
+    "date_range": "日期区间",
+    "date": "日期",
+    "invalid_date_range": "结束日期不能早于开始日期",
+    "date_range_too_long": "一次最多设置 {count} 天，请缩小范围后重试",
+    "range_summary": "{range} 共 {count} 天，将统一使用该名称与类型",
+    "range_end_hint": "已选起始日 {start}，请再点一天作为结束日（同一天点两次仅设置当天）",
+    "name_and_type": "名称与类型",
+    "range_rows": "{range}（{count} 天）",
+    "edit_exception_aria": "编辑例外",
+    "delete_exception_aria": "删除例外",
+    "exceptions_priority_hint": "例外优先于每周工作日规则；公共假日导入后可在此逐条调整。",
+    "badge_holiday": "放假",
+    "badge_makeup": "补班",
+    "exception_type_holiday": "放假（非工作日）",
+    "exception_type_makeup": "补班（工作日）",
+    "add_exception_title": "添加例外日期",
+    "edit_exception_title": "编辑例外日期",
+    "name": "名称",
+    "name_placeholder_exception": "如：春节、公司年会",
+    "type": "类型",
+    "required_date": "请选择日期",
+    "required_name": "请填写名称",
+    "date_already_exists": "该日期已有例外，请直接编辑已有记录",
+    "save_failed": "保存失败，请稍后重试",
+    "create_calendar_title": "新建工作日历",
+    "name_placeholder_calendar": "如：中国区工作日历",
+    "calendar_name_required": "请填写日历名称",
+    "create_failed": "创建失败，请检查名称或时区后重试",
+    "set_as_project_default": "设为项目默认日历",
+    "default_calendar_hint": "未指定日历的工作项都会使用默认日历。",
+    "import_public_holidays_description": "数据来自国务院办公厅发布的年度节假日安排通知，导入后可在例外列表中逐条调整。",
+    "country_region": "国家 / 地区",
+    "year": "年份",
+    "overwrite_exceptions": "覆盖已有自定义例外",
+    "overwrite_exceptions_hint": "关闭时，同日期的手工例外会被保留并列为冲突。",
+    "conflicts_title": "以下日期已有自定义例外，本次不会被覆盖：",
+    "conflict_item": "{date} {name}（当前：{existing}）",
+    "source_version": "依据：{version}",
+    "summary_add": "新增",
+    "summary_update": "更新",
+    "summary_skip": "跳过",
+    "summary_conflict": "冲突",
+    "preview": "预览",
+    "confirm_import": "确认导入",
+    "no_holiday_data": "没有可用的官方假日数据，或读取失败",
+    "import_failed": "导入失败，请稍后重试",
+    "cover_upload_failed": "项目已创建，但封面图上传失败：{error}",
+    "upload_error_unknown": "未知错误"
+  },
+  "project_overview": {
+    "title": "概览",
+    "status": {
+      "title": "状态",
+      "completed_this_week": "本周完成",
+      "created_this_week": "本周新增",
+      "open": "未完成工作项",
+      "overdue": "逾期工作项",
+      "active_cycle": "活动周期",
+      "no_active_cycle": "今天没有进行中的周期"
+    },
+    "attention": {
+      "title": "需要关注",
+      "blocked": "已阻塞",
+      "overdue": "已逾期",
+      "unassigned_high": "高优先级且无负责人",
+      "stale": "14 天以上未更新",
+      "clear": "当前没有需要关注的事项"
+    },
+    "activity": {
+      "title": "最近活动",
+      "empty": "暂无活动",
+      "created": "创建了",
+      "updated": "更新了"
+    },
+    "properties": {
+      "range": "项目周期"
+    },
+    "unassigned": "未分配",
+    "updates": {
+      "title": "项目更新",
+      "empty": "暂无项目更新",
+      "empty_hint": "发布一条更新，同步进展并设置项目健康度。",
+      "new": "发布更新",
+      "view_all": "查看全部更新",
+      "dialog": {
+        "create_title": "发布项目更新",
+        "edit_title": "编辑项目更新",
+        "submit_create": "发布更新",
+        "submit_edit": "保存更新"
+      },
+      "fields": {
+        "title": "标题",
+        "summary": "进展摘要",
+        "health": "健康度"
+      },
+      "actions": {
+        "edit": "编辑",
+        "delete": "删除"
+      },
+      "delete": {
+        "title": "删除更新",
+        "description": "该更新将被永久删除。"
+      },
+      "toasts": {
+        "created": "更新已发布",
+        "updated": "更新已保存",
+        "deleted": "更新已删除"
+      }
+    },
+    "links": {
+      "title": "项目链接",
+      "empty": "暂无链接",
+      "empty_hint": "把规格书、表格或看板固定在这里，团队随时能找到。",
+      "new": "添加链接",
+      "fields": {
+        "title": "标题",
+        "url": "链接地址"
+      },
+      "remove": {
+        "title": "移除链接",
+        "description": "该链接将从项目中移除。"
+      },
+      "toasts": {
+        "created": "链接已添加",
+        "removed": "链接已移除"
+      }
+    },
+    "attachments": {
+      "title": "附件",
+      "new": "添加附件",
+      "empty": "暂无附件",
+      "empty_hint": "把设计文档、测试报告或压缩包挂到这个项目上。",
+      "toasts": {
+        "uploaded": "已上传 {name}",
+        "removed": "附件已移除"
+      }
+    }
+  },
+  "project_milestones": {
+    "title": "里程碑",
+    "subtitle": "把工作项对齐到共同的交付日期。",
+    "new": "新建里程碑",
+    "empty": "暂无里程碑",
+    "empty_hint": "新建里程碑后，可在工作项侧栏把它挂到该里程碑上。",
+    "fields": {
+      "name": "名称",
+      "target_date": "目标日期",
+      "status": "状态",
+      "description": "描述",
+      "none": "未设置"
+    },
+    "status": {
+      "backlog": "待排期",
+      "planned": "已计划",
+      "in_progress": "进行中",
+      "completed": "已完成",
+      "cancelled": "已取消"
+    },
+    "progress": "已完成 {completed} / {total} 个工作项",
+    "overdue": "已逾期",
+    "actions": {
+      "edit": "编辑",
+      "delete": "删除",
+      "start": "标记为进行中",
+      "complete": "标记为已完成"
+    },
+    "delete": {
+      "title": "删除里程碑？",
+      "description": "工作项数据保留，只解除与里程碑的关联。"
+    },
+    "toasts": {
+      "created": "里程碑已创建",
+      "updated": "里程碑已更新",
+      "deleted": "里程碑已删除"
+    }
+  },
+  "project_releases": {
+    "title": "发布",
+    "subtitle": "把工作项归到可交付的版本里。",
+    "new": "新建发布",
+    "empty": "暂无发布",
+    "empty_hint": "新建发布后，可在工作项侧栏把它挂到该发布上。",
+    "fields": {
+      "name": "名称",
+      "target_date": "目标日期",
+      "status": "状态",
+      "description": "描述",
+      "none": "未设置"
+    },
+    "status": {
+      "unreleased": "未发布",
+      "released": "已发布"
+    },
+    "released_on": "发布于 {date}",
+    "progress": "已完成 {completed} / {total} 个工作项",
+    "actions": {
+      "edit": "编辑",
+      "release": "标记为已发布",
+      "unrelease": "退回未发布",
+      "delete": "删除"
+    },
+    "delete": {
+      "title": "删除发布？",
+      "description": "工作项数据保留，只解除与发布的关联。"
+    },
+    "toasts": {
+      "created": "发布已创建",
+      "updated": "发布已更新",
+      "released": "已标记为已发布",
+      "unreleased": "已退回未发布",
+      "deleted": "发布已删除"
+    }
   }
 }

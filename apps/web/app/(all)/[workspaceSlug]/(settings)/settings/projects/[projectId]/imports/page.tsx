@@ -1,188 +1,54 @@
-"use client";
-
 /**
  * Copyright (c) 2023-present Plane Software, Inc. and contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  * See the LICENSE file for details.
  */
 
-import { useCallback, useState } from "react";
+"use client";
+
 import { observer } from "mobx-react";
+import useSWR from "swr";
+import { useTranslation } from "@plane/i18n";
 // components
 import { PageHead } from "@/components/core/page-title";
+import { ImportHistory, ImportIssuesPanel, type TImporterRun } from "@/components/importer/import-panel";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
-import { Button } from "@makeplane/propel/components/button";
-// services
-import { ImporterService } from "@/services/integrations/importer.service";
+import { SettingsHeading } from "@/components/settings/heading";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
+// services
+import { ImporterService } from "@/services/integrations/importer.service";
 // local imports
 import type { Route } from "./+types/page";
+import { ImportsProjectSettingsHeader } from "./header";
 
 const importerService = new ImporterService();
 
-interface ValidationPreview {
-  field_map: Record<string, string>;
-  total_rows: number;
-  valid_rows: number;
-  errors: Array<{ row: number; errors: string[] }>;
-  preview: Array<{
-    title: string;
-    state: string | null;
-    priority: string;
-    assignee: string | null;
-    labels: string[];
-    due_date: string | null;
-    description: string;
-  }>;
-}
-
-function ImportsPage({ params }: Route.ComponentProps) {
+function ProjectImportsPage({ params }: Route.ComponentProps) {
   const { workspaceSlug, projectId } = params;
-  const { currentProjectDetails } = useProject();
+  const { t } = useTranslation();
+  const { getProjectById } = useProject();
+  const project = getProjectById(projectId);
 
-  const [file, setFile] = useState<File | null>(null);
-  const [validation, setValidation] = useState<ValidationPreview | null>(null);
-  const [validating, setValidating] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [history, setHistory] = useState<any[] | null>(null);
-
-  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFile(e.target.files?.[0] ?? null);
-    setValidation(null);
-    setMessage(null);
-  };
-
-  const onValidate = useCallback(async () => {
-    if (!workspaceSlug || !projectId || !file) return;
-    setValidating(true);
-    setMessage(null);
-    try {
-      const result = await importerService.validateFile(workspaceSlug, projectId, file);
-      setValidation(result);
-    } catch (e: any) {
-      setMessage(e?.response?.data?.error ?? e?.message ?? "Validation failed");
-    } finally {
-      setValidating(false);
-    }
-  }, [workspaceSlug, projectId, file]);
-
-  const onImport = useCallback(async () => {
-    if (!workspaceSlug || !projectId || !validation) return;
-    setImporting(true);
-    setMessage(null);
-    try {
-      const ext = (file?.name ?? "").toLowerCase().endsWith(".json") ? "json" : "csv";
-      const result = await importerService.runImport(workspaceSlug, projectId, ext, validation.preview);
-      setMessage(`Import completed: ${result?.imported_data?.created ?? 0} issue(s) created.`);
-      setValidation(null);
-      setFile(null);
-      const list = await importerService.listImports(workspaceSlug, projectId);
-      setHistory(list);
-    } catch (e: any) {
-      setMessage(e?.response?.data?.error ?? e?.message ?? "Import failed");
-    } finally {
-      setImporting(false);
-    }
-  }, [workspaceSlug, projectId, validation, file]);
-
-  const loadHistory = useCallback(async () => {
-    if (!workspaceSlug || !projectId) return;
-    try {
-      const list = await importerService.listImports(workspaceSlug, projectId);
-      setHistory(list);
-    } catch {
-      setHistory([]);
-    }
-  }, [workspaceSlug, projectId]);
-
-  // load history lazily on first render
-  if (history === null && workspaceSlug && projectId) {
-    void loadHistory();
-  }
+  const { data: history, mutate } = useSWR<TImporterRun[]>(
+    workspaceSlug && projectId ? `PROJECT_IMPORTS_${workspaceSlug}_${projectId}` : null,
+    () => importerService.listImports(workspaceSlug, projectId),
+    { revalidateOnFocus: false }
+  );
 
   return (
-    <SettingsContentWrapper
-      title="Import issues"
-      description="从本地 CSV 或 JSON 文件批量创建工作项。表头会自动映射（标题、状态、优先级、负责人、标签、截止日期、描述）；负责人必须是你的账号；所有内容在写入前都会校验。"
-    >
-      <div className="space-y-6">
-        <PageHead title="Import issues" />
-        <section className="space-y-3">
-          <div className="flex items-center gap-3">
-            <input
-              type="file"
-              accept=".csv,.json"
-              onChange={onFileChange}
-              className="block w-full max-w-md text-sm text-custom-text-200 file:mr-3 file:rounded-md file:border-0 file:bg-custom-background-80 file:px-3 file:py-2 file:text-sm file:text-custom-text-100 hover:file:bg-custom-background-90"
-            />
-            <Button variant="primary" size="sm" onClick={onValidate} disabled={!file || validating}>
-              {validating ? "Validating…" : "Validate"}
-            </Button>
-          </div>
-
-          {validation && (
-            <div className="rounded-md border border-custom-border-200 bg-custom-background-100 p-4 text-sm">
-              <p>
-                <b>{validation.valid_rows}</b> of <b>{validation.total_rows}</b> rows are valid.
-              </p>
-              {validation.errors.length > 0 && (
-                <ul className="mt-2 list-inside list-disc text-custom-text-300">
-                  {validation.errors.slice(0, 10).map((e) => (
-                    <li key={e.row}>
-                      Row {e.row}: {e.errors.join("; ")}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {validation.valid_rows > 0 && (
-                <>
-                  <p className="mt-3 text-custom-text-300">预览（前 10 条）：</p>
-                  <ul className="mt-1 list-inside list-disc">
-                    {validation.preview.slice(0, 10).map((p, i) => (
-                      <li key={i}>
-                        <b>{p.title}</b> — {p.priority}
-                        {p.labels.length > 0 ? ` [${p.labels.join(", ")}]` : ""}
-                        {p.due_date ? ` · due ${p.due_date}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                  <Button variant="primary" size="sm" onClick={onImport} disabled={importing} className="mt-3">
-                    {importing ? "Importing…" : `Import ${validation.valid_rows} issue(s)`}
-                  </Button>
-                </>
-              )}
-            </div>
-          )}
-
-          {message && <p className="text-sm text-custom-text-200">{message}</p>}
-        </section>
-
-        <section className="space-y-2">
-          <h3 className="text-base font-medium">Import history</h3>
-          {(history ?? []).length === 0 ? (
-            <p className="text-sm text-custom-text-300">暂无导入记录。</p>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {(history ?? []).map((h) => (
-                <li key={h.id} className="flex items-center gap-2">
-                  <span className={`rounded px-1.5 py-0.5 text-xs ${
-                    h.status === "completed" ? "bg-green-500/20 text-green-500" :
-                    h.status === "failed" ? "bg-red-500/20 text-red-500" :
-                    "bg-custom-background-80 text-custom-text-200"
-                  }`}>{h.status}</span>
-                  <span>{new Date(h.created_at).toLocaleString()}</span>
-                  {h.imported_data?.created !== undefined && <span>— created {h.imported_data.created}</span>}
-                  {h.metadata?.error && <span className="text-red-400">— {h.metadata.error}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+    <SettingsContentWrapper header={<ImportsProjectSettingsHeader />}>
+      <PageHead title={project ? `${project.name} - ${t("workspace_settings.settings.imports.title")}` : undefined} />
+      <div className="flex w-full flex-col gap-6">
+        <SettingsHeading
+          title={t("workspace_settings.settings.imports.title")}
+          description={t("workspace_settings.settings.imports.description")}
+        />
+        <ImportIssuesPanel workspaceSlug={workspaceSlug} projectId={projectId} onImported={() => void mutate()} />
+        <ImportHistory items={history} />
       </div>
     </SettingsContentWrapper>
   );
 }
 
-export default observer(ImportsPage);
+export default observer(ProjectImportsPage);

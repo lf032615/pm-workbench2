@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "顧客",
     "more": "その他",
     "hide": "非表示",
     "stickies": "付箋",
     "your_work": "あなたの作業",
     "projects": "プロジェクト",
     "pages": "ページ",
+    "calendars": "カレンダー",
     "new_work_item": "新規作業項目",
     "home": "ホーム",
     "inbox": "受信トレイ",
@@ -31,6 +34,10 @@
     "epics": "エピック",
     "upgrade_plan": "プランをアップグレード",
     "plane_pro": "Plane Pro",
-    "business": "ビジネス"
+    "business": "ビジネス",
+    "overview": "概要",
+    "templates": "テンプレート",
+    "milestones": "Milestones",
+    "releases": "Releases"
   }
 }

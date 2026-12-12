@@ -16,7 +16,7 @@ import { calculateTotalFilters } from "@plane/utils";
 import { FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
-import { usePageStore } from "@/hooks/store";
+import { useProjectPageStore } from "@/hooks/store";
 import type { EPageStoreType } from "@/hooks/store";
 // local imports
 import { PageAppliedFiltersList } from "../list/applied-filters";
@@ -33,10 +33,10 @@ type Props = {
 };
 
 export const PagesListHeaderRoot = observer(function PagesListHeaderRoot(props: Props) {
-  const { pageType, projectId, storeType, workspaceSlug } = props;
+  const { pageType, projectId, workspaceSlug } = props;
   const { t } = useTranslation();
   // store hooks
-  const { filters, updateFilters, clearAllFilters } = usePageStore(storeType);
+  const { filters, updateFilters, clearAllFilters } = useProjectPageStore();
   const {
     workspace: { workspaceMemberIds },
   } = useMember();

@@ -328,6 +328,62 @@
         "work_item": "找不到範本。",
         "project": "找不到範本。"
       }
+    },
+    "list": {
+      "updated_by": "更新者：{name}",
+      "updated_by_unknown": "更新者未知",
+      "updated_at": "更新於 {date}",
+      "duplicate": "複製",
+      "more": "更多操作",
+      "copy_name": "{name} 副本",
+      "empty": {
+        "archived": "封存後的範本會顯示在這裡。"
+      },
+      "tabs": {
+        "all": "全部",
+        "work_item": "工作項目",
+        "page": "頁面",
+        "archived": "已封存",
+        "project": "專案"
+      },
+      "type": {
+        "work_item": "工作項目",
+        "page": "頁面",
+        "project": "專案"
+      },
+      "errors": {
+        "save_failed": "範本儲存失敗。",
+        "action_failed": "操作失敗，請重試。"
+      },
+      "toasts": {
+        "duplicated": "範本已複製",
+        "archived": "範本已封存",
+        "restored": "範本已還原",
+        "page_created": "已用範本建立頁面"
+      },
+      "fields": {
+        "default_title": "預設標題",
+        "default_content": "預設內容"
+      },
+      "actions": {
+        "create_from_project": "從專案建立範本"
+      }
+    },
+    "save_from_project": {
+      "title": "將專案儲存為範本",
+      "project": "來源專案",
+      "description": "範本會複製專案描述、功能開關、狀態、標籤與頁面。",
+      "submit": "建立範本",
+      "toast": "範本已建立"
+    },
+    "create_project": {
+      "title": "從範本建立專案",
+      "name": "專案名稱",
+      "identifier": "專案識別碼",
+      "submit": "建立專案",
+      "toast": "已從範本建立專案",
+      "applied": "已建立 {states} 個狀態、{labels} 個標籤、{pages} 個頁面",
+      "skipped": "已略過（同名已存在）：{items}"
     }
   }
 }

@@ -414,5 +414,288 @@
         }
       }
     }
+  },
+  "project_calendars": {
+    "title": "Calendars",
+    "property_label": "Calendar",
+    "list_title": "Working calendars",
+    "default_badge": "Default",
+    "project_default": "Project default",
+    "project_default_named": "Project default ({name})",
+    "rename_calendar": "Rename calendar",
+    "new_calendar": "New calendar",
+    "no_calendars_title": "This project has no working calendar yet",
+    "no_calendars_description": "Create one to configure weekly working days and holiday exceptions.",
+    "assignment_hint": "Each work item can point to a calendar. Work items without one follow the project default.",
+    "weekly_working_days": "Weekly working days",
+    "saving": "Saving...",
+    "set_as_default": "Set as default",
+    "delete_calendar": "Delete calendar",
+    "delete_calendar_title": "Delete calendar",
+    "delete_calendar_description": "Work items using \"{name}\" fall back to the project default calendar. This cannot be undone.",
+    "import_public_holidays": "Import public holidays",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "create": "Create",
+    "save": "Save",
+    "preset_5_days": "5-day week",
+    "preset_6_days": "6-day week",
+    "preset_7_days": "7-day week",
+    "weekday_toggle_aria": "Toggle {day}",
+    "weekday_full": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "weekday_short": {
+      "1": "M",
+      "2": "T",
+      "3": "W",
+      "4": "T",
+      "5": "F",
+      "6": "S",
+      "7": "S"
+    },
+    "weekdays_mon_to_fri": "Working Monday to Friday",
+    "weekdays_mon_to_sat": "Working Monday to Saturday",
+    "weekday_separator": ", ",
+    "month_title": "{month}/{year}",
+    "today": "Today",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "legend_non_working": "Non-working day",
+    "legend_holiday": "Holiday",
+    "legend_makeup": "Make-up workday",
+    "legend_makeup_note": "Make-up day (still working)",
+    "exception_start_date": "Start date",
+    "exception_end_date": "End date",
+    "exception_end_date_hint": "Leave empty to set only the start date. Pick an end date to set the whole range in one go.",
+    "click_date_hint": "Click the start date, then the end date to set a continuous range; click the same day twice for that day only",
+    "exceptions": "Exceptions",
+    "add": "Add",
+    "search_name": "Search by name",
+    "search_exceptions_aria": "Search exceptions",
+    "filter_by_year_aria": "Filter by year",
+    "all_years": "All years",
+    "year_label": "{year}",
+    "no_matching_exceptions": "No matching exceptions",
+    "no_matching_exceptions_hint": "Adjust the search or the year filter, or add a new exception.",
+    "add_exception": "Add exception",
+    "date_range": "Date range",
+    "date": "Date",
+    "invalid_date_range": "The end date cannot be earlier than the start date",
+    "date_range_too_long": "One range can cover at most {count} days. Narrow the range and try again.",
+    "range_summary": "{range} — {count} days will share this name and type",
+    "range_end_hint": "Start {start} selected. Click the end date (click the same day twice for one day only)",
+    "name_and_type": "Name and type",
+    "range_rows": "{range} ({count} days)",
+    "edit_exception_aria": "Edit exception",
+    "delete_exception_aria": "Delete exception",
+    "exceptions_priority_hint": "Exceptions override the weekly rhythm. Imported public holidays can be adjusted here one by one.",
+    "badge_holiday": "Holiday",
+    "badge_makeup": "Make-up",
+    "exception_type_holiday": "Holiday (non-working)",
+    "exception_type_makeup": "Make-up workday",
+    "add_exception_title": "Add exception",
+    "edit_exception_title": "Edit exception",
+    "name": "Name",
+    "name_placeholder_exception": "e.g. Spring Festival, company offsite",
+    "type": "Type",
+    "required_date": "Choose a date",
+    "required_name": "Enter a name",
+    "date_already_exists": "This date already has an exception. Edit the existing row instead.",
+    "save_failed": "Could not save. Please try again.",
+    "create_calendar_title": "New working calendar",
+    "name_placeholder_calendar": "e.g. China working calendar",
+    "calendar_name_required": "Enter a calendar name",
+    "create_failed": "Could not create the calendar. Check the name and the timezone.",
+    "set_as_project_default": "Make this the project default",
+    "default_calendar_hint": "Work items without a calendar use the project default.",
+    "import_public_holidays_description": "Data comes from the State Council annual holiday notice. Imported days can be adjusted one by one in the exceptions list.",
+    "country_region": "Country / region",
+    "year": "Year",
+    "overwrite_exceptions": "Overwrite existing custom exceptions",
+    "overwrite_exceptions_hint": "When off, a manual exception on the same date is kept and listed as a conflict.",
+    "conflicts_title": "These dates already have custom exceptions and are not overwritten:",
+    "conflict_item": "{date} {name} (current: {existing})",
+    "source_version": "Source: {version}",
+    "summary_add": "Added",
+    "summary_update": "Updated",
+    "summary_skip": "Skipped",
+    "summary_conflict": "Conflicts",
+    "preview": "Preview",
+    "confirm_import": "Confirm import",
+    "no_holiday_data": "No official holiday data available, or the request failed.",
+    "import_failed": "Import failed. Please try again.",
+    "cover_upload_failed": "Project created, but the cover image upload failed: {error}",
+    "upload_error_unknown": "unknown error"
+  },
+  "project_overview": {
+    "title": "Overview",
+    "status": {
+      "title": "Stav",
+      "completed_this_week": "Dokončené tento týždeň",
+      "created_this_week": "Vytvorené tento týždeň",
+      "open": "Otvorené úlohy",
+      "overdue": "Úlohy po termíne",
+      "active_cycle": "Aktívny cyklus",
+      "no_active_cycle": "Dnes nebeží žiadny cyklus"
+    },
+    "attention": {
+      "title": "Vyžaduje pozornosť",
+      "blocked": "Blokované",
+      "overdue": "Po termíne",
+      "unassigned_high": "Vysoká priorita, bez riešiteľa",
+      "stale": "Bez aktualizácie 14 dní",
+      "clear": "Nič nevyžaduje pozornosť"
+    },
+    "activity": {
+      "title": "Posledná aktivita",
+      "empty": "Zatiaľ žiadna aktivita",
+      "created": "vytvoril(a)",
+      "updated": "aktualizoval(a)"
+    },
+    "properties": {
+      "range": "Obdobie"
+    },
+    "unassigned": "Nepriradené",
+    "updates": {
+      "title": "Project updates",
+      "empty": "No updates yet",
+      "empty_hint": "Post an update to share progress and set the project health.",
+      "new": "Post update",
+      "view_all": "View all updates",
+      "dialog": {
+        "create_title": "Post an update",
+        "edit_title": "Edit update",
+        "submit_create": "Post update",
+        "submit_edit": "Save update"
+      },
+      "fields": {
+        "title": "Title",
+        "summary": "Summary",
+        "health": "Health"
+      },
+      "actions": {
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "delete": {
+        "title": "Delete update",
+        "description": "This update will be permanently deleted."
+      },
+      "toasts": {
+        "created": "Update posted",
+        "updated": "Update saved",
+        "deleted": "Update deleted"
+      }
+    },
+    "links": {
+      "title": "Links",
+      "empty": "No links yet",
+      "empty_hint": "Pin specs, sheets or dashboards so the team finds them fast.",
+      "new": "Add link",
+      "fields": {
+        "title": "Title",
+        "url": "URL"
+      },
+      "remove": {
+        "title": "Remove link",
+        "description": "The link will be removed from the project."
+      },
+      "toasts": {
+        "created": "Link added",
+        "removed": "Link removed"
+      }
+    },
+    "attachments": {
+      "title": "Attachments",
+      "new": "Add attachment",
+      "empty": "No attachments yet",
+      "empty_hint": "Pin design docs, test reports or archives to this project.",
+      "toasts": {
+        "uploaded": "Uploaded {name}",
+        "removed": "Attachment removed"
+      }
+    }
+  },
+  "project_milestones": {
+    "title": "Milestones",
+    "subtitle": "Align work items toward shared delivery dates.",
+    "new": "New milestone",
+    "empty": "No milestones yet",
+    "empty_hint": "Create a milestone and pin work items to it from the work item sidebar.",
+    "fields": {
+      "name": "Name",
+      "target_date": "Target date",
+      "status": "Status",
+      "description": "Description",
+      "none": "Not set"
+    },
+    "status": {
+      "backlog": "Backlog",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "progress": "{completed} / {total} work items",
+    "overdue": "Overdue",
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "start": "Mark as in progress",
+      "complete": "Mark as completed"
+    },
+    "delete": {
+      "title": "Delete milestone?",
+      "description": "Work items keep their data; only the milestone link is removed."
+    },
+    "toasts": {
+      "created": "Milestone created",
+      "updated": "Milestone updated",
+      "deleted": "Milestone deleted"
+    }
+  },
+  "project_releases": {
+    "title": "Releases",
+    "subtitle": "Group work items into shippable versions.",
+    "new": "New release",
+    "empty": "No releases yet",
+    "empty_hint": "Create a release and pin work items to it from the work item sidebar.",
+    "fields": {
+      "name": "Name",
+      "target_date": "Target date",
+      "status": "Status",
+      "description": "Description",
+      "none": "Not set"
+    },
+    "status": {
+      "unreleased": "Unreleased",
+      "released": "Released"
+    },
+    "released_on": "Released {date}",
+    "progress": "{completed} / {total} work items",
+    "actions": {
+      "edit": "Edit",
+      "release": "Mark as released",
+      "unrelease": "Move back to unreleased",
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete release?",
+      "description": "Work items keep their data; only the release link is removed."
+    },
+    "toasts": {
+      "created": "Release created",
+      "updated": "Release updated",
+      "released": "Release marked as released",
+      "unreleased": "Release moved back to unreleased",
+      "deleted": "Release deleted"
+    }
   }
 }

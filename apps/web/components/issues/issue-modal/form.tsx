@@ -10,24 +10,25 @@
 import React, { useState, useRef, useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 // editor
 import { ETabIndices, DEFAULT_WORK_ITEM_FORM_VALUES } from "@plane/constants";
 import type { EditorRefApi } from "@plane/editor";
 // i18n
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
+import { IconButton } from "@makeplane/propel/components/icon-button";
 import {
   DialogActions,
   DialogBody,
+  DialogClose,
+  DialogCloseGroup,
   DialogHeader,
-  DialogHeading,
   DialogMain,
-  DialogTitle,
 } from "@makeplane/propel/components/dialog";
+import { ArrowCollapseOutline, ArrowExpandOutline, CloseOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
-import type { TIssue, TWorkspaceDraftIssue } from "@plane/types";
-// hooks
+import type { TIssue, TWorkspaceDraftIssue, TWorkspaceTemplatePayload, IWorkspaceTemplate } from "@plane/types";
 import { Switch } from "@makeplane/propel/components/switch";
 import {
   convertWorkItemDataToSearchResponse,
@@ -36,13 +37,8 @@ import {
   getTabIndex,
 } from "@plane/utils";
 // components
-import {
-  IssueDefaultProperties,
-  IssueDescriptionEditor,
-  IssueParentTag,
-  IssueProjectSelect,
-  IssueTitleInput,
-} from "@/components/issues/issue-modal/components";
+import { IssueDescriptionEditor, IssueParentTag, IssueProjectSelect } from "@/components/issues/issue-modal/components";
+import { IssuePropertiesPanel } from "@/components/issues/issue-modal/components/properties-panel";
 // helpers
 // hooks
 import { useIssueModal } from "@/hooks/context/use-issue-modal";
@@ -76,6 +72,9 @@ export interface IssueFormProps {
   isProjectSelectionDisabled?: boolean;
   showActionButtons?: boolean;
   dataResetProperties?: any[];
+  /** Drives the popup width: the work item dialog is viewport-sized unless the user collapses it. */
+  isExpanded?: boolean;
+  onToggleExpanded?: () => void;
 }
 
 export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormProps) {
@@ -100,6 +99,8 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     isProjectSelectionDisabled = false,
     showActionButtons = true,
     dataResetProperties = [],
+    isExpanded = true,
+    onToggleExpanded,
   } = props;
 
   // states
@@ -110,7 +111,6 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
   const editorRef = useRef<EditorRefApi>(null);
   const submitBtnRef = useRef<HTMLButtonElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const modalContainerRef = useRef<HTMLDivElement | null>(null);
 
   // router
   const { workspaceSlug, projectId: routeProjectId } = useParams();
@@ -305,6 +305,26 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     else onChange(null);
   };
 
+  /**
+   * Copies a workspace work item template into the open form. The template carries a title, a
+   * description and a priority; applying it fills the form in place (the user can keep editing)
+   * instead of creating the work item, so this never submits anything on its own.
+   */
+  const handleApplyTemplate = (template: IWorkspaceTemplate) => {
+    const payload: TWorkspaceTemplatePayload = template.payload ?? {};
+
+    if (payload.name?.trim()) setValue("name", payload.name.trim(), { shouldDirty: true, shouldValidate: true });
+
+    if (payload.priority && payload.priority !== "none")
+      setValue("priority", payload.priority as TIssue["priority"], { shouldDirty: true });
+
+    if (payload.description_html) {
+      setValue("description_html", payload.description_html, { shouldDirty: true });
+      // emitUpdate keeps the form field in sync with the editor content
+      editorRef.current?.setEditorValue(payload.description_html, true);
+    }
+  };
+
   // executing this useEffect when the parent_id coming from the component prop
   useEffect(() => {
     const parentId = watch("parent_id") || undefined;
@@ -334,163 +354,197 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDirty]);
 
-  useEffect(() => {
-    const formElement = formRef?.current;
-    const modalElement = modalContainerRef?.current;
-
-    if (!formElement || !modalElement) return;
-
-    const resizeObserver = new ResizeObserver(() => {
-      modalElement.style.maxHeight = `${formElement?.offsetHeight}px`;
-    });
-
-    resizeObserver.observe(formElement);
-
-    return () => {
-      resizeObserver.disconnect();
-    };
-  }, [formRef, modalContainerRef]);
-
   return (
     <FormProvider {...methods}>
-      {/* The form relays DialogContent's max-height into Main/Body: the description scrolls in
-          DialogBody, default properties stay pinned in Main and buttons live in DialogActions. */}
-      <div className="flex min-h-0 flex-1 gap-2 bg-transparent">
-        <form
-          ref={formRef}
-          onSubmit={handleSubmit((data) => handleFormSubmit(data))}
-          className="flex min-h-0 w-full flex-1 flex-col"
-        >
-          <DialogMain>
-            <DialogHeader>
-              <DialogHeading>
-                <DialogTitle>{modalTitle}</DialogTitle>
-              </DialogHeading>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-x-1">
+      {/* Full-width work item composer: heading + project chip on the top start, the title and
+          description in the main column, the properties card beside them, actions in the footer.
+          DialogMain/DialogBody keep the description scrollable while the chip and card stay put. */}
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit((data) => handleFormSubmit(data))}
+        className="flex min-h-0 w-full flex-1 flex-col"
+      >
+        <DialogCloseGroup>
+          <div className="flex items-center gap-1">
+            {onToggleExpanded && (
+              <IconButton
+                variant="ghost"
+                size="sm"
+                aria-label={isExpanded ? t("common.collapse") : t("common.expand")}
+                icon={isExpanded ? <ArrowCollapseOutline /> : <ArrowExpandOutline />}
+                onClick={onToggleExpanded}
+              />
+            )}
+            <IconButton
+              variant="ghost"
+              size="sm"
+              aria-label={t("close")}
+              icon={<CloseOutline />}
+              render={<DialogClose />}
+            />
+          </div>
+        </DialogCloseGroup>
+        <DialogMain>
+          <DialogHeader>
+            <h2 id="issue-modal-title" className="text-[20px] leading-6 font-semibold text-primary">
+              {modalTitle}
+            </h2>
+          </DialogHeader>
+          <DialogBody tabIndex={0}>
+            <div className="flex h-full min-h-0 flex-col gap-6 lg:flex-row lg:gap-[19px]">
+              <div className="flex max-h-[50vh] min-h-0 min-w-0 flex-1 flex-col lg:max-h-none">
+                {/* Project / parent chips sit at the top of the start column, level with the
+                    properties card, exactly as the Plane create surface places them. */}
+                <div className="mb-5 flex flex-wrap items-center gap-2">
                   <IssueProjectSelect
                     control={control}
                     disabled={!!data?.id || !!data?.sourceIssueId || isProjectSelectionDisabled}
                     handleFormChange={handleFormChange}
                   />
+                  {watch("parent_id") && selectedParentIssue && (
+                    <IssueParentTag
+                      control={control}
+                      selectedParentIssue={selectedParentIssue}
+                      handleFormChange={handleFormChange}
+                      setSelectedParentIssue={setSelectedParentIssue}
+                    />
+                  )}
                 </div>
-              </div>
-              {watch("parent_id") && selectedParentIssue && (
-                <IssueParentTag
+                <div className="shrink-0">
+                  <Controller
+                    control={control}
+                    name="name"
+                    rules={{
+                      validate: (value) => (value?.trim() === "" ? t("title_is_required") : undefined),
+                      required: t("title_is_required"),
+                      maxLength: {
+                        value: 255,
+                        message: t("title_should_be_less_than_255_characters"),
+                      },
+                    }}
+                    render={({ field: { value, onChange, ref } }) => (
+                      <input
+                        id="name"
+                        name="name"
+                        type="text"
+                        value={value ?? ""}
+                        onChange={(e) => {
+                          onChange(e.target.value);
+                          handleFormChange();
+                        }}
+                        ref={issueTitleRef || ref}
+                        placeholder={t("title")}
+                        autoFocus
+                        tabIndex={getIndex("name")}
+                        className="w-full bg-transparent text-[20px] leading-[25px] font-medium text-primary outline-none placeholder:text-placeholder"
+                      />
+                    )}
+                  />
+                  <span className="text-caption-sm-medium text-danger-primary">{formState.errors?.name?.message}</span>
+                </div>
+                <IssueDescriptionEditor
                   control={control}
+                  isDraft={isDraft}
+                  issueName={watch("name")}
+                  issueId={data?.id}
+                  descriptionHtmlData={data?.description_html}
+                  editorRef={editorRef}
+                  submitBtnRef={submitBtnRef}
+                  gptAssistantModal={gptAssistantModal}
+                  workspaceSlug={workspaceSlug?.toString()}
+                  projectId={projectId}
+                  handleFormChange={handleFormChange}
+                  handleDescriptionHTMLDataChange={(description_html) =>
+                    setValue<"description_html">("description_html", description_html)
+                  }
+                  setGptAssistantModal={setGptAssistantModal}
+                  handleGptAssistantClose={() => reset(getValues())}
+                  onAssetUpload={onAssetUpload}
+                  onClose={onClose}
+                  borderless
+                />
+              </div>
+              <div className="w-full shrink-0 overflow-y-auto lg:w-[23.75rem]">
+                <IssuePropertiesPanel
+                  control={control}
+                  id={data?.id}
+                  projectId={projectId}
+                  workspaceSlug={workspaceSlug?.toString()}
                   selectedParentIssue={selectedParentIssue}
+                  startDate={watch("start_date")}
+                  targetDate={watch("target_date")}
+                  parentId={watch("parent_id")}
+                  isDraft={isDraft}
                   handleFormChange={handleFormChange}
                   setSelectedParentIssue={setSelectedParentIssue}
+                  onApplyTemplate={handleApplyTemplate}
                 />
-              )}
-            </DialogHeader>
-            {/* Full-width field: outside the header, so it clears the header's close-button end padding and
-                lines up with the description below. */}
-            <IssueTitleInput
-              control={control}
-              issueTitleRef={issueTitleRef}
-              formState={formState}
-              handleFormChange={handleFormChange}
-            />
-            {/* `-mr-1.5` lets the body reach the title's end edge: the scrollport's x-clip otherwise leaves it a few px short. */}
-            <DialogBody tabIndex={0} render={<div className="vertical-scrollbar -mr-1.5 scrollbar-sm" />}>
-              <IssueDescriptionEditor
-                control={control}
-                isDraft={isDraft}
-                issueName={watch("name")}
-                issueId={data?.id}
-                descriptionHtmlData={data?.description_html}
-                editorRef={editorRef}
-                submitBtnRef={submitBtnRef}
-                gptAssistantModal={gptAssistantModal}
-                workspaceSlug={workspaceSlug?.toString()}
-                projectId={projectId}
-                handleFormChange={handleFormChange}
-                handleDescriptionHTMLDataChange={(description_html) =>
-                  setValue<"description_html">("description_html", description_html)
-                }
-                setGptAssistantModal={setGptAssistantModal}
-                handleGptAssistantClose={() => reset(getValues())}
-                onAssetUpload={onAssetUpload}
-                onClose={onClose}
-              />
-            </DialogBody>
-            <div className="shrink-0">
-              <IssueDefaultProperties
-                control={control}
-                id={data?.id}
-                projectId={projectId}
-                workspaceSlug={workspaceSlug?.toString()}
-                selectedParentIssue={selectedParentIssue}
-                startDate={watch("start_date")}
-                targetDate={watch("target_date")}
-                parentId={watch("parent_id")}
-                isDraft={isDraft}
-                handleFormChange={handleFormChange}
-                setSelectedParentIssue={setSelectedParentIssue}
+              </div>
+            </div>
+          </DialogBody>
+        </DialogMain>
+        {showActionButtons && (
+          <DialogActions>
+            {!data?.id && (
+              <label
+                className="me-auto inline-flex cursor-pointer items-center gap-2"
+                tabIndex={getIndex("create_more")}
+              >
+                <Switch
+                  size="sm"
+                  checked={isCreateMoreToggleEnabled}
+                  onCheckedChange={(checked) => onCreateMoreToggleChange(checked)}
+                  aria-label={t("create_more")}
+                />
+                <span className="text-caption-sm-regular">{t("create_more")}</span>
+              </label>
+            )}
+            <div tabIndex={getIndex("discard_button")}>
+              <Button
+                variant="secondary"
+                size="lg"
+                stretch="auto"
+                onClick={() => {
+                  if (editorRef.current?.isEditorReadyToDiscard()) {
+                    onClose();
+                  } else {
+                    setToast({
+                      type: "error",
+                      title: "Error!",
+                      message: "Editor is still processing changes. Please wait before proceeding.",
+                    });
+                  }
+                }}
+                label={t("Cancel")}
               />
             </div>
-          </DialogMain>
-          {showActionButtons && (
-            <DialogActions>
-              {!data?.id && (
-                <label className="inline-flex cursor-pointer items-center gap-1.5" tabIndex={getIndex("create_more")}>
-                  <Switch
-                    size="sm"
-                    checked={isCreateMoreToggleEnabled}
-                    onCheckedChange={(checked) => onCreateMoreToggleChange(checked)}
-                    aria-label={t("create_more")}
-                  />
-                  <span className="text-caption-sm-regular">{t("create_more")}</span>
-                </label>
-              )}
-              <div tabIndex={getIndex("discard_button")}>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  stretch="auto"
-                  onClick={() => {
-                    if (editorRef.current?.isEditorReadyToDiscard()) {
-                      onClose();
-                    } else {
-                      setToast({
-                        type: "error",
-                        title: "Error!",
-                        message: "Editor is still processing changes. Please wait before proceeding.",
-                      });
-                    }
-                  }}
-                  label={t("discard")}
-                />
-              </div>
-              <div tabIndex={isDraft ? getIndex("submit_button") : getIndex("draft_button")}>
-                <Button
-                  variant={moveToIssue ? "secondary" : "primary"}
-                  size="md"
-                  stretch="auto"
-                  type="submit"
-                  ref={submitBtnRef}
-                  loading={isSubmitting}
-                  disabled={isDisabled}
-                  label={isSubmitting ? primaryButtonText.loading : primaryButtonText.default}
-                />
-              </div>
-              {moveToIssue && (
-                <Button
-                  variant="primary"
-                  type="button"
-                  loading={isMoving}
-                  onClick={handleMoveToProjects}
-                  disabled={isMoving}
-                  size="md"
-                  stretch="auto"
-                  label={t("add_to_project")}
-                />
-              )}
-            </DialogActions>
-          )}
-        </form>
-      </div>
+            <div tabIndex={isDraft ? getIndex("submit_button") : getIndex("draft_button")}>
+              <Button
+                variant={moveToIssue ? "secondary" : "primary"}
+                size="lg"
+                stretch="auto"
+                type="submit"
+                ref={submitBtnRef}
+                loading={isSubmitting}
+                disabled={isDisabled}
+                label={isSubmitting ? primaryButtonText.loading : primaryButtonText.default}
+              />
+            </div>
+            {moveToIssue && (
+              <Button
+                variant="primary"
+                type="button"
+                loading={isMoving}
+                onClick={handleMoveToProjects}
+                disabled={isMoving}
+                size="lg"
+                stretch="auto"
+                label={t("add_to_project")}
+              />
+            )}
+          </DialogActions>
+        )}
+      </form>
     </FormProvider>
   );
 });

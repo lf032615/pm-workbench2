@@ -328,6 +328,62 @@
         "work_item": "Няма намерени шаблони.",
         "project": "Няма намерени шаблони."
       }
+    },
+    "list": {
+      "updated_by": "Променено от {name}",
+      "updated_by_unknown": "Променено от неизвестен потребител",
+      "updated_at": "Променено на {date}",
+      "duplicate": "Дублирай",
+      "more": "Още действия",
+      "copy_name": "Копие на {name}",
+      "empty": {
+        "archived": "Архивираните шаблони се показват тук."
+      },
+      "tabs": {
+        "all": "Всички",
+        "work_item": "Работни елементи",
+        "page": "Страници",
+        "archived": "Архивирани",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Работен елемент",
+        "page": "Страница",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Шаблонът не можа да бъде запазен.",
+        "action_failed": "Действието е неуспешно. Опитайте отново."
+      },
+      "toasts": {
+        "duplicated": "Шаблонът е дублиран",
+        "archived": "Шаблонът е архивиран",
+        "restored": "Шаблонът е възстановен",
+        "page_created": "Страницата е създадена от шаблон"
+      },
+      "fields": {
+        "default_title": "Заглавие по подразбиране",
+        "default_content": "Съдържание по подразбиране"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

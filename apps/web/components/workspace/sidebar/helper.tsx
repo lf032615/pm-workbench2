@@ -7,15 +7,19 @@
 import {
   AnalyticsOutline,
   ArchiveOutline,
+  BuildingOutline,
   CyclesOutline,
   DraftsOutline,
   HomeOutline,
   InboxOutline,
   MultipleStickyOutline,
   ProjectsOutline,
+  TemplatesOutline,
   ViewsOutline,
+  Wiki,
   YourWorkOutline,
 } from "@makeplane/propel/icons";
+import { PiChatLogo } from "@plane/blocks/icons";
 import { cn } from "@plane/utils";
 
 export const getSidebarNavigationItemIcon = (key: string, className: string = "") => {
@@ -40,5 +44,13 @@ export const getSidebarNavigationItemIcon = (key: string, className: string = ""
       return <ArchiveOutline className={cn("size-4 flex-shrink-0", className)} />;
     case "stickies":
       return <MultipleStickyOutline className={cn("size-4 flex-shrink-0", className)} />;
+    case "customers":
+      return <BuildingOutline className={cn("size-4 flex-shrink-0", className)} />;
+    case "templates":
+      return <TemplatesOutline className={cn("size-4 flex-shrink-0", className)} />;
+    case "wiki":
+      return <Wiki className={cn("size-4 flex-shrink-0", className)} />;
+    case "pi_chat":
+      return <PiChatLogo className={cn("size-4 flex-shrink-0", className)} />;
   }
 };

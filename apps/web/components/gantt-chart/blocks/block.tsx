@@ -8,22 +8,25 @@ import type { RefObject } from "react";
 import { useRef } from "react";
 import { observer } from "mobx-react";
 // components
-import type { IBlockUpdateDependencyData } from "@plane/types";
+import type { IBlockUpdateDependencyData, IGanttBarRenderContext } from "@plane/types";
 import { cn } from "@plane/utils";
 import RenderIfVisible from "@/components/core/render-if-visible-HOC";
 // helpers
 // hooks
+import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 // constants
 import { BLOCK_HEIGHT } from "../constants";
 // components
 import { ChartDraggable } from "../helpers";
 import { useGanttResizable } from "../helpers/blockResizables/use-gantt-resizable";
+// local imports
+import { getBarCalendarSegments } from "./bar-calendar-segments";
 
 type Props = {
   blockId: string;
   showAllBlocks: boolean;
-  blockToRender: (data: any) => React.ReactNode;
+  blockToRender: (data: any, context: IGanttBarRenderContext) => React.ReactNode;
   enableBlockLeftResize: boolean;
   enableBlockRightResize: boolean;
   enableBlockMove: boolean;
@@ -45,7 +48,9 @@ export const GanttChartBlock = observer(function GanttChartBlock(props: Props) {
     updateBlockDates,
   } = props;
   // store hooks
-  const { updateActiveBlockId, getBlockById, getIsCurrentDependencyDragging, currentView } = useTimeLineChartStore();
+  const { updateActiveBlockId, getBlockById, getIsCurrentDependencyDragging, currentView, currentViewData } =
+    useTimeLineChartStore();
+  const { getCalendarRanges } = useProjectCalendar();
   // refs
   const resizableRef = useRef<HTMLDivElement>(null);
 
@@ -62,6 +67,24 @@ export const GanttChartBlock = observer(function GanttChartBlock(props: Props) {
   if (!block || (!showAllBlocks && !isBlockVisibleOnChart)) return null;
 
   if (!block.data) return null;
+
+  // Calendar segments clipped to the bar, recomputed from the latest position on every render so
+  // dragging and resizing stay in step with the dates
+  const chartWindow = currentViewData?.data;
+  const dayCount = chartWindow
+    ? Math.round((chartWindow.endDate.getTime() - chartWindow.startDate.getTime()) / 86_400_000) + 1
+    : 0;
+  const projectId = block.data.project_id as string | undefined;
+  const calendarSegments =
+    chartWindow && dayCount > 0 && projectId && block.position
+      ? getBarCalendarSegments(getCalendarRanges(projectId, block.data.calendar_id, chartWindow.startDate, dayCount), {
+          dayWidth: chartWindow.dayWidth,
+          blockLeft: block.position.marginLeft,
+          blockWidth: block.position.width,
+        })
+      : [];
+
+  const renderContext: IGanttBarRenderContext = { calendarSegments };
 
   return (
     <div
@@ -95,6 +118,7 @@ export const GanttChartBlock = observer(function GanttChartBlock(props: Props) {
             <ChartDraggable
               block={block}
               blockToRender={blockToRender}
+              renderContext={renderContext}
               handleBlockDrag={handleBlockDrag}
               enableBlockLeftResize={enableBlockLeftResize}
               enableBlockRightResize={enableBlockRightResize}

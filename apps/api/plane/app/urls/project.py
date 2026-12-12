@@ -11,6 +11,7 @@ from plane.app.views import (
     ProjectMemberViewSet,
     ProjectMemberUserEndpoint,
     ProjectJoinEndpoint,
+    ProjectOverviewEndpoint,
     ProjectUserViewsEndpoint,
     ProjectIdentifierEndpoint,
     ProjectFavoritesViewSet,
@@ -18,6 +19,16 @@ from plane.app.views import (
     UserProjectRolesEndpoint,
     ProjectArchiveUnarchiveEndpoint,
     ProjectMemberPreferenceEndpoint,
+    ProjectUpdatesEndpoint,
+    ProjectUpdateDetailEndpoint,
+    ProjectLinksEndpoint,
+    ProjectLinkDetailEndpoint,
+    ProjectAttachmentsEndpoint,
+    ProjectAttachmentDetailEndpoint,
+    ProjectMilestonesEndpoint,
+    ProjectMilestoneDetailEndpoint,
+    ProjectReleasesEndpoint,
+    ProjectReleaseDetailEndpoint,
 )
 
 
@@ -48,6 +59,61 @@ urlpatterns = [
         "workspaces/<str:slug>/project-identifiers/",
         ProjectIdentifierEndpoint.as_view(),
         name="project-identifiers",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/overview/",
+        ProjectOverviewEndpoint.as_view(),
+        name="project-overview",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/updates/",
+        ProjectUpdatesEndpoint.as_view(),
+        name="project-updates",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/updates/<uuid:update_id>/",
+        ProjectUpdateDetailEndpoint.as_view(),
+        name="project-update-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/links/",
+        ProjectLinksEndpoint.as_view(),
+        name="project-links",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/links/<uuid:link_id>/",
+        ProjectLinkDetailEndpoint.as_view(),
+        name="project-link-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/attachments/",
+        ProjectAttachmentsEndpoint.as_view(),
+        name="project-attachments",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/attachments/<uuid:attachment_id>/",
+        ProjectAttachmentDetailEndpoint.as_view(),
+        name="project-attachment-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/milestones/",
+        ProjectMilestonesEndpoint.as_view(),
+        name="project-milestones",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/milestones/<uuid:milestone_id>/",
+        ProjectMilestoneDetailEndpoint.as_view(),
+        name="project-milestone-detail",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/releases/",
+        ProjectReleasesEndpoint.as_view(),
+        name="project-releases",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/releases/<uuid:release_id>/",
+        ProjectReleaseDetailEndpoint.as_view(),
+        name="project-release-detail",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/invitations/",

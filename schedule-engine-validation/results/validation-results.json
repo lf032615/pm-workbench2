@@ -1,0 +1,447 @@
+{
+  "mpxj_version": "16.10.0",
+  "jpype_version": "1.8.1",
+  "jvm_version": [
+    21,
+    0,
+    13,
+    1
+  ],
+  "scheduler": "org.mpxj.cpm.MicrosoftScheduler",
+  "native_ms_project_comparison": false,
+  "passed": 42,
+  "failed": 0,
+  "performance": {
+    "task_count": 1000,
+    "scheduler_only_ms": 37.66
+  },
+  "checks": [
+    {
+      "case": "fs_plus_2_workdays",
+      "field": "predecessor",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-06T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-06T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "fs_plus_2_workdays",
+      "field": "successor",
+      "expected": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "actual": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "fs_cross_weekend",
+      "field": "successor",
+      "expected": [
+        "2027-01-11T08:00",
+        "2027-01-11T17:00"
+      ],
+      "actual": [
+        "2027-01-11T08:00",
+        "2027-01-11T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "fs_minus_1_workday",
+      "field": "successor",
+      "expected": [
+        "2027-01-06T08:00",
+        "2027-01-07T17:00"
+      ],
+      "actual": [
+        "2027-01-06T08:00",
+        "2027-01-07T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "holiday_lag",
+      "field": "predecessor",
+      "expected": [
+        "2027-01-13T08:00",
+        "2027-01-14T17:00"
+      ],
+      "actual": [
+        "2027-01-13T08:00",
+        "2027-01-14T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "holiday_lag",
+      "field": "successor",
+      "expected": [
+        "2027-01-19T08:00",
+        "2027-01-20T17:00"
+      ],
+      "actual": [
+        "2027-01-19T08:00",
+        "2027-01-20T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "successor_calendar_exception",
+      "field": "successor",
+      "expected": [
+        "2027-01-08T08:00",
+        "2027-01-11T17:00"
+      ],
+      "actual": [
+        "2027-01-08T08:00",
+        "2027-01-11T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "multiple_predecessors",
+      "field": "latest_constraint_wins",
+      "expected": [
+        "2027-01-08T08:00",
+        "2027-01-08T17:00"
+      ],
+      "actual": [
+        "2027-01-08T08:00",
+        "2027-01-08T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "dependency_chain",
+      "field": "B",
+      "expected": [
+        "2027-01-07T08:00",
+        "2027-01-08T17:00"
+      ],
+      "actual": [
+        "2027-01-07T08:00",
+        "2027-01-08T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "dependency_chain",
+      "field": "C",
+      "expected": [
+        "2027-01-11T08:00",
+        "2027-01-11T17:00"
+      ],
+      "actual": [
+        "2027-01-11T08:00",
+        "2027-01-11T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "ss_plus_1_workday",
+      "field": "B",
+      "expected": [
+        "2027-01-05T08:00",
+        "2027-01-06T17:00"
+      ],
+      "actual": [
+        "2027-01-05T08:00",
+        "2027-01-06T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "ff_plus_1_workday",
+      "field": "B",
+      "expected": [
+        "2027-01-06T08:00",
+        "2027-01-07T17:00"
+      ],
+      "actual": [
+        "2027-01-06T08:00",
+        "2027-01-07T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "auto_task_recalculation",
+      "field": "late_successor_is_pulled_earlier",
+      "expected": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "actual": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "manual_task_recalculation",
+      "field": "manual_dates_preserved",
+      "expected": [
+        "2027-01-20T08:00",
+        "2027-01-21T17:00"
+      ],
+      "actual": [
+        "2027-01-20T08:00",
+        "2027-01-21T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "dependency_cycle",
+      "field": "scheduler_rejects_cycle",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_1",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-20T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-20T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_1",
+      "expected": "1",
+      "actual": "1",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_2",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-12T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-12T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_2",
+      "expected": "1.1",
+      "actual": "1.1",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_3",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-06T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-06T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_3",
+      "expected": "1.1.1",
+      "actual": "1.1.1",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_4",
+      "expected": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "actual": [
+        "2027-01-11T08:00",
+        "2027-01-12T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_4",
+      "expected": "1.1.2",
+      "actual": "1.1.2",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_5",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-05T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-05T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_5",
+      "expected": "1.1.3",
+      "actual": "1.1.3",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_6",
+      "expected": [
+        "2027-01-04T08:00",
+        "2027-01-05T17:00"
+      ],
+      "actual": [
+        "2027-01-04T08:00",
+        "2027-01-05T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_6",
+      "expected": "1.1.3.1",
+      "actual": "1.1.3.1",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_7",
+      "expected": [
+        "2027-01-18T08:00",
+        "2027-01-20T17:00"
+      ],
+      "actual": [
+        "2027-01-18T08:00",
+        "2027-01-20T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_7",
+      "expected": "1.2",
+      "actual": "1.2",
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "dates_8",
+      "expected": [
+        "2027-01-18T08:00",
+        "2027-01-20T17:00"
+      ],
+      "actual": [
+        "2027-01-18T08:00",
+        "2027-01-20T17:00"
+      ],
+      "passed": true
+    },
+    {
+      "case": "integrated_wbs_project",
+      "field": "wbs_8",
+      "expected": "1.2.1",
+      "actual": "1.2.1",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "well_formed_xml",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "task_4_wbs",
+      "expected": "1.1.2",
+      "actual": "1.1.2",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "predecessor_uid",
+      "expected": "3",
+      "actual": "3",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "fs_type_code",
+      "expected": "1",
+      "actual": "1",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "two_day_link_lag",
+      "expected": "9600",
+      "actual": "9600",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_export",
+      "field": "lag_format_days",
+      "expected": "7",
+      "actual": "7",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_roundtrip",
+      "field": "task_4_start",
+      "expected": "2027-01-11T08:00",
+      "actual": "2027-01-11T08:00",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_roundtrip",
+      "field": "task_4_predecessor_count",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "case": "mspxdi_roundtrip",
+      "field": "relation_type",
+      "expected": "FS",
+      "actual": "FS",
+      "passed": true
+    },
+    {
+      "case": "mspxdi_roundtrip",
+      "field": "source_id",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "case": "mspxdi_roundtrip",
+      "field": "lag",
+      "expected": "2.0d",
+      "actual": "2.0d",
+      "passed": true
+    }
+  ],
+  "mspxdi_file": "D:\\plane\\schedule-engine-validation\\results\\m071-mpxj-scheduled.xml"
+}

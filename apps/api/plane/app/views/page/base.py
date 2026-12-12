@@ -8,20 +8,18 @@ from datetime import datetime
 from django.core.serializers.json import DjangoJSONEncoder
 
 # Django imports
-from django.db import connection
-from plane.db.aggregates import JSONGroupArray
 from django.db.models import (
     JSONField,
     Exists,
     OuterRef,
     Q,
     Value,
-    UUIDField,
     Count,
     Case,
     When,
     IntegerField,
 )
+from plane.db.aggregates import JSONGroupArray
 from django.http import StreamingHttpResponse
 from django.db.models.functions import Coalesce
 
@@ -59,19 +57,20 @@ from plane.app.permissions import ProjectPagePermission
 
 
 def unarchive_archive_page_and_descendants(page_id, archived_at):
-    # Your SQL query
-    sql = """
-    WITH RECURSIVE descendants AS (
-        SELECT id FROM pages WHERE id = %s
-        UNION ALL
-        SELECT pages.id FROM pages, descendants WHERE pages.parent_id = descendants.id
-    )
-    UPDATE pages SET archived_at = %s WHERE id IN (SELECT id FROM descendants);
-    """
+    """Set (or clear) `archived_at` on a page and every descendant page.
 
-    # Execute the SQL query
-    with connection.cursor() as cursor:
-        cursor.execute(sql, [page_id, archived_at])
+    Walks the parent chain with the ORM instead of a recursive raw SQL UPDATE.
+    The previous raw statement bound a `UUID` object directly, which the SQLite
+    backend cannot adapt, so archive/unarchive failed on SQLite workspaces.
+    """
+    descendant_ids = {page_id}
+    frontier = [page_id]
+    while frontier:
+        children = list(Page.objects.filter(parent_id__in=frontier).values_list("id", flat=True))
+        frontier = [child_id for child_id in children if child_id not in descendant_ids]
+        descendant_ids.update(frontier)
+
+    Page.objects.filter(id__in=list(descendant_ids)).update(archived_at=archived_at)
 
 
 class PageViewSet(BaseViewSet):

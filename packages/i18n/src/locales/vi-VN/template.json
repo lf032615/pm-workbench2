@@ -328,6 +328,62 @@
         "work_item": "Không tìm thấy mẫu.",
         "project": "Không tìm thấy mẫu."
       }
+    },
+    "list": {
+      "updated_by": "Được sửa bởi {name}",
+      "updated_by_unknown": "Được sửa bởi người dùng không xác định",
+      "updated_at": "Đã sửa {date}",
+      "duplicate": "Nhân bản",
+      "more": "Thao tác khác",
+      "copy_name": "Bản sao {name}",
+      "empty": {
+        "archived": "Các mẫu đã lưu trữ sẽ hiển thị ở đây."
+      },
+      "tabs": {
+        "all": "Tất cả",
+        "work_item": "Hạng mục công việc",
+        "page": "Trang",
+        "archived": "Đã lưu trữ",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Hạng mục công việc",
+        "page": "Trang",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Không lưu được mẫu.",
+        "action_failed": "Thao tác thất bại. Hãy thử lại."
+      },
+      "toasts": {
+        "duplicated": "Đã nhân bản mẫu",
+        "archived": "Đã lưu trữ mẫu",
+        "restored": "Đã khôi phục mẫu",
+        "page_created": "Đã tạo trang từ mẫu"
+      },
+      "fields": {
+        "default_title": "Tiêu đề mặc định",
+        "default_content": "Nội dung mặc định"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

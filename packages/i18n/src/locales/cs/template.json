@@ -328,6 +328,62 @@
         "work_item": "Nebyly nalezeny žádné šablony.",
         "project": "Nebyly nalezeny žádné šablony."
       }
+    },
+    "list": {
+      "updated_by": "Upravil(a) {name}",
+      "updated_by_unknown": "Upravil(a) neznámý uživatel",
+      "updated_at": "Upraveno {date}",
+      "duplicate": "Duplikovat",
+      "more": "Další akce",
+      "copy_name": "Kopie {name}",
+      "empty": {
+        "archived": "Archivované šablony se zobrazí zde."
+      },
+      "tabs": {
+        "all": "Vše",
+        "work_item": "Pracovní prvky",
+        "page": "Stránky",
+        "archived": "Archivované",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Pracovní prvek",
+        "page": "Stránka",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Šablonu nelze uložit.",
+        "action_failed": "Akce se nezdařila. Zkuste to znovu."
+      },
+      "toasts": {
+        "duplicated": "Šablona duplikována",
+        "archived": "Šablona archivována",
+        "restored": "Šablona obnovena",
+        "page_created": "Stránka vytvořena ze šablony"
+      },
+      "fields": {
+        "default_title": "Výchozí název",
+        "default_content": "Výchozí obsah"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

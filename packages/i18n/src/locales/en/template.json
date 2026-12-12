@@ -328,6 +328,62 @@
         "work_item": "No templates found.",
         "project": "No templates found."
       }
+    },
+    "list": {
+      "updated_by": "Updated by {name}",
+      "updated_by_unknown": "Updated by unknown",
+      "updated_at": "Updated {date}",
+      "duplicate": "Duplicate",
+      "more": "More actions",
+      "copy_name": "{name} copy",
+      "empty": {
+        "archived": "Archived templates appear here."
+      },
+      "tabs": {
+        "all": "All",
+        "work_item": "Work items",
+        "page": "Pages",
+        "archived": "Archived",
+        "project": "Projects"
+      },
+      "type": {
+        "work_item": "Work item",
+        "page": "Page",
+        "project": "Project"
+      },
+      "errors": {
+        "save_failed": "Could not save the template.",
+        "action_failed": "The action failed. Try again."
+      },
+      "toasts": {
+        "duplicated": "Template duplicated",
+        "archived": "Template archived",
+        "restored": "Template restored",
+        "page_created": "Page created from template"
+      },
+      "fields": {
+        "default_title": "Default title",
+        "default_content": "Default content"
+      },
+      "actions": {
+        "create_from_project": "Template from project"
+      }
+    },
+    "save_from_project": {
+      "title": "Save project as template",
+      "project": "Source project",
+      "description": "The template copies the project description, feature switches, states, labels and pages.",
+      "submit": "Create template",
+      "toast": "Template created"
+    },
+    "create_project": {
+      "title": "Create project from template",
+      "name": "Project name",
+      "identifier": "Identifier",
+      "submit": "Create project",
+      "toast": "Project created from template",
+      "applied": "Created {states} states, {labels} labels, {pages} pages",
+      "skipped": "Skipped (already exists): {items}"
     }
   }
 }

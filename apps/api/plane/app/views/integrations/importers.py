@@ -151,3 +151,22 @@ class ImporterDetailEndpoint(BaseAPIView):
         data = ImporterSerializer(importer).data
         data["status_detail"] = importer.metadata.get("error")
         return Response(data, status=status.HTTP_200_OK)
+
+
+class WorkspaceImporterListEndpoint(BaseAPIView):
+    """Workspace-wide import history for the workspace settings > Imports page.
+
+    Imports still run inside a project (labels/states are project scoped), so this
+    endpoint only aggregates history; the run stays on the project endpoint and the
+    client passes the project the user picked.
+    """
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
+    def get(self, request, slug):
+        importers = (
+            Importer.objects.filter(workspace__slug=slug, deleted_at__isnull=True)
+            .select_related("initiated_by", "project", "workspace")
+            .order_by("-created_at")[:100]
+        )
+        return Response(ImporterSerializer(importers, many=True).data, status=status.HTTP_200_OK)
+

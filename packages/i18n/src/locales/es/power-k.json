@@ -192,7 +192,8 @@
       "account": "Cuenta",
       "miscellaneous": "Varios",
       "preferences": "Preferencias",
-      "help": "Ayuda"
+      "help": "Ayuda",
+      "recents": "Recently visited"
     }
   }
 }

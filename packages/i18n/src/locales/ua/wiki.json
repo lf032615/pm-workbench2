@@ -86,6 +86,31 @@
     }
   },
   "wiki": {
+    "title": "Wiki",
+    "search_placeholder": "Search wiki pages",
+    "tabs": {
+      "all": "All",
+      "wiki": "Standalone",
+      "project": "Project pages",
+      "archived": "Archived"
+    },
+    "empty": {
+      "title": "No pages yet",
+      "description": "Pages created in this workspace's projects appear here.",
+      "page_body": "This page has no content yet.",
+      "page_not_found": "Сторінку не знайдено",
+      "page_not_found_hint": "Ця сторінка не існує або у вас немає прав на її перегляд.",
+      "filtered_title": "Немає відповідних сторінок",
+      "filtered_description": "Спробуйте інший запит або зніміть фільтр."
+    },
+    "source": {
+      "wiki": "Standalone",
+      "project": "Project"
+    },
+    "badges": {
+      "page_archived": "Page archived",
+      "project_archived": "Project archived"
+    },
     "upgrade_flow": {
       "title": "Оновіться, щоб розблокувати Wiki",
       "description": "Розблокуйте публічні сторінки, історію версій, спільні сторінки, спільне редагування в реальному часі та сторінки робочого простору для wiki, корпоративних документів і баз знань з Plane Pro.",
@@ -108,6 +133,45 @@
     },
     "nested_pages_download_banner": {
       "title": "Вкладені сторінки вимагають платного плану. Оновіться, щоб розблокувати."
+    },
+    "create": {
+      "button": "New wiki page",
+      "title": "New wiki page",
+      "name": "Title",
+      "name_placeholder": "Untitled",
+      "access": "Visibility",
+      "access_public": "All workspace members",
+      "access_private": "Only me",
+      "cancel": "Cancel",
+      "submit": "Create",
+      "name_required": "Please enter a page title.",
+      "create_failed": "Could not create the page. Please try again.",
+      "created": "Page created"
+    },
+    "actions": {
+      "archive": "Archive",
+      "unarchive": "Restore",
+      "archived_toast": "Page archived",
+      "unarchived_toast": "Page restored"
+    },
+    "toolbar": {
+      "favorites": "Лише обрані",
+      "project_filter": "Проєкт",
+      "all_projects": "Усі проєкти",
+      "grouped": "Згруповано за джерелом",
+      "ungrouped": "Без групування",
+      "group_by_source": "Групувати за джерелом",
+      "sort_updated_at": "Остання зміна",
+      "sort_created_at": "Створено",
+      "sort_name": "Назва",
+      "expand": "Розгорнути",
+      "collapse": "Згорнути",
+      "updated_by": "Змінив(ла) {name}",
+      "updated_by_unknown": "Змінив(ла) невідомий користувач",
+      "updated_at": "Змінено {date}",
+      "add_to_folder": "Add to folder",
+      "no_folders": "No folders yet",
+      "folder_toast": "Added to {name}"
     }
   }
 }

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
@@ -29,6 +29,7 @@ import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 import { IssueLayoutHOC } from "../issue-layout-HOC";
 import { GanttQuickAddIssueButton, QuickAddIssueRoot } from "../quick-add";
 import { IssueGanttBlock } from "./blocks";
+import { IssueHierarchyContext } from "./hierarchy-context";
 
 interface IBaseGanttRoot {
   viewId?: string | undefined;
@@ -73,6 +74,24 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
 
   const issuesIds = (issues.groupedIssueIds?.[ALL_ISSUES] as string[]) ?? [];
   const nextPageResults = issues.getPaginationData(undefined, undefined)?.nextPageResults;
+
+  // 子工作项在甘特里以"父行 + 可折叠子行"呈现：父项始终占一行，子项默认收纳在父项下
+  const isSubIssuesExpanded = appliedDisplayFilters?.sub_issue ?? true;
+  const [expandedParentIds, setExpandedParentIds] = useState<string[]>([]);
+
+  const toggleExpandParent = useCallback((parentId: string) => {
+    setExpandedParentIds((prev) =>
+      prev.includes(parentId) ? prev.filter((id) => id !== parentId) : [...prev, parentId]
+    );
+  }, []);
+
+  // 子工作项不在分组列表里，需要从工作项映射中补齐；读取 observable 后由 observer 负责重渲染
+  const issueMap =
+    (issues as unknown as { rootIssueStore?: { issues?: { issuesMap?: Record<string, TIssue> } } }).rootIssueStore
+      ?.issues?.issuesMap ?? {};
+  const rootIssueIds = getRootIssueIds(issuesIds, issueMap);
+  const childIdsByParent = getChildIdsByParent(issuesIds, issueMap);
+  const visibleIssueIds = getVisibleIssueIds(rootIssueIds, childIdsByParent, isSubIssuesExpanded, expandedParentIds);
 
   const { enableIssueCreation } = issues?.viewFlags || {};
 
@@ -126,31 +145,95 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   return (
     <IssueLayoutHOC layout={EIssueLayoutTypes.GANTT}>
       <TimeLineTypeContext.Provider value={GANTT_TIMELINE_TYPE.ISSUE}>
-        <div className="h-full w-full">
-          <GanttChartRoot
-            border={false}
-            title={isEpic ? t("epic.label", { count: 2 }) : t("issue.label", { count: 2 })}
-            loaderTitle={isEpic ? t("epic.label", { count: 2 }) : t("issue.label", { count: 2 })}
-            blockIds={issuesIds}
-            blockUpdateHandler={updateIssueBlockStructure}
-            blockToRender={(data: TIssue) => <IssueGanttBlock issueId={data.id} isEpic={isEpic} />}
-            sidebarToRender={(props) => <IssueGanttSidebar {...props} showAllBlocks isEpic={isEpic} />}
-            enableBlockLeftResize={isAllowed}
-            enableBlockRightResize={isAllowed}
-            enableBlockMove={isAllowed}
-            enableReorder={appliedDisplayFilters?.order_by === "sort_order" && isAllowed}
-            enableAddBlock={isAllowed}
-            enableSelection={isBulkOperationsEnabled && isAllowed}
-            quickAdd={quickAdd}
-            loadMoreBlocks={loadMoreIssues}
-            canLoadMoreBlocks={nextPageResults}
-            updateBlockDates={updateBlockDates}
-            showAllBlocks
-            enableDependency
-            isEpic={isEpic}
-          />
-        </div>
+        <IssueHierarchyContext.Provider
+          value={{
+            showSubIssues: isSubIssuesExpanded,
+            childIdsByParent,
+            expandedParentIds,
+            toggleExpandParent,
+          }}
+        >
+          <div className="h-full w-full">
+            <GanttChartRoot
+              border={false}
+              title={isEpic ? t("epic.label", { count: 2 }) : t("issue.label", { count: 2 })}
+              loaderTitle={isEpic ? t("epic.label", { count: 2 }) : t("issue.label", { count: 2 })}
+              blockIds={visibleIssueIds}
+              blockUpdateHandler={updateIssueBlockStructure}
+              blockToRender={(data: TIssue, context) => (
+                <IssueGanttBlock issueId={data.id} isEpic={isEpic} calendarSegments={context?.calendarSegments} />
+              )}
+              sidebarToRender={(props) => <IssueGanttSidebar {...props} showAllBlocks isEpic={isEpic} />}
+              enableBlockLeftResize={isAllowed}
+              enableBlockRightResize={isAllowed}
+              enableBlockMove={isAllowed}
+              enableReorder={appliedDisplayFilters?.order_by === "sort_order" && isAllowed}
+              enableAddBlock={isAllowed}
+              enableSelection={isBulkOperationsEnabled && isAllowed}
+              quickAdd={quickAdd}
+              loadMoreBlocks={loadMoreIssues}
+              canLoadMoreBlocks={nextPageResults}
+              updateBlockDates={updateBlockDates}
+              showAllBlocks
+              enableDependency
+              isEpic={isEpic}
+            />
+          </div>
+        </IssueHierarchyContext.Provider>
       </TimeLineTypeContext.Provider>
     </IssueLayoutHOC>
   );
 });
+
+/**
+ * 名单里已经包含子工作项时（"显示子工作项"开启会一并返回），需要把子项摘出来，
+ * 只把真正的顶层工作项当作行起点，否则父子会重复出现且顺序错乱
+ */
+const getRootIssueIds = (issueIds: string[], issueMap: Record<string, TIssue>) => {
+  const issueIdSet = new Set(issueIds);
+  return issueIds.filter((issueId) => {
+    const parentId = issueMap[issueId]?.parent_id;
+    return !parentId || !issueIdSet.has(parentId);
+  });
+};
+
+/**
+ * 收集分组列表内每个父工作项直接下挂的子工作项 id
+ */
+const getChildIdsByParent = (parentIds: string[], issueMap: Record<string, TIssue>) => {
+  const parentIdSet = new Set(parentIds);
+  const result: Record<string, string[]> = {};
+
+  Object.values(issueMap).forEach((issue) => {
+    if (!issue?.parent_id || !parentIdSet.has(issue.parent_id)) return;
+    (result[issue.parent_id] ??= []).push(issue.id);
+  });
+
+  Object.values(result).forEach((childIds) =>
+    childIds.sort((a, b) => {
+      const issueA = issueMap[a];
+      const issueB = issueMap[b];
+      return (
+        (issueA?.sort_order ?? 0) - (issueB?.sort_order ?? 0) || (issueA?.sequence_id ?? 0) - (issueB?.sequence_id ?? 0)
+      );
+    })
+  );
+
+  return result;
+};
+
+/**
+ * 计算甘特实际渲染的行：父行始终在前，展开的父项紧跟其子行
+ */
+const getVisibleIssueIds = (
+  rootIds: string[],
+  childIdsByParent: Record<string, string[]>,
+  isSubIssuesExpanded: boolean,
+  expandedParentIds: string[]
+) =>
+  rootIds.flatMap((rootId) => {
+    const childIds = childIdsByParent[rootId] ?? [];
+    const isExpanded = isSubIssuesExpanded || expandedParentIds.includes(rootId);
+    if (!childIds.length || !isExpanded) return [rootId];
+    return [rootId, ...childIds];
+  });

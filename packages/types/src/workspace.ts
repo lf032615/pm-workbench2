@@ -152,6 +152,21 @@ export interface IWorkspaceProjectSearchResult {
   workspace__slug: string;
 }
 
+export interface IWorkspaceCustomerSearchResult {
+  id: string;
+  name: string;
+  stage: string;
+  workspace__slug: string;
+}
+
+export interface IWorkspaceTemplateSearchResult {
+  id: string;
+  name: string;
+  template_type: "work_item" | "page" | "project";
+  description: string;
+  workspace__slug: string;
+}
+
 export interface IWorkspaceSearchResults {
   results: {
     workspace: IWorkspaceSearchResult[];
@@ -161,6 +176,8 @@ export interface IWorkspaceSearchResults {
     module: IWorkspaceDefaultSearchResult[];
     issue_view: IWorkspaceDefaultSearchResult[];
     page: IWorkspacePageSearchResult[];
+    customer: IWorkspaceCustomerSearchResult[];
+    template: IWorkspaceTemplateSearchResult[];
   };
 }
 

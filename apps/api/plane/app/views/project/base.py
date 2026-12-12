@@ -41,8 +41,10 @@ from plane.db.models import (
     WorkspaceMember,
 )
 from plane.db.models.intake import IntakeIssueStatus
+from plane.utils.exception_logger import log_exception
 from plane.utils.host import base_host
 from plane.utils.order_queryset import PROJECT_ORDER_BY_ALLOWLIST, sanitize_order_by
+from plane.utils.project_calendar import ensure_default_calendar
 
 
 class ProjectViewSet(BaseViewSet):
@@ -187,6 +189,7 @@ class ProjectViewSet(BaseViewSet):
             "issue_views_view",
             "module_view",
             "page_view",
+            "calendar_view",
             "inbox_view",
             "guest_view_all_features",
             "project_lead",
@@ -262,6 +265,14 @@ class ProjectViewSet(BaseViewSet):
         serializer = ProjectSerializer(data={**request.data}, context={"workspace_id": workspace.id})
         if serializer.is_valid():
             serializer.save()
+
+            # Every project starts with a Monday-Friday default working calendar.
+            # Bootstrapping it is convenience, never a reason to fail the project
+            # creation itself: a broken calendar row falls back to natural days.
+            try:
+                ensure_default_calendar(serializer.instance, created_by=request.user)
+            except Exception as e:
+                log_exception(e)
 
             # Add the user as Administrator to the project
             _ = ProjectMember.objects.create(

@@ -3,7 +3,11 @@
 # See the LICENSE file for details.
 
 import random
+import re
 import string
+
+# `#RRGGBB` only; shared by project labels, page labels and project templates.
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def get_random_color():

@@ -75,6 +75,31 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(":workspaceSlug/stickies", "./(all)/[workspaceSlug]/(projects)/stickies/page.tsx"),
         ]),
 
+        // Wiki
+        layout("./(all)/[workspaceSlug]/(projects)/wiki/layout.tsx", [
+          route(":workspaceSlug/wiki", "./(all)/[workspaceSlug]/(projects)/wiki/page.tsx"),
+          route(":workspaceSlug/wiki/:pageId", "./(all)/[workspaceSlug]/(projects)/wiki/[pageId]/page.tsx"),
+        ]),
+
+        // Customers
+        layout("./(all)/[workspaceSlug]/(projects)/customers/layout.tsx", [
+          route(":workspaceSlug/customers", "./(all)/[workspaceSlug]/(projects)/customers/page.tsx"),
+          route(
+            ":workspaceSlug/customers/:customerId",
+            "./(all)/[workspaceSlug]/(projects)/customers/[customerId]/page.tsx"
+          ),
+        ]),
+
+        // Templates
+        layout("./(all)/[workspaceSlug]/(projects)/templates/layout.tsx", [
+          route(":workspaceSlug/templates", "./(all)/[workspaceSlug]/(projects)/templates/page.tsx"),
+        ]),
+
+        // AI (Plane AI placeholder)
+        layout("./(all)/[workspaceSlug]/(projects)/pi-chat/layout.tsx", [
+          route(":workspaceSlug/pi-chat", "./(all)/[workspaceSlug]/(projects)/pi-chat/page.tsx"),
+        ]),
+
         // Workspace Views
         layout("./(all)/[workspaceSlug]/(projects)/workspace-views/layout.tsx", [
           route(":workspaceSlug/workspace-views", "./(all)/[workspaceSlug]/(projects)/workspace-views/page.tsx"),
@@ -115,6 +140,14 @@ export const coreRoutes: RouteConfigEntry[] = [
             ":workspaceSlug/projects/:projectId/issues/:issueId",
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/issues/(detail)/[issueId]/page.tsx"
           ),
+
+          // Intake
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intakes/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/intakes",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intakes/page.tsx"
+            ),
+          ]),
 
           // Cycle Detail
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/cycles/(detail)/layout.tsx", [
@@ -161,6 +194,38 @@ export const coreRoutes: RouteConfigEntry[] = [
             route(
               ":workspaceSlug/projects/:projectId/views",
               "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/views/(list)/page.tsx"
+            ),
+          ]),
+
+          // Calendars
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/calendars/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/calendars",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/calendars/page.tsx"
+            ),
+          ]),
+
+          // Project Overview
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/overview/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/overview",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/overview/page.tsx"
+            ),
+          ]),
+
+          // Project Milestones
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/milestones/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/milestones",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/milestones/page.tsx"
+            ),
+          ]),
+
+          // Project Releases
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/releases/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/releases",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/releases/page.tsx"
             ),
           ]),
 
@@ -236,6 +301,14 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(
             ":workspaceSlug/settings/webhooks",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/webhooks/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/imports",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/imports/page.tsx"
+          ),
+          route(
+            ":workspaceSlug/settings/page-labels",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/wiki/page-labels/page.tsx"
           ),
           route(
             ":workspaceSlug/settings/integrations",

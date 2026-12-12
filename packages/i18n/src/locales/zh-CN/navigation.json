@@ -7,12 +7,15 @@
     }
   },
   "sidebar": {
+    "wiki": "Wiki",
+    "customers": "客户",
     "more": "更多",
     "hide": "隐藏",
     "stickies": "便签",
     "your_work": "我的工作",
     "projects": "项目",
     "pages": "页面",
+    "calendars": "日历",
     "new_work_item": "新工作项",
     "home": "主页",
     "inbox": "收件箱",
@@ -22,7 +25,7 @@
     "work_items": "工作项",
     "cycles": "周期",
     "modules": "模块",
-    "intake": "收集",
+    "intake": "收件箱",
     "drafts": "草稿",
     "favorites": "收藏",
     "pro": "专业版",
@@ -31,6 +34,10 @@
     "epics": "史诗",
     "upgrade_plan": "升级计划",
     "plane_pro": "Plane Pro",
-    "business": "商业版"
+    "business": "商业版",
+    "overview": "概览",
+    "templates": "模板库",
+    "milestones": "里程碑",
+    "releases": "发布"
   }
 }

@@ -36,6 +36,19 @@ class PageFavoriteLiteSerializer(serializers.ModelSerializer):
         return self.context.get("project_id")
 
 
+class IssueFavoriteLiteSerializer(serializers.ModelSerializer):
+    # Issues are also the bulk of the "recently visited" list, so the palette needs a
+    # readable title and the canonical link (/browse/<project>-<sequence>) — nothing else.
+    project_identifier = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Issue
+        fields = ["id", "name", "project_id", "sequence_id", "project_identifier"]
+
+    def get_project_identifier(self, obj):
+        return obj.project.identifier if obj.project_id else None
+
+
 class CycleFavoriteLiteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cycle
@@ -57,7 +70,7 @@ class ViewFavoriteSerializer(serializers.ModelSerializer):
 def get_entity_model_and_serializer(entity_type):
     entity_map = {
         "cycle": (Cycle, CycleFavoriteLiteSerializer),
-        "issue": (Issue, None),
+        "issue": (Issue, IssueFavoriteLiteSerializer),
         "module": (Module, ModuleFavoriteLiteSerializer),
         "view": (IssueView, ViewFavoriteSerializer),
         "page": (Page, PageFavoriteLiteSerializer),
@@ -82,6 +95,15 @@ def get_favorite_entities(entity_type, user_id, project_id):
         )
         return IssueView.objects.filter(Exists(member), project__isnull=True).filter(
             Q(owned_by_id=user_id) | (Q(access=1) & ~Exists(member.filter(role=5)))
+        )
+    # A workspace-level page (independent wiki page) belongs to no project, so there is
+    # no project membership to check: the workspace membership plus the page access does it
+    if entity_type == "page" and project_id is None:
+        member = WorkspaceMember.objects.filter(
+            workspace_id=OuterRef("workspace_id"), member_id=user_id, is_active=True
+        )
+        return Page.objects.filter(Exists(member), project_pages__isnull=True).filter(
+            Q(owned_by_id=user_id) | Q(access=Page.PUBLIC_ACCESS)
         )
     member = ProjectMember.objects.filter(
         project_id=project_id, member_id=user_id, is_active=True, project__archived_at__isnull=True

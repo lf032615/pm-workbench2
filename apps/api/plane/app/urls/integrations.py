@@ -10,6 +10,7 @@ from plane.app.views.integrations import (
     ImporterRunEndpoint,
     ImporterListEndpoint,
     ImporterDetailEndpoint,
+    WorkspaceImporterListEndpoint,
 )
 
 urlpatterns = [
@@ -44,5 +45,11 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/imports/<uuid:pk>/",
         ImporterDetailEndpoint.as_view(),
         name="import-detail",
+    ),
+    # Workspace-wide import history (workspace settings > Imports)
+    path(
+        "workspaces/<str:slug>/imports/",
+        WorkspaceImporterListEndpoint.as_view(),
+        name="workspace-import-list",
     ),
 ]

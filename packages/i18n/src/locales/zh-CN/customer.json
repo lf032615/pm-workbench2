@@ -1,0 +1,83 @@
+{
+  "customer": {
+    "title": "客户",
+    "create": "新建客户",
+    "create_title": "新建客户",
+    "edit_title": "编辑客户",
+    "delete_title": "删除客户",
+    "delete_confirmation": "项目与页面不会被删除，只是不再归属这个客户。",
+    "search_placeholder": "搜索客户",
+    "empty": {
+      "title": "还没有客户",
+      "description": "新建客户，把这个客户的项目、页面和 Wiki 汇总到一处。",
+      "search_title": "没有匹配的客户",
+      "search_description": "换个名称试试，或者直接新建这个客户。",
+      "no_description": "还没有描述。",
+      "projects": "还没有关联项目。",
+      "projects_hint": "在「项目」页签点「关联项目」把项目关联过来，工作项就会汇总到这里。",
+      "pages": "还没有项目页面。",
+      "pages_hint": "该客户的项目里创建的页面会汇总到这里。",
+      "wiki": "还没有独立 Wiki 页面。",
+      "wiki_hint": "归属该客户的 Wiki 页面会汇总到这里。",
+      "work_items": "还没有工作项。",
+      "work_items_hint": "该客户关联项目里的工作项会汇总到这里。",
+      "no_projects_to_link": "这个工作区还没有项目。"
+    },
+    "fields": {
+      "name": "客户名称",
+      "name_placeholder": "例如：厦门某某科技有限公司",
+      "description": "描述",
+      "description_placeholder": "客户背景、对接人、合作范围……",
+      "stage": "阶段",
+      "website": "网站",
+      "website_placeholder": "https://example.com",
+      "email": "联系邮箱",
+      "email_placeholder": "name@example.com"
+    },
+    "stage": {
+      "prospect": "潜在",
+      "active": "合作中",
+      "paused": "暂停",
+      "closed": "已结束"
+    },
+    "tabs": {
+      "overview": "概览",
+      "work_items": "工作项",
+      "projects": "项目",
+      "pages": "页面",
+      "wiki": "Wiki"
+    },
+    "rollup": {
+      "total": "工作项",
+      "completed": "已完成",
+      "open": "未完成",
+      "overdue": "已逾期"
+    },
+    "actions": {
+      "create": "创建",
+      "save": "保存",
+      "cancel": "取消",
+      "edit": "编辑",
+      "delete": "删除"
+    },
+    "toasts": {
+      "created": "客户已创建",
+      "updated": "客户已更新",
+      "deleted": "客户已删除"
+    },
+    "errors": {
+      "name_required": "请填写客户名称。",
+      "create_failed": "创建客户失败。",
+      "update_failed": "保存客户失败。",
+      "delete_failed": "删除客户失败。",
+      "link_failed": "关联项目失败。"
+    },
+    "link_projects": "关联项目",
+    "link_projects_title": "把项目关联到这个客户",
+    "count": {
+      "projects": "{value} 个项目"
+    },
+    "project_field": "客户",
+    "no_customer": "未关联客户"
+  }
+}
