@@ -5,7 +5,7 @@
  */
 
 import type { RefObject } from "react";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
@@ -63,7 +63,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
 
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
   const { workspaceSlug, projectId } = useParams();
-  const { getFields, getColumns, saveColumns, fetchFieldValues } = useProjectPlan();
+  const { getFields, getColumns, saveColumns, patchColumnWidth, fetchFieldValues } = useProjectPlan();
   const { setSidebarWidth } = useTimeLineChartStore();
   const currentProjectId = projectId ? String(projectId) : "";
   const fieldById: Record<string, { name: string }> = {};
@@ -81,6 +81,41 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
     : [];
 
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
+  // 列宽拖拽：按下右缘 → 本地即时改宽（表头与行共用 store，一起动）→ 松手才落库。
+  const [resizingKey, setResizingKey] = useState<string | null>(null);
+  const resizeRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+
+  const handleResizeStart = (event: React.MouseEvent, key: string, startWidth: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!currentProjectId) return;
+
+    resizeRef.current = { key, startX: event.clientX, startWidth };
+    setResizingKey(key);
+
+    const handleMove = (moveEvent: MouseEvent) => {
+      const state = resizeRef.current;
+      if (!state) return;
+      const next = Math.min(480, Math.max(48, state.startWidth + (moveEvent.clientX - state.startX)));
+      patchColumnWidth(currentProjectId, state.key, next);
+    };
+
+    const handleUp = () => {
+      document.removeEventListener("mousemove", handleMove);
+      document.removeEventListener("mouseup", handleUp);
+      resizeRef.current = null;
+      setResizingKey(null);
+      const columns = currentProjectId ? getColumns(currentProjectId) : [];
+      if (!currentProjectId || !workspaceSlug || !columns.length) return;
+      void saveColumns(String(workspaceSlug), currentProjectId, columns).catch(() =>
+        setToast({ type: "error", title: "列宽保存失败" })
+      );
+    };
+
+    document.addEventListener("mousemove", handleMove);
+    document.addEventListener("mouseup", handleUp);
+  };
 
   // 容器宽度：左栏最多占到它的 55%，再多就得让出时间轴。
   const [containerWidth, setContainerWidth] = useState(0);
@@ -178,10 +213,10 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
               {orderedColumns.map((column) => (
                 <div
                   key={column.key}
-                  draggable
-                  title={`${column.name}（拖拽调整列顺序）`}
+                  draggable={resizingKey !== column.key}
+                  title={`${column.name}（拖拽调整列顺序，拖右缘调宽）`}
                   className={cn(
-                    "flex cursor-grab items-center gap-1 overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
+                    "relative flex cursor-grab items-center gap-1 overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
                     getPlanColumnAlign(column.key) === "right" ? "justify-end text-right" : "justify-start text-left",
                     draggingKey === column.key && "opacity-50"
                   )}
@@ -201,6 +236,17 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
                   }}
                 >
                   <h6 className="truncate">{column.name}</h6>
+                  {/* 右缘调宽手柄：与列换位的拖拽分开，按下时阻止父级开始拖动 */}
+                  <span
+                    role="separator"
+                    aria-label={`调整「${column.name}」列宽`}
+                    className={cn(
+                      "absolute -right-1 top-0 h-full w-2 cursor-col-resize select-none",
+                      resizingKey === column.key && "bg-accent-primary/40"
+                    )}
+                    onMouseDown={(event) => handleResizeStart(event, column.key, column.width)}
+                    onDragStart={(event) => event.preventDefault()}
+                  />
                 </div>
               ))}
             </div>

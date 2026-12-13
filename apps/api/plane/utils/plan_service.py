@@ -19,6 +19,8 @@ from django.utils import timezone
 # Module imports
 from plane.db.models import (
     Issue,
+    IssueCustomField,
+    IssueCustomFieldValue,
     IssueScheduleDependency,
     PlanChangeBatch,
     Project,
@@ -129,6 +131,30 @@ def dependency_map(project_id):
     return {key: ",".join(value) for key, value in mapping.items()}
 
 
+def custom_field_export(project_id):
+    """自定义字段的导出口径：``(field definitions, {(sequence id, field id): value})``。
+
+    导出到 Project 时如果不带这两份数据，字段列在 XML 里就是空白，用户会以为丢了。
+    """
+
+    fields = list(
+        IssueCustomField.objects.filter(project_id=project_id, deleted_at__isnull=True).order_by("sort_order", "id")
+    )
+    definitions = [{"id": str(field.id), "name": field.name} for field in fields]
+    if not definitions:
+        return [], {}
+
+    rows = (
+        IssueCustomFieldValue.objects.filter(project_id=project_id, field__in=fields, deleted_at__isnull=True)
+        .select_related("issue")
+        .values_list("issue__sequence_id", "field_id", "value")
+    )
+    values = {
+        (sequence_id, str(field_id)): value for sequence_id, field_id, value in rows if value not in (None, "", [], {})
+    }
+    return definitions, values
+
+
 def constraint_map(project_id):
     """``sequence id -> "ASAP"|"SNET"``，左栏「开始约束」列读这里，避免每行各查一次。
 
@@ -153,9 +179,7 @@ def outline_map(project_id):
         .select_related("parent")
         .only("id", "sequence_id", "parent_id", "parent__sequence_id")
     )
-    tasks = [
-        PlanTask(id=row.sequence_id, parent_id=row.parent.sequence_id if row.parent_id else None) for row in rows
-    ]
+    tasks = [PlanTask(id=row.sequence_id, parent_id=row.parent.sequence_id if row.parent_id else None) for row in rows]
     return {task_id: number for task_id, (_, number) in outline_numbers(tasks).items()}
 
 

@@ -30,6 +30,7 @@ from plane.utils.plan_service import (
     build_working_calendar,
     bump_plan_version,
     constraint_map,
+    custom_field_export,
     dependency_map,
     dependency_snapshot,
     load_plan,
@@ -97,9 +98,7 @@ def _version_payload(project_id, batch_id=None):
 def _issue_map(project_id):
     """``sequence id -> issue id`` for undo receipts (no full row load)."""
 
-    return dict(
-        Issue.objects.filter(project_id=project_id, archived_at__isnull=True).values_list("sequence_id", "id")
-    )
+    return dict(Issue.objects.filter(project_id=project_id, archived_at__isnull=True).values_list("sequence_id", "id"))
 
 
 def _serialise_result(result):
@@ -363,9 +362,7 @@ class IssuePredecessorsEndpoint(BaseAPIView):
         try:
             with transaction.atomic():
                 created = save_expression(issue, predecessors)
-                result = apply_reschedule(
-                    project_id, allow_pull="SF" in {item.relation_type for item in predecessors}
-                )
+                result = apply_reschedule(project_id, allow_pull="SF" in {item.relation_type for item in predecessors})
                 batch_id = record_batch(
                     project_id,
                     "expression",
@@ -475,7 +472,15 @@ class ProjectPlanExportEndpoint(BaseAPIView):
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
         tasks, links, _ = load_plan(project_id)
         calendar = build_working_calendar(project_id)
-        document = build_mspdi(tasks, links, calendar=calendar, project_name=project.name)
+        fields, field_values = custom_field_export(project_id)
+        document = build_mspdi(
+            tasks,
+            links,
+            calendar=calendar,
+            project_name=project.name,
+            fields=fields,
+            field_values=field_values,
+        )
 
         response = HttpResponse(document, content_type="application/xml; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="project-{project_id}.xml"'

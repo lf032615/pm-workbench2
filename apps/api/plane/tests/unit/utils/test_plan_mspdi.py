@@ -110,3 +110,56 @@ def test_task_without_finish_borrows_its_start():
 
     assert "<Start>2027-01-12T08:00:00</Start>" in document
     assert "<Finish>2027-01-12T17:00:00</Finish>" in document
+
+
+def test_calendar_block_follows_the_working_week():
+    from xml.etree import ElementTree
+
+    document = build_mspdi(build_tasks(), [])
+    root = ElementTree.fromstring(document)
+    namespace = "{http://schemas.microsoft.com/project}"
+
+    week_days = root.findall(f"{namespace}Calendars/{namespace}Calendar/{namespace}WeekDays/{namespace}WeekDay")
+    assert len(week_days) == 7
+    working = {
+        int(day.find(f"{namespace}DayType").text): int(day.find(f"{namespace}DayWorking").text) for day in week_days
+    }
+    # DayType: 1 = 周日 … 7 = 周六；默认周一至周五上班。
+    assert working == {1: 0, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 0}
+    assert root.find(f"{namespace}CalendarUID").text == "1"
+
+
+def test_calendar_exceptions_carry_holidays_and_make_up_days():
+    from xml.etree import ElementTree
+
+    calendar = WorkingCalendar(holidays=frozenset({date(2027, 1, 1)}), extra_working_days=frozenset({date(2027, 1, 9)}))
+    document = build_mspdi(build_tasks(), [], calendar=calendar)
+    root = ElementTree.fromstring(document)
+    namespace = "{http://schemas.microsoft.com/project}"
+
+    exceptions = root.findall(f"{namespace}Calendars/{namespace}Calendar/{namespace}Exceptions/{namespace}Exception")
+    assert [item.find(f"{namespace}DayWorking").text for item in exceptions] == ["0", "1"]
+    assert exceptions[0].find(f"{namespace}TimePeriod/{namespace}FromDate").text == "2027-01-01T00:00:00"
+
+
+def test_custom_fields_are_exported_as_extended_attributes():
+    from xml.etree import ElementTree
+
+    fields = [{"id": "f1", "name": "阶段"}, {"id": "f2", "name": "客户"}]
+    values = {(1, "f1"): "EVT", (1, "f2"): ["立达信", "Acme"], (2, "f1"): ""}
+    document = build_mspdi(build_tasks(), [], fields=fields, field_values=values)
+    root = ElementTree.fromstring(document)
+    namespace = "{http://schemas.microsoft.com/project}"
+
+    aliases = [item.find(f"{namespace}Alias").text for item in root.findall(f"{namespace}ExtendedAttributes/*")]
+    assert aliases == ["阶段", "客户"]
+
+    first_task = root.findall(f"{namespace}Tasks/{namespace}Task")[0]
+    exported = {
+        item.find(f"{namespace}FieldID").text: item.find(f"{namespace}Value").text
+        for item in first_task.findall(f"{namespace}ExtendedAttribute")
+    }
+    assert exported == {"188743731": "EVT", "188743732": "立达信、Acme"}
+
+    second_task = root.findall(f"{namespace}Tasks/{namespace}Task")[1]
+    assert second_task.findall(f"{namespace}ExtendedAttribute") == []

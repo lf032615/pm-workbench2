@@ -129,6 +129,15 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
             if (result.changes?.length) {
               bumpPlanVersion();
               await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+              // 依赖会把别的行一起挪（FS/SS 推后继、SF 顶前置），不说一声用户会以为界面自己跳了。
+              const moved = new Set(result.changes.map((change) => change.task_id));
+              if (!result.conflicts?.length && moved.size) {
+                setToast({
+                  type: "success",
+                  title: `已按依赖联动调整 ${moved.size} 项日期`,
+                  message: "被前置/后继关系带动的行已同步移动",
+                });
+              }
             }
             // 冲突不阻断这次拖动，但要让用户知道“有依赖没落地”，否则红线是唯一的线索。
             if (result.conflicts?.length) {

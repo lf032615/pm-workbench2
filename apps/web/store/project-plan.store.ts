@@ -141,6 +141,8 @@ export interface IPlanStore {
     value: unknown
   ) => Promise<void>;
   saveColumns: (workspaceSlug: string, projectId: string, columns: IPlanColumn[]) => Promise<void>;
+  /** 拖拽调宽时先本地生效（表头与行同步），松手才落库。 */
+  patchColumnWidth: (projectId: string, key: string, width: number) => void;
   reset: () => void;
 }
 
@@ -444,6 +446,13 @@ export class ProjectPlanStore implements IPlanStore {
       });
       throw error;
     }
+  };
+
+  patchColumnWidth = (projectId: string, key: string, width: number) => {
+    const state = this.ensureState(projectId);
+    runInAction(() => {
+      state.columns = state.columns.map((column) => (column.key === key ? { ...column, width } : column));
+    });
   };
 
   saveColumns = async (workspaceSlug: string, projectId: string, columns: IPlanColumn[]) => {

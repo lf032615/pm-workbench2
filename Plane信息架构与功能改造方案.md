@@ -5,8 +5,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.34 |
-| 日期 | 2026-12-12 |
+| 版本 | v1.37 |
+| 日期 | 2026-12-13 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
 | 核心范围 | Wiki、客户聚合视图、全局模板库、通用自定义字段、阶段计划、AI 入口、项目概览、统一侧边栏、甘特前后置关系及 MS Project XML 导出 |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.37 | 2026-12-13 | 导出封闭与左栏可调宽：①MSPDI 补 `<Calendars>`（7 天 DayWorking + 工时）与 `<Exceptions>`（假期／调休补班），项目与任务都写 `CalendarUID=1`，避免 Project 打开后按纯周末重算工期（2222 项目导出带出 44 条例外）；②补 `<ExtendedAttributes>`，项目自定义字段映射 `Text1…Text30`（188743731 起），每任务按 `(sequence_id, field_id)` 写值，定义与取值由 `plan_service.custom_field_export()` 提供；③左栏每个列头右缘加调宽手柄，拖动即时改宽、松手落库，总宽仍受容器 55% 封顶后转栏内横滚（实测 WBS 64→144、回读一致）；④拖动后 `changes` 非空时提示「已按依赖联动调整 N 项日期」。单测 42 条、ruff、`tsc`、`react-router build` 全过。 |
 | v1.36 | 2026-12-13 | 冲突收口：①SF 反推早于项目开始日改为“不写日期 + 报冲突”（原先会夹到项目开始日写库，等于把任务排进历史）；②`conflicts` 回包带 `link`（id／两端序号／类型），前端连线画红色虚线、左栏「前置任务」红字、建链与拖动 toast 转 warning；③新增 `GET/PATCH .../plan/work-items/<id>/constraint/`（ASAP｜SNET，带 `plan_version`），`dependencies` 回包附带 `constraints`（只有 SNET 才出现），左栏新增可开关的「开始约束」列，点一下锁／解锁当前开始日。排期单测 28 条、ruff、`manage.py check`、`tsc`、`react-router build` 全过。 |
 | v1.35 | 2026-12-13 | SF 收口到“前置的开始”：引擎补反向传导——后置完成被拖到边界之后时，按 MS Project 口径把前置的开始（连带完成）顶到后置完成之后，只有在显式重算（`pull`）时才反过来把后置拉回边界；同时修掉 `reschedule` 里挂在 start 分支上的过时 SF 注释（SF 的边界是 finish，永远不会走那条分支）；新增 2 条单测（拖动推前置／重算拉后置），排期单测 27 条全过，ruff 通过。 |
 | v1.34 | 2026-12-13 | WBS 上线：计划接口随依赖回包附带 `outline`（`sequence_id -> "1.2.3"`），与 MSPDI 导出共用同一套大纲号算法（`plan_mspdi.outline_numbers`），界面左栏 WBS 列与导出文件永远一致；前端 store 存 `outline` 并提供 `getOutline`，左栏 WBS 列可开关。“＋”菜单容器改为 Plane 下拉同一套 token（`border-strong` + `shadow-raised-200` + `p-1` + `rounded-sm` 项 + `bg-layer-1` 悬停）。 |
@@ -3149,4 +3150,35 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 | 界面 | 表头出现「开始约束」列，`＋` 菜单同步出现该项；行内单元格因本机 `requestAnimationFrame` 恒 0 帧停在骨架屏，红线／红字需在真实前台窗口回归 |
 
 **遗留**：`conflicts` 只在本次写入内有效，刷新页面后不会重现——若要让“未解决冲突”长期可见，需要把冲突落库或每次进页面跑一次只读校验（当前刻意不做，避免把派生状态写进库）。
+
+### 28.17 v1.37 导出封闭与左栏可调宽
+
+**28.17.1 MSPDI 导出补全日历与自定义字段**（`plan_mspdi.py`）
+
+- `<Calendars><Calendar UID=1>`：`WorkingCalendar.working_days` 按 `DayType`（1=周日…7=周六）写 `<DayWorking>`，工作日带 08:00-12:00 / 13:00-17:00 两段 `<WorkingTime>`；项目级写 `<CalendarUID>1</CalendarUID>`，每个 `<Task>` 同样带 `CalendarUID=1`。
+- `<Exceptions>`：`holidays` 逐日写 `DayWorking=0`，`extra_working_days`（调休补班）写 `DayWorking=1` 并附工时。不写这段，Project 打开后会按“周一到周五”重算，跨节假日的工期会差几天。实测项目 2222 导出带出 44 条例外（2026 年节假日）。
+- `<ExtendedAttributes>`：项目自定义字段按顺序映射到 `Text1…Text30`（`FieldID = 188743731 + i`），`Alias` 用字段本名；每任务按 `(sequence_id, field_id)` 取值写 `<ExtendedAttribute><FieldID/><Value/></ExtendedAttribute>`，列表值用「、」连接，空值不写。定义与取值由 `plan_service.custom_field_export()` 提供，导出视图统一传入。
+- 实测：写 `阶段=EVT` 后导出，`ExtendedAttributes` 出现 `188743731 阶段`，任务「sss」带 `188743731=EVT`，`PredecessorLink` 正常（`复现步骤` 前置 UID 4 / Type 3）。
+
+**28.17.2 左栏列宽拖拽**
+
+- 每个列头右缘一个 `role="separator"` 手柄（`w-2 cursor-col-resize`，`aria-label="调整「列名」列宽"`）；按下即 `preventDefault + stopPropagation`，并把该列 `draggable` 关掉，避免触发列换位拖拽。
+- `mousemove` 期间走 store 的 `patchColumnWidth` 乐观改宽（夹在 48–480），表头与行共用同一宽度源，所以一边拖一边对齐；`mouseup` 才一次性 `saveColumns` 落库，失败回滚并 toast。
+- 左栏总宽仍受容器 55% 封顶：列调宽后如果超限，多余的宽度进栏内横向滚动，时间轴不被挤压。实测 WBS 64→144 后侧栏仍 365、`minWidth 944`、自身 `scrollWidth 944 / clientWidth 364`，`GET plan/columns/` 回读 `wbs 144`。
+
+**28.17.3 联动改动提示**
+
+- 拖动后 `recalculate` 回包 `changes` 非空时，除 bump 版本与重取外，toast 提示「已按依赖联动调整 N 项日期」，说明是被前置/后继关系带动的行；有 `conflicts` 时改走 warning 分支，不叠两条提示。
+
+**28.17.4 验收**
+
+| 项 | 结果 |
+| --- | --- |
+| 单测 | `test_plan_mspdi.py` 新增日历 7 天、假期/补班例外、扩展属性三段断言，与 `test_plan_schedule.py` 合跑 42 passed |
+| lint | `ruff check` / `ruff format --check` 通过（`plane/utils/grouper.py` 的 `UUIDField` 未用为历史遗留，不在本批） |
+| 导出 | 2222 项目真实导出：`weekdays=7`、`exceptions=44`、`extattrs=1`、任务带 `CalendarUID=1` 与 `PredecessorLink` |
+| 前端 | `tsc --noEmit`、`react-router build` 通过；表头 8 个调宽手柄均渲染（各 8px），模拟拖动 WBS 后列宽 64→144、落库成功并已回滚为 64 |
+
+**遗留**：`<Resources>`／`<Assignments>` 未做（要先把“人＝工作区成员、按人日历”的口径定下来）；自定义字段的 `Text` 映射只保证名字与值，Project 里显示为“文本1/文本2”再按 Alias 改名，需在真正的 Project Desktop 里再对照一次。
+
 

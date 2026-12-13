@@ -96,10 +96,134 @@ def outline_numbers(tasks):
     return _outline(tasks)
 
 
-def build_mspdi(tasks, links, calendar=None, project_name="项目计划"):
-    """Render ``tasks``/``links`` as an MSPDI document (Project 2003 schema)."""
+# MSPDI ``DayType``: 1 = Sunday … 7 = Saturday；引擎用的是 ISO 星期（1 = 周一 … 7 = 周日）。
+ISO_TO_DAY_TYPE = {1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 1}
+# Project 的 Text1…Text30 字段号从 188743731 起，自定义字段按顺序占用一列。
+TEXT_FIELD_ID_BASE = 188743731
+MAX_TEXT_FIELDS = 30
+
+
+def _calendar_block(calendar):
+    """把引擎的「每周哪几天上班」原样写成 Project 的标准日历（08:00-12:00 / 13:00-17:00）。"""
+
+    working = {ISO_TO_DAY_TYPE[iso] for iso in calendar.working_days}
+    lines = [
+        "  <Calendars>",
+        "    <Calendar>",
+        "      <UID>1</UID>",
+        "      <Name>标准</Name>",
+        "      <IsBaseCalendar>1</IsBaseCalendar>",
+        "      <BaseCalendarUID>-1</BaseCalendarUID>",
+        "      <WeekDays>",
+    ]
+    for day_type in range(1, 8):
+        lines.append("        <WeekDay>")
+        lines.append(f"          <DayType>{day_type}</DayType>")
+        lines.append(f"          <DayWorking>{1 if day_type in working else 0}</DayWorking>")
+        if day_type in working:
+            lines.extend(
+                [
+                    "          <WorkingTimes>",
+                    "            <WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime>",
+                    "            <WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime>",
+                    "          </WorkingTimes>",
+                ]
+            )
+        lines.append("        </WeekDay>")
+    lines.extend(["      </WeekDays>"])
+
+    # 项目日历里的假期与调休日也得带过去，否则 Project 打开后按周一至周五重算，
+    # 跨节假日的任务工期会和这里算出来的差几天。
+    holidays = sorted(getattr(calendar, "holidays", ()) or ())
+    extra_days = sorted(getattr(calendar, "extra_working_days", ()) or ())
+    if holidays or extra_days:
+        lines.append("      <Exceptions>")
+        for day in holidays:
+            lines.extend(
+                [
+                    "        <Exception>",
+                    f"          <Name>休息 {day.isoformat()}</Name>",
+                    "          <Type>1</Type>",
+                    "          <EnteredByOccurrences>0</EnteredByOccurrences>",
+                    "          <TimePeriod>",
+                    f"            <FromDate>{day.isoformat()}T00:00:00</FromDate>",
+                    f"            <ToDate>{day.isoformat()}T23:59:00</ToDate>",
+                    "          </TimePeriod>",
+                    "          <DayWorking>0</DayWorking>",
+                    "        </Exception>",
+                ]
+            )
+        for day in extra_days:
+            lines.extend(
+                [
+                    "        <Exception>",
+                    f"          <Name>上班 {day.isoformat()}</Name>",
+                    "          <Type>1</Type>",
+                    "          <EnteredByOccurrences>0</EnteredByOccurrences>",
+                    "          <TimePeriod>",
+                    f"            <FromDate>{day.isoformat()}T00:00:00</FromDate>",
+                    f"            <ToDate>{day.isoformat()}T23:59:00</ToDate>",
+                    "          </TimePeriod>",
+                    "          <DayWorking>1</DayWorking>",
+                    "          <WorkingTimes>",
+                    "            <WorkingTime><FromTime>08:0:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime>",
+                    "            <WorkingTime><FromTime>13:0:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime>",
+                    "          </WorkingTimes>",
+                    "        </Exception>",
+                ]
+            )
+        lines.append("      </Exceptions>")
+
+    lines.extend(["    </Calendar>", "  </Calendars>"])
+    return lines
+
+
+def _extended_attribute_block(fields):
+    """自定义字段的定义段：一列一个 Text 字段，Alias 用字段本名，Project 里直接按名字显示。"""
+
+    if not fields:
+        return []
+
+    lines = ["  <ExtendedAttributes>"]
+    for index, field in enumerate(fields[:MAX_TEXT_FIELDS]):
+        field_id = TEXT_FIELD_ID_BASE + index
+        name = f"Text{index + 1}"
+        lines.extend(
+            [
+                "    <ExtendedAttribute>",
+                f"      <FieldID>{field_id}</FieldID>",
+                f"      <FieldName>{name}</FieldName>",
+                f"      <Alias>{escape(str(field.get('name') or name))}</Alias>",
+                "      <UserDef>1</UserDef>",
+                "      <ElemType>20</ElemType>",  # 20 = Text
+                "      <MaxMultiValues>1</MaxMultiValues>",
+                "    </ExtendedAttribute>",
+            ]
+        )
+    lines.append("  </ExtendedAttributes>")
+    return lines
+
+
+def _format_field_value(value):
+    if isinstance(value, (list, tuple)):
+        return "、".join(str(item) for item in value if item not in (None, ""))
+    if isinstance(value, dict):
+        return str(value.get("name") or value.get("value") or "")
+    return "" if value is None else str(value)
+
+
+def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields=None, field_values=None):
+    """Render ``tasks``/``links`` as an MSPDI document (Project 2003 schema).
+
+    ``fields`` 是自定义字段定义（``[{"id", "name"}]``），``field_values`` 是
+    ``{(task sequence id, field id): 值}``：两者一起写成 ExtendedAttribute，
+    否则导出到 Project 里这部分列是空的。
+    """
 
     calendar = calendar or WorkingCalendar()
+    fields = list(fields or [])[:MAX_TEXT_FIELDS]
+    field_values = field_values or {}
+    field_id_by_key = {field.get("id"): TEXT_FIELD_ID_BASE + index for index, field in enumerate(fields)}
     ordered = sorted(tasks, key=lambda task: task.id)
     uid_by_id = {task.id: index for index, task in enumerate(ordered, start=1)}
     outline = _outline(ordered)
@@ -128,6 +252,9 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划"):
         "  <DaysPerMonth>20</DaysPerMonth>",
         "  <DefaultStartTime>08:00:00</DefaultStartTime>",
         "  <DefaultFinishTime>17:00:00</DefaultFinishTime>",
+        "  <CalendarUID>1</CalendarUID>",
+        *_calendar_block(calendar),
+        *_extended_attribute_block(fields),
         "  <Tasks>",
     ]
 
@@ -168,8 +295,26 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划"):
                 "      <Critical>0</Critical>",
                 "      <IsSubproject>0</IsSubproject>",
                 "      <ExternalTask>0</ExternalTask>",
+                "      <CalendarUID>1</CalendarUID>",
             ]
         )
+
+        # 自定义字段值：一行内按字段顺序写出，空值不写，Project 里显示为空白。
+        for field in fields:
+            field_id = field_id_by_key.get(field.get("id"))
+            if field_id is None:
+                continue
+            value = _format_field_value(field_values.get((task.id, field.get("id"))))
+            if not value:
+                continue
+            lines.extend(
+                [
+                    "      <ExtendedAttribute>",
+                    f"        <FieldID>{field_id}</FieldID>",
+                    f"        <Value>{escape(value)}</Value>",
+                    "      </ExtendedAttribute>",
+                ]
+            )
 
         for link in predecessors.get(task.id, []):
             lag = int(link.lag_days or 0) * LINK_LAG_UNITS_PER_DAY
