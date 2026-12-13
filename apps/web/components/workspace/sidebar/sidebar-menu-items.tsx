@@ -76,8 +76,15 @@ export const SidebarMenuItems = observer(function SidebarMenuItems() {
     // Sort personal items by sort_order
     personalItems.sort((a, b) => a.sort_order - b.sort_order);
 
-    // Merge static items with sorted personal items
-    return [...items, ...personalItems];
+    // AI 聊天是全局入口，固定跟在便签下面；便签没开时放到个人项最前面。
+    const piChatItem = WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["pi_chat"];
+    const merged = [...items, ...personalItems];
+    if (piChatItem && !merged.some((item) => item.key === piChatItem.key)) {
+      const stickiesIndex = merged.findIndex((item) => item.key === "stickies");
+      merged.splice(stickiesIndex >= 0 ? stickiesIndex + 1 : 0, 0, piChatItem);
+    }
+
+    return merged;
   }, [personalPreferences]);
 
   const sortedNavigationItems = useMemo(

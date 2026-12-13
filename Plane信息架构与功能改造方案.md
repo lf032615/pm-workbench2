@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.41 |
+| 版本 | v1.42 |
 | 日期 | 2026-12-13 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -3275,6 +3275,51 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 **28.21.5 验证**
 
 单测 65 条通过（`test_plan_mspdi` / `test_plan_schedule` / `test_plan_expression`），`manage.py check` 无问题，前端 `tsc --noEmit` 与 `react-router build` 通过，`plan_api_smoke.py` 全绿（新增 FF 建链→过期版本 409→撤销恢复 3 条断言）。
+
+### 28.22 侧栏信息架构与甘特左栏交互（v1.42）
+
+**28.22.1 导航层级**
+
+| 入口 | 改前 | 改后 |
+| --- | --- | --- |
+| Wiki／客户／模板库 | 与首页并排挂在顶部静态组，读起来像全局功能 | 移进 `WORKSPACE_SIDEBAR_STATIC_PINNED_NAVIGATION_ITEMS_LINKS`，作为「工作区」分组的前三项（项目 → Wiki → 客户 → 模板库） |
+| AI 聊天（`pi_chat`） | 顶部静态组末位 | 从静态组移除，由 `SidebarMenuItems` 固定插在「便签」下面；便签被关掉时放在个人项最前，
+仍是全局入口 |
+
+顶部静态组因此只剩「首页」，`WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS` 字典本身不动，偏好设置与命令搜索仍按 key 工作。
+
+**28.22.2 左栏列头与行错位**
+
+三处一起改，缺一处就还会漂：
+
+- 名称区从 `flex-grow truncate` 改为 `min-w-0 flex-grow truncate`。缺 `min-w-0` 时 flex 子项的最小宽度等于内容宽度，长标题会把右侧所有单元格一起顶出去——这就是截图里 `5 days`／日期逐行右移的原因。
+- 表头行去掉 `justify-between gap-2`，与数据行统一为 `gap-0`；名称区补 `pl-1 pr-2`，与行内名称区同宽同内边距。
+- 表头右端「＋」由 `sticky right-1 w-7` 改为 `sticky right-0 w-7`，正好等于数据行的 `pr-7` 留白，列头右缘与行内最后一列右缘对齐。
+
+**28.22.3 左栏就地编辑**
+
+开始日期、截止日期、责任人、状态、优先级都能在左栏直接改，不弹窗：
+
+| 列 | 控件 | 写入 |
+| --- | --- | --- |
+| 开始日期／截止日期 | 点开即原生 `date` 输入（带 `showPicker`），选完提交 | `PATCH /issues/{id}/`，随后 `plan.recalculate` 带走后置项，再 `bumpVersion` 刷新时间轴与列表 |
+| 状态 | 原生 select，左侧叠状态色圆点 | `PATCH { state_id }` |
+| 优先级 | 原生 select（紧急/高/中/低/无） | `PATCH { priority }` |
+| 责任人 | 原生 select，只列项目成员（`getProjectMemberIds`，回退工作区成员） | `PATCH { assignee_ids }`，单选 |
+
+写入前先把值落到本地 `draftOverride` 再发请求，失败回滚，避免下拉框闪回旧值；列宽窄时用原生控件而不是自绘弹层，横向滚动容器里不会被裁掉。
+
+**28.22.4 依赖端口与删除按钮停在原地**
+
+`dependency-layer.tsx` 的 `boxes`／`boxBySequence` 原来用 `useMemo(..., [blockIds, getBlockById])`。拖动后 `block.position` 变了，而这两个依赖项引用不变，memo 不重算，端口圆点、连线、悬停的 `×` 就停在旧坐标。改法：
+
+- 去掉 memo，每次渲染按当前 `block.position` 重建几何；`observer` 已经在订阅 `position`，位置一变就重画。
+- 几何放进 `boxesRef`，`document.mousemove`／`mouseup` 监听只注册一次，通过 ref 读最新值，不再随几何重挂事件。
+- 拖动结束顺手清掉 `chip`，避免 `×` 因鼠标离开路径前重渲染而残留。
+
+**28.22.5 验证**
+
+`packages/constants` 重新 `tsdown` 出 `dist`，前端 `tsc --noEmit`（先 `react-router typegen`）与 `react-router build` 通过，改动文件 `oxlint` 0 error（余 3 条既有 warning：`ResizeObserver` 变量名遮蔽、`map` 内对象展开），`D:\plane\apps\web\build\client` 已含新代码。可视对齐与拖动跟随只能在真实窗口确认，自动化标签页 `requestAnimationFrame` 恒 0 帧，甘特行区仍只渲染到骨架屏。
 
 
 

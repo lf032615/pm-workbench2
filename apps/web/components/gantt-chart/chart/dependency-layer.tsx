@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
@@ -63,30 +63,30 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const dependencies = currentProjectId ? getDependencies(currentProjectId) : [];
   const conflicts = currentProjectId ? getConflicts(currentProjectId) : [];
 
-  const boxes = useMemo(() => {
-    const map = new Map<string, TBarBox>();
-    (blockIds ?? []).forEach((blockId, index) => {
-      const block: IGanttBlock | undefined = getBlockById(blockId);
-      const position = block?.position;
-      if (!block?.data || !position) return;
+  // 每次渲染按当前 position 重算，不做 memo：拖动后 block.position 变了，
+  // 依赖 memo 依赖项（blockIds/getBlockById）却不变，端口和连线就会留在旧坐标。
+  const boxes = new Map<string, TBarBox>();
+  (blockIds ?? []).forEach((blockId, index) => {
+    const block: IGanttBlock | undefined = getBlockById(blockId);
+    const position = block?.position;
+    if (!block?.data || !position) return;
 
-      map.set(blockId, {
-        blockId,
-        issueId: block.id,
-        sequenceId: (block.data as { sequence_id?: number }).sequence_id ?? 0,
-        left: position.marginLeft,
-        right: position.marginLeft + position.width,
-        centerY: index * BLOCK_HEIGHT + BLOCK_HEIGHT / 2,
-      });
+    boxes.set(blockId, {
+      blockId,
+      issueId: block.id,
+      sequenceId: (block.data as { sequence_id?: number }).sequence_id ?? 0,
+      left: position.marginLeft,
+      right: position.marginLeft + position.width,
+      centerY: index * BLOCK_HEIGHT + BLOCK_HEIGHT / 2,
     });
-    return map;
-  }, [blockIds, getBlockById]);
+  });
 
-  const boxBySequence = useMemo(() => {
-    const map = new Map<number, TBarBox>();
-    boxes.forEach((box) => map.set(box.sequenceId, box));
-    return map;
-  }, [boxes]);
+  const boxBySequence = new Map<number, TBarBox>();
+  boxes.forEach((box) => boxBySequence.set(box.sequenceId, box));
+
+  // 监听器只注册一次，通过 ref 读最新几何，避免每帧重挂 document 事件
+  const boxesRef = useRef(boxes);
+  boxesRef.current = boxes;
 
   useEffect(() => {
     if (!slug || !currentProjectId) return;
@@ -103,7 +103,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       const y = event.clientY - rect.top;
 
       let hit: string | null = null;
-      boxes.forEach((box) => {
+      boxesRef.current.forEach((box) => {
         if (hit) return;
         if (y >= box.centerY - BLOCK_HEIGHT / 2 && y <= box.centerY + BLOCK_HEIGHT / 2) {
           if (x >= box.left - PORT_OFFSET && x <= box.right + PORT_OFFSET) hit = box.blockId;
@@ -122,12 +122,12 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
 
     document.addEventListener("mousemove", handleMove);
     return () => document.removeEventListener("mousemove", handleMove);
-  }, [boxes]);
+  }, []);
 
   const resolveTarget = (x: number, y: number) => {
     const index = Math.floor(y / BLOCK_HEIGHT);
     const blockId = blockIds?.[index];
-    const box = blockId ? boxes.get(blockId) : undefined;
+    const box = blockId ? boxesRef.current.get(blockId) : undefined;
     if (!box) return null;
     if (x < box.left - STUB * 2 || x > box.right + STUB * 2) return null;
     return box;
@@ -143,6 +143,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
 
       dragRef.current = null;
       setDrag(null);
+      setChip(null);
 
       if (!target || target.blockId === source.sourceBlockId || !slug || !currentProjectId) return;
 
@@ -194,7 +195,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [blockIds, boxes, slug, currentProjectId]
+    [blockIds, slug, currentProjectId]
   );
 
   const isDraggingDependency = drag !== null;
@@ -256,10 +257,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 stroke="currentColor"
                 strokeWidth={1.5}
                 strokeDasharray={conflicted ? "4 3" : undefined}
-                className={cn(
-                  "pointer-events-none",
-                  conflicted ? "text-danger-primary" : "text-accent-primary"
-                )}
+                className={cn("pointer-events-none", conflicted ? "text-danger-primary" : "text-accent-primary")}
               />
               <path
                 d={path}

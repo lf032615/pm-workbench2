@@ -187,12 +187,12 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
       >
         <div className="h-max min-h-full bg-surface-1" style={{ minWidth: `${desiredWidth}px` }}>
           <Row
-            className="group/list-header sticky top-0 z-20 box-border flex flex-shrink-0 items-end justify-between gap-2 border-b border-subtle-1 bg-surface-1 pb-2 text-body-xs-medium text-tertiary"
+            className="group/list-header sticky top-0 z-20 box-border flex flex-shrink-0 items-center gap-0 border-b border-subtle-1 bg-surface-1 pb-2 text-body-xs-medium text-tertiary"
             style={{
               height: `${HEADER_HEIGHT}px`,
             }}
           >
-            <div className={cn("flex min-w-0 flex-1 items-center gap-2")}>
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2 pr-2 pl-1")}>
               {enableSelection && (
                 <div className="absolute left-0.5 flex w-4 flex-shrink-0 items-center">
                   <MultipleSelectGroupAction
@@ -241,7 +241,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
                     role="separator"
                     aria-label={`调整「${column.name}」列宽`}
                     className={cn(
-                      "absolute -right-1 top-0 h-full w-2 cursor-col-resize select-none",
+                      "absolute top-0 -right-1 h-full w-2 cursor-col-resize select-none",
                       resizingKey === column.key && "bg-accent-primary/40"
                     )}
                     onMouseDown={(event) => handleResizeStart(event, column.key, column.width)}
@@ -251,7 +251,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
               ))}
             </div>
             {/* “＋”贴在可视右缘（横向滚动时也不跑走）：底色不透明，避免和滑到下面的列标题叠字 */}
-            <div className="sticky right-1 z-30 flex w-7 flex-shrink-0 items-center justify-center bg-surface-1">
+            <div className="sticky right-0 z-30 flex w-7 flex-shrink-0 items-center justify-center bg-surface-1">
               {showPredecessorColumn && <PlanColumnsMenu />}
             </div>
           </Row>
