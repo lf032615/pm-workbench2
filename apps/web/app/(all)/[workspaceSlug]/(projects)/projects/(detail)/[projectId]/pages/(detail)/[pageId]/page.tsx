@@ -11,6 +11,7 @@ import useSWR from "swr";
 // plane types
 import { Button } from "@makeplane/propel/elements/button";
 import { EFileAssetType } from "@plane/types";
+import type { TSearchEntityRequestPayload } from "@plane/types";
 // plane ui
 // plane utils
 // components

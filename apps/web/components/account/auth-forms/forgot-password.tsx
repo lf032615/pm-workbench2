@@ -71,7 +71,7 @@ export const ForgotPasswordForm = observer(function ForgotPasswordForm() {
         });
         setResendCodeTimer(30);
       })
-      .catch((err) => {
+      .catch((err: { error?: string }) => {
         setToast({
           type: "error",
           title: t("auth.forgot_password.toast.error.title"),
