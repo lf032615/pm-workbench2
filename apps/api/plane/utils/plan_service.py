@@ -222,7 +222,11 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
         allowed = None
 
     calendar = build_working_calendar(project_id)
-    result = reschedule(tasks, links, calendar=calendar, allow_pull=allow_pull)
+    # 项目计划起点：允许 pull 把任务提前，但不能把整份计划拉到早于现有最早开始日，
+    # 否则一次拖动就能把项目开工日改到历史里去。
+    starts = [task.start for task in tasks if task.start]
+    min_start = min(starts) if starts else None
+    result = reschedule(tasks, links, calendar=calendar, allow_pull=allow_pull, min_start=min_start)
     if result.oscillated:
         # 引擎已把内存里的日期回滚到进入前，这里不再写库，交给视图转成冲突响应。
         raise PlanOscillationError(CYCLE_ERROR_MESSAGE)

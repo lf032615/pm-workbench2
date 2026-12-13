@@ -129,6 +129,9 @@ export class ProjectPlanStore implements IPlanStore {
   version = 0;
   planByProject: Record<string, TProjectPlanState> = {};
   rootStore: RootStore;
+  // 每行的 useEffect 都会请求字段库，首屏 N 行并发时会打出 2N 个请求；
+  // 这里按项目记住在途 Promise，后来者复用同一份结果。
+  private fieldLibraryInFlight: Record<string, Promise<void>> = {};
 
   constructor(_rootStore: RootStore) {
     makeObservable(this, {
@@ -151,6 +154,7 @@ export class ProjectPlanStore implements IPlanStore {
       this.version = 0;
       this.planByProject = {};
     });
+    this.fieldLibraryInFlight = {};
   };
 
   private ensureState(projectId: string) {
@@ -293,16 +297,27 @@ export class ProjectPlanStore implements IPlanStore {
   fetchFieldLibrary = async (workspaceSlug: string, projectId: string, force = false) => {
     const state = this.ensureState(projectId);
     if (!force && state.fields.length > 0 && state.columns.length > 0) return;
+    const inFlight = this.fieldLibraryInFlight[projectId];
+    if (inFlight) return inFlight;
 
-    const [fieldResponse, columnResponse] = await Promise.all([
-      planService.getFields(workspaceSlug, projectId),
-      planService.getColumns(workspaceSlug, projectId),
-    ]);
+    const request = (async () => {
+      const [fieldResponse, columnResponse] = await Promise.all([
+        planService.getFields(workspaceSlug, projectId),
+        planService.getColumns(workspaceSlug, projectId),
+      ]);
 
-    runInAction(() => {
-      state.fields = fieldResponse.fields ?? [];
-      state.columns = columnResponse.columns ?? [];
-    });
+      runInAction(() => {
+        state.fields = fieldResponse.fields ?? [];
+        state.columns = columnResponse.columns ?? [];
+      });
+    })();
+
+    this.fieldLibraryInFlight[projectId] = request;
+    try {
+      await request;
+    } finally {
+      delete this.fieldLibraryInFlight[projectId];
+    }
   };
 
   fetchFieldValues = async (workspaceSlug: string, projectId: string, issueIds: string[]) => {

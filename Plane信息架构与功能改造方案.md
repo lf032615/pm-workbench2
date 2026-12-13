@@ -3038,3 +3038,11 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 - `test_plan_schedule` + `test_plan_mspdi` + `test_plan_expression` 共 56 项通过（新增摘要变更 2 项）。
 - `plan_api_smoke.py` 全量通过（含导出 08:00/17:00、LinkLag 十分之一分钟、撤销批次还原）。
 - `ruff check`、`manage.py check` 通过；`react-router build` 重建成功；本地 `127.0.0.1:8000` 已按新代码重启。
+
+### 28.15.5 收尾项
+
+- **pull 开关按字面解析**：`bool("false") == True`，字符串形式传参会把“只往后推”变成“整项目重排”。改为白名单解析 `1/true/yes/on`。
+- **pull 的起点下限**：`apply_reschedule` 现在把项目现有最早开始日作为 `min_start` 传给引擎，压实时不能把任务推到早于项目开工日。
+- **单用户缓存目录随 DATA_ROOT**：`local.py` 的 `CACHES["default"]["LOCATION"]` 由 `BASE_DIR/data/cache` 改为 `DATA_ROOT/cache`，与数据库、上传目录同源，换数据目录不会再读写到旧位置。
+- **字段库请求去重**：甘特左栏每行 `useEffect` 都会请求字段库，首屏 N 行并发时会打出 2N 个请求。`ProjectPlanStore` 增加在途 Promise 表，同项目后来者复用同一份结果；`reset()` 时清空。
+- 实测表头顺序与几何（项目 2222，勾选 WBS 后）：`工作项 → WBS(left=100,w=64) → 持续时间(left=164,w=80) → 前置任务(left=244,w=96)`，四段首尾相接无缝隙，说明表头与行共用同一宽度来源、错位不再复现。

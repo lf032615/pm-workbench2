@@ -419,7 +419,12 @@ class ProjectPlanRecalculateEndpoint(BaseAPIView):
         if stale:
             return stale
 
-        allow_pull = bool(request.data.get("pull", False))
+        # bool("false") 是 True：字符串形式的开关必须显式解析，不能直接 bool()。
+        pull_value = request.data.get("pull", False)
+        if isinstance(pull_value, str):
+            allow_pull = pull_value.strip().lower() in ("1", "true", "yes", "on")
+        else:
+            allow_pull = bool(pull_value)
         tasks, links, _ = load_plan(project_id)
 
         batch_id = None

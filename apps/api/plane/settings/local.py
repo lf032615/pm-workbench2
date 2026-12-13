@@ -26,7 +26,7 @@ EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.conso
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": os.path.join(BASE_DIR, "data", "cache"),  # noqa
+        "LOCATION": os.path.join(DATA_ROOT, "cache"),  # noqa
     }
 }
 
