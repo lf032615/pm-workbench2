@@ -29,7 +29,7 @@ from plane.app.serializers import ImporterSerializer
 from plane.app.views.base import BaseAPIView
 from plane.db.models import Importer, Project
 
-from .csv_import import import_issues, parse_file, validate_rows
+from .csv_import import import_issues, parse_file, project_state_names, validate_rows
 
 
 class ImporterValidateEndpoint(BaseAPIView):
@@ -47,7 +47,10 @@ class ImporterValidateEndpoint(BaseAPIView):
         except ValueError as e:
             return Response({"error": str(e), "code": "INVALID_FILE"}, status=status.HTTP_400_BAD_REQUEST)
 
-        valid, errors = validate_rows(field_map, raw_rows, request.user)
+        project = Project.objects.get(pk=project_id)
+        valid, errors = validate_rows(
+            field_map, raw_rows, request.user, known_states=project_state_names(project)
+        )
 
         return Response(
             {
@@ -98,7 +101,9 @@ class ImporterRunEndpoint(BaseAPIView):
             )
 
         try:
-            valid, errors = validate_rows({"title": "title"}, validated, request.user)
+            valid, errors = validate_rows(
+                {"title": "title"}, validated, request.user, known_states=project_state_names(project)
+            )
             # re-validate everything server-side; refuse on any error
             if errors:
                 importer.status = "failed"

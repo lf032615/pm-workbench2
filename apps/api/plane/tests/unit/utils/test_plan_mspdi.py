@@ -142,6 +142,21 @@ def test_calendar_exceptions_carry_holidays_and_make_up_days():
     assert exceptions[0].find(f"{namespace}TimePeriod/{namespace}FromDate").text == "2027-01-01T00:00:00"
 
 
+def test_make_up_day_working_times_are_valid_clock_times():
+    """调休日的工时必须是 HH:MM:SS；写成 08:0:00 时 Project 会拒收整条例外。"""
+
+    import re
+
+    calendar = WorkingCalendar(extra_working_days=frozenset({date(2027, 1, 9)}))
+    document = build_mspdi(build_tasks(), [], calendar=calendar)
+
+    times = re.findall(r"<FromTime>([^<]+)</FromTime>|<ToTime>([^<]+)</ToTime>", document)
+    clock = [value for pair in times for value in pair if value]
+    assert clock, "调休日应当写出工时"
+    assert all(re.fullmatch(r"\d{2}:\d{2}:\d{2}", value) for value in clock), clock
+    assert "08:00:00" in clock and "13:00:00" in clock
+
+
 def test_custom_fields_are_exported_as_extended_attributes():
     from xml.etree import ElementTree
 

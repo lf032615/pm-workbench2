@@ -3,6 +3,7 @@
 # See the LICENSE file for details.
 
 # Django imports
+from django.db import transaction
 from django.utils import timezone
 
 # Third party imports
@@ -233,87 +234,88 @@ class WorkspaceTemplateViewSet(BaseViewSet):
         )
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        serializer.save()
-        project = serializer.instance
+        with transaction.atomic():
+            serializer.save()
+            project = serializer.instance
 
-        try:
-            ensure_default_calendar(project, created_by=request.user)
-        except Exception as error:  # noqa: BLE001 - calendar bootstrap must never fail creation
-            log_exception(error)
+            try:
+                ensure_default_calendar(project, created_by=request.user)
+            except Exception as error:  # noqa: BLE001 - calendar bootstrap must never fail creation
+                log_exception(error)
 
-        ProjectMember.objects.create(project=project, member=request.user, role=ROLE.ADMIN.value)
-        State.objects.bulk_create(
-            [
-                State(
-                    name=state["name"],
-                    color=state["color"],
+            ProjectMember.objects.create(project=project, member=request.user, role=ROLE.ADMIN.value)
+            State.objects.bulk_create(
+                [
+                    State(
+                        name=state["name"],
+                        color=state["color"],
+                        project=project,
+                        sequence=state["sequence"],
+                        workspace=workspace,
+                        group=state["group"],
+                        default=state.get("default", False),
+                        created_by=request.user,
+                    )
+                    for state in DEFAULT_STATES
+                ]
+            )
+
+            applied = {"states": 0, "labels": 0, "pages": 0}
+            skipped = {"states": [], "labels": [], "pages": []}
+
+            # Feature switches first: they only touch flags on the new project.
+            features = payload.get("features") or {}
+            feature_updates = {key: value for key, value in features.items() if key in PROJECT_FEATURE_KEYS}
+            if feature_updates:
+                for key, value in feature_updates.items():
+                    setattr(project, key, value)
+                project.save()
+
+            # States: remap by name, append the extras after the defaults' sequence range.
+            existing_state_names = {state["name"].lower() for state in DEFAULT_STATES}
+            next_sequence = 70000
+            for row in payload.get("states") or []:
+                if row["name"].lower() in existing_state_names:
+                    skipped["states"].append(row["name"])
+                    continue
+                State.objects.create(
+                    name=row["name"],
+                    color=row["color"],
+                    group=row["group"],
                     project=project,
-                    sequence=state["sequence"],
                     workspace=workspace,
-                    group=state["group"],
-                    default=state.get("default", False),
+                    sequence=next_sequence,
                     created_by=request.user,
                 )
-                for state in DEFAULT_STATES
-            ]
-        )
+                existing_state_names.add(row["name"].lower())
+                next_sequence += 500
+                applied["states"] += 1
 
-        applied = {"states": 0, "labels": 0, "pages": 0}
-        skipped = {"states": [], "labels": [], "pages": []}
+            existing_label_names = set()
+            for row in payload.get("labels") or []:
+                if row["name"].lower() in existing_label_names:
+                    skipped["labels"].append(row["name"])
+                    continue
+                Label.objects.create(
+                    name=row["name"],
+                    color=row["color"],
+                    project=project,
+                    workspace=workspace,
+                    created_by=request.user,
+                )
+                existing_label_names.add(row["name"].lower())
+                applied["labels"] += 1
 
-        # Feature switches first: they only touch flags on the new project.
-        features = payload.get("features") or {}
-        feature_updates = {key: value for key, value in features.items() if key in PROJECT_FEATURE_KEYS}
-        if feature_updates:
-            for key, value in feature_updates.items():
-                setattr(project, key, value)
-            project.save()
-
-        # States: remap by name, append the extras after the defaults' sequence range.
-        existing_state_names = {state["name"].lower() for state in DEFAULT_STATES}
-        next_sequence = 70000
-        for row in payload.get("states") or []:
-            if row["name"].lower() in existing_state_names:
-                skipped["states"].append(row["name"])
-                continue
-            State.objects.create(
-                name=row["name"],
-                color=row["color"],
-                group=row["group"],
-                project=project,
-                workspace=workspace,
-                sequence=next_sequence,
-                created_by=request.user,
-            )
-            existing_state_names.add(row["name"].lower())
-            next_sequence += 500
-            applied["states"] += 1
-
-        existing_label_names = set()
-        for row in payload.get("labels") or []:
-            if row["name"].lower() in existing_label_names:
-                skipped["labels"].append(row["name"])
-                continue
-            Label.objects.create(
-                name=row["name"],
-                color=row["color"],
-                project=project,
-                workspace=workspace,
-                created_by=request.user,
-            )
-            existing_label_names.add(row["name"].lower())
-            applied["labels"] += 1
-
-        for row in payload.get("pages") or []:
-            page = Page.objects.create(
-                name=row["name"],
-                workspace=workspace,
-                owned_by=request.user,
-                page_kind="project",
-                description_html=row.get("description_html") or "<p></p>",
-            )
-            ProjectPage.objects.create(project=project, page=page, workspace=workspace, created_by=request.user)
-            applied["pages"] += 1
+            for row in payload.get("pages") or []:
+                page = Page.objects.create(
+                    name=row["name"],
+                    workspace=workspace,
+                    owned_by=request.user,
+                    page_kind="project",
+                    description_html=row.get("description_html") or "<p></p>",
+                )
+                ProjectPage.objects.create(project=project, page=page, workspace=workspace, created_by=request.user)
+                applied["pages"] += 1
 
         return Response(
             {

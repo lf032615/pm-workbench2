@@ -142,9 +142,12 @@ export class ProjectPlanService extends APIService {
   async undoBatch(
     workspaceSlug: string,
     projectId: string,
-    batchId: string
+    batchId: string,
+    planVersion: number
   ): Promise<{ version: number; tasks: number; links: number }> {
-    return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {})
+    return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {
+      plan_version: planVersion,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

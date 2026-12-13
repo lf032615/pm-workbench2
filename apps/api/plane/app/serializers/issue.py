@@ -18,6 +18,7 @@ from .user import UserLiteSerializer
 from .state import StateLiteSerializer
 from .project import ProjectLiteSerializer
 from .workspace import WorkspaceLiteSerializer
+from plane.utils.plan_service import rollup_parent_chain
 from plane.db.models import (
     User,
     Issue,
@@ -377,7 +378,13 @@ class IssueCreateSerializer(BaseSerializer):
 
         # Time updation occues even when other related models are updated
         instance.updated_at = timezone.now()
-        return super().update(instance, validated_data)
+        updated = super().update(instance, validated_data)
+
+        # 日期被直接改时，父项的摘要日期要跟着重算（MS Project 的父行口径）。
+        if {"start_date", "target_date"} & set(validated_data.keys()):
+            rollup_parent_chain(updated)
+
+        return updated
 
 
 class IssueActivitySerializer(BaseSerializer):

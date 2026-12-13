@@ -26,7 +26,6 @@ from plane.db.models.calendar import (
 )
 from plane.utils.project_calendar import (
     DEFAULT_WORKING_DAYS,
-    ensure_default_calendar,
     promote_fallback_default,
     set_default_calendar,
 )
@@ -36,6 +35,18 @@ from plane.utils.public_holidays import (
     get_public_holiday_dataset,
 )
 from .. import BaseAPIView, BaseViewSet
+
+
+def _as_bool(raw, default=False):
+    """JSON / 表单里的 `"false"` 不能被 bool() 当成真。"""
+
+    if isinstance(raw, bool):
+        return raw
+    if raw is None or raw == "":
+        return default
+    if isinstance(raw, str):
+        return raw.strip().lower() in ("1", "true", "yes", "on")
+    return bool(raw)
 
 
 class ProjectCalendarViewSet(BaseViewSet):
@@ -70,9 +81,8 @@ class ProjectCalendarViewSet(BaseViewSet):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def list(self, request, slug, project_id):
-        # Reads are open to every project member; writes are admin-only
-        if not self.get_queryset().exists():
-            ensure_default_calendar(self._project(), created_by=request.user)
+        # 读接口不建数据：新建项目时已经落过默认日历，老项目缺日历由引擎按默认周次回退，
+        # 需要日历行就显式 POST 一条。
         queryset = self.get_queryset().order_by("-is_default", "created_at")
         serializer = CalendarSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -335,10 +345,8 @@ class CalendarPublicHolidayImportEndpoint(BaseAPIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        overwrite = bool(request.data.get("overwrite", False))
-        preview = request.data.get("preview", True)
-        if isinstance(preview, str):
-            preview = preview.lower() not in ("false", "0", "no")
+        overwrite = _as_bool(request.data.get("overwrite", False), default=False)
+        preview = _as_bool(request.data.get("preview", True), default=True)
 
         add, update, skip, conflict = self._build_plan(calendar, dataset, overwrite)
 

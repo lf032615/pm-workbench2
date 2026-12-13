@@ -23,7 +23,7 @@ from plane.app.serializers.plan import (
 from plane.db.models import Issue, IssueScheduleDependency, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
 from plane.utils.plan_mspdi import build_mspdi
-from plane.utils.plan_schedule import PlanOscillationError
+from plane.utils.plan_schedule import PlanOscillationError, rollup_summaries
 from plane.utils.plan_service import (
     apply_reschedule,
     build_batch_payload,
@@ -193,7 +193,12 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                         "created_by": request.user,
                     },
                 )
-                result = apply_reschedule(project_id, allow_pull=data["relation_type"] == "SF")
+                # 只有这条边的后置允许被拉早；其它行仍按“拖动只后推”，
+                # 否则一次建 SF 会把项目里所有能提前的行一起往前压。
+                result = apply_reschedule(
+                    project_id,
+                    pull_issue_ids=[target.sequence_id] if data["relation_type"] == "SF" else None,
+                )
                 batch_id = record_batch(
                     project_id,
                     "dependency_create",
@@ -252,7 +257,10 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
                 dependency.relation_type = relation_type
                 dependency.lag_days = lag_days
                 dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
-                result = apply_reschedule(project_id, allow_pull=relation_type == "SF")
+                result = apply_reschedule(
+                    project_id,
+                    pull_issue_ids=[dependency.target_issue.sequence_id] if relation_type == "SF" else None,
+                )
                 batch_id = record_batch(
                     project_id,
                     "dependency_update",
@@ -362,7 +370,13 @@ class IssuePredecessorsEndpoint(BaseAPIView):
         try:
             with transaction.atomic():
                 created = save_expression(issue, predecessors)
-                result = apply_reschedule(project_id, allow_pull="SF" in {item.relation_type for item in predecessors})
+                result = apply_reschedule(
+                    project_id,
+                    # 表达式里出现 SF 时，只允许把这一行（后置）拉早，别把全项目一起压。
+                    pull_issue_ids=(
+                        [issue.sequence_id] if "SF" in {item.relation_type for item in predecessors} else None
+                    ),
+                )
                 batch_id = record_batch(
                     project_id,
                     "expression",
@@ -450,16 +464,34 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def post(self, request, slug, project_id, batch_id):
-        version = undo_batch(project_id, batch_id)
-        if version is None:
+        raw_version = request.data.get("plan_version")
+        expected_version = int(raw_version) if raw_version is not None else None
+        result = undo_batch(project_id, batch_id, expected_version)
+
+        if result["status"] == "missing":
             return Response(
                 {"error": "该批次不存在或已撤销", "version": plan_version(project_id)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if result["status"] == "stale":
+            return Response(
+                {"error": "计划已被他人修改，请刷新后再撤销", "version": result["version"], "stale": True},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if result["status"] == "conflict":
+            # 撤销会把当年那批日期盖回来；其中任何一条已经被人改过，就必须先问过用户。
+            return Response(
+                {
+                    "error": "部分工作项在批次之后被改过，撤销会覆盖这些修改",
+                    "version": result["version"],
+                    "conflicts": result["conflicts"],
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
 
         tasks, links, _ = load_plan(project_id)
         return Response(
-            {"batch_id": str(batch_id), "version": version, "tasks": len(tasks), "links": len(links)},
+            {"batch_id": str(batch_id), "version": result["version"], "tasks": len(tasks), "links": len(links)},
             status=status.HTTP_200_OK,
         )
 
@@ -472,6 +504,8 @@ class ProjectPlanExportEndpoint(BaseAPIView):
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
         tasks, links, _ = load_plan(project_id)
         calendar = build_working_calendar(project_id)
+        # 导出前按子项重算摘要行：父行日期不能停在旧值上（P2-4）。
+        rollup_summaries(tasks)
         fields, field_values = custom_field_export(project_id)
         document = build_mspdi(
             tasks,

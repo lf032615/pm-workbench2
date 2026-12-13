@@ -189,6 +189,34 @@ class TestCascade:
         reschedule(tasks, [PlanLink(1, 2, "FS", 0)], allow_pull=True)
         assert tasks[1].start == date(2027, 1, 7)
 
+    def test_pull_ids_only_aligns_the_link_target(self):
+        """P1-3：画 SF 时只允许动这条边的后置，无关行不能被一起拉早。"""
+
+        tasks = build_tasks(
+            (1, MON, date(2027, 1, 6)),  # 前置 A
+            (2, date(2027, 1, 7), date(2027, 1, 8)),  # 后置 B，被 SF 拉早
+            (3, date(2027, 1, 20), date(2027, 1, 21)),  # 无关 C，挂在 B 后面且排得很晚
+        )
+        links = [PlanLink(1, 2, "SF", 0), PlanLink(2, 3, "FS", 0)]
+
+        reschedule(tasks, links, pull_ids=[2])
+
+        assert tasks[1].finish == date(2027, 1, 1)  # B 被拉回到 A 开始日之前的工作日
+        assert tasks[2].start == date(2027, 1, 20)  # C 原地不动
+        assert tasks[2].finish == date(2027, 1, 21)
+
+    def test_pull_ids_keeps_the_old_project_wide_behaviour_when_allow_pull_is_set(self):
+        tasks = build_tasks(
+            (1, MON, date(2027, 1, 6)),
+            (2, date(2027, 1, 7), date(2027, 1, 8)),
+            (3, date(2027, 1, 20), date(2027, 1, 21)),
+        )
+        links = [PlanLink(1, 2, "SF", 0), PlanLink(2, 3, "FS", 0)]
+
+        reschedule(tasks, links, allow_pull=True)
+
+        assert tasks[2].start == date(2027, 1, 4)  # 全项目允许 pull 时 C 也被拽到 B 之后
+
     def test_snet_anchor_blocks_pull_and_reports_violation(self):
         tasks = [
             PlanTask(id=1, start=MON, finish=date(2027, 1, 6)),

@@ -12,12 +12,13 @@ import type { TPage } from "@plane/types";
 // plane web store
 import type { RootStore } from "@/store/root.store";
 // services
-import { WorkspacePageService } from "@/services/page";
+import { ProjectPageService, WorkspacePageService } from "@/services/page";
 // store
 import { BasePage } from "./base-page";
 import type { TPageInstance } from "./base-page";
 
 const workspacePageService = new WorkspacePageService();
+const projectPageService = new ProjectPageService();
 
 export type TWorkspacePage = TPageInstance;
 
@@ -33,39 +34,70 @@ export class WorkspacePage extends BasePage implements TWorkspacePage {
   constructor(store: RootStore, page: TPage) {
     // required fields for API calls
     const { workspaceSlug } = store.router;
+    /**
+     * Wiki 列表里混着项目页与独立页。项目页只在 `/projects/<pid>/pages/<id>/` 下有资源，
+     * 用工作区端点去读会 404——所以按“有没有归属项目”分流到两套 service。
+     */
+    const projectId = page.project_ids?.[0];
     // initialize base instance
     super(store, page, {
       update: async (payload) => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
-        return await workspacePageService.update(workspaceSlug, page.id, payload);
+        return projectId
+          ? await projectPageService.update(workspaceSlug, projectId, page.id, payload)
+          : await workspacePageService.update(workspaceSlug, page.id, payload);
       },
       updateDescription: async (document) => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        if (projectId) {
+          await projectPageService.updateDescription(workspaceSlug, projectId, page.id, document);
+          return;
+        }
         await workspacePageService.updateDescription(workspaceSlug, page.id, document);
       },
       updateAccess: async (payload) => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        if (projectId) {
+          await projectPageService.updateAccess(workspaceSlug, projectId, page.id, payload);
+          return;
+        }
         await workspacePageService.updateAccess(workspaceSlug, page.id, payload);
       },
       lock: async () => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        if (projectId) {
+          await projectPageService.lock(workspaceSlug, projectId, page.id);
+          return;
+        }
         await workspacePageService.lock(workspaceSlug, page.id);
       },
       unlock: async () => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        if (projectId) {
+          await projectPageService.unlock(workspaceSlug, projectId, page.id);
+          return;
+        }
         await workspacePageService.unlock(workspaceSlug, page.id);
       },
       archive: async () => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
-        return await workspacePageService.archive(workspaceSlug, page.id);
+        return projectId
+          ? await projectPageService.archive(workspaceSlug, projectId, page.id)
+          : await workspacePageService.archive(workspaceSlug, page.id);
       },
       restore: async () => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
+        if (projectId) {
+          await projectPageService.restore(workspaceSlug, projectId, page.id);
+          return;
+        }
         await workspacePageService.restore(workspaceSlug, page.id);
       },
       duplicate: async () => {
         if (!workspaceSlug || !page.id) throw new Error("Missing required fields.");
-        return await workspacePageService.duplicate(workspaceSlug, page.id);
+        return projectId
+          ? await projectPageService.duplicate(workspaceSlug, projectId, page.id)
+          : await workspacePageService.duplicate(workspaceSlug, page.id);
       },
     });
     makeObservable(this, {
@@ -185,6 +217,9 @@ export class WorkspacePage extends BasePage implements TWorkspacePage {
 
   getRedirectionLink = computedFn(() => {
     const { workspaceSlug } = this.rootStore.router;
+    // 项目页只有项目路由；指到 /wiki/<id>/ 会 404（后端 wiki 详情只认 page_kind="wiki"）。
+    const projectId = this.project_ids?.[0];
+    if (projectId) return `/${workspaceSlug}/projects/${projectId}/pages/${this.id}/`;
     return `/${workspaceSlug}/wiki/${this.id}/`;
   });
 }

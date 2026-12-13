@@ -274,17 +274,50 @@ def main():
     check("export writes the text field value", "<Value>初稿</Value>" in body, "")
 
     # --- undo -----------------------------------------------------------
-    if batch_id:
-        response = client.post(f"{base}/batches/{batch_id}/undo/", {}, format="json")
-        restored = Issue.objects.get(pk=issues[1].id).start_date
-        check("undo restore dates", response.status_code == 200 and restored == before, f"{restored} vs {before}")
-        check(
-            "undo removes the created edge",
-            not dependency
-            or not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
-            .IssueScheduleDependency.objects.filter(pk=dependency.get("id"))
-            .exists(),
+    # 撤销是乐观锁：要撤的那批必须是最后一笔写。这里单独造一条 FF 边，紧接着撤销它。
+    ff_before = (
+        Issue.objects.get(pk=issues[2].id).start_date,
+        Issue.objects.get(pk=issues[2].id).target_date,
+    )
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(issues[0].id),
+            "target_issue_id": str(issues[2].id),
+            "relation_type": "FF",
+            "lag_days": 1,
+            "plan_version": plan_version_now(client, base),
+        },
+        format="json",
+    )
+    ff_batch = response.data.get("batch_id")
+    check("POST dependency FF+1 for undo", response.status_code in (200, 201), f"{response.status_code}")
+
+    stale = client.post(f"{base}/batches/{ff_batch}/undo/", {"plan_version": 0}, format="json")
+    check("undo rejects a stale plan version", stale.status_code == 409, f"{stale.status_code}")
+
+    response = client.post(
+        f"{base}/batches/{ff_batch}/undo/",
+        {"plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    restored = (
+        Issue.objects.get(pk=issues[2].id).start_date,
+        Issue.objects.get(pk=issues[2].id).target_date,
+    )
+    check("undo restore dates", response.status_code == 200 and restored == ff_before, f"{restored} vs {ff_before}")
+    check(
+        "undo removes the created edge",
+        not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
+        .IssueScheduleDependency.objects.filter(
+            project_id=project.id,
+            source_issue=issues[0],
+            target_issue=issues[2],
+            relation_type="FF",
+            deleted_at__isnull=True,
         )
+        .exists(),
+    )
 
     # --- delete field ---------------------------------------------------
     response = client.delete(f"{base}/fields/{memo_field['id']}/")

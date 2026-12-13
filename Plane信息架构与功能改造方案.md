@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.40 |
+| 版本 | v1.41 |
 | 日期 | 2026-12-13 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.41 | 2026-12-13 | 按缺陷审计清单逐条闭环：P1-1（Wiki 项目页走 `ProjectPageService` 并按 `project_ids` 改跳转）、P1-2（撤销校验版本＋逐条比日期，409 带冲突清单不写库）、P1-3（SF 建链只允许本边后置拉早，无关行不再被拽走）、P1-4（调休日导出 `08:0:00` 改 `08:00:00`）；P2-1（日历搜索窗口按 Lag 放大）、P2-2（字段宽度／排序非法值 400）、P2-3（导入未知状态改行错误）、P2-4（父项汇总扩到 PATCH 与导出）、P2-5（`bool("false")` 与 GET 建日历）；P3-2/3/4/5/6/7/8/9。单测 65 条、`manage.py check`、`tsc`、`react-router build` 全过，冒烟新增 3 条撤销断言并全绿。新增 §28.21。 |
 | v1.40 | 2026-12-13 | 计划层接口回归：`plan_api_smoke.py` 断言由 27 条扩到 36 条，新增读模型（`outline`／`constraints`）、开始约束（SNET／ASAP／无开始日 400）、导出的 `<Calendars>` 7 天与 `<ExtendedAttributes>` 中文别名＋字段值；脚本改为跑完自删临时工作区，并清掉历史遗留的 7 个 `smoke-*` 空工作区。跨视图一致性补了数据侧核对（列表接口日期与甘特写库一致），视觉侧仍待真实窗口回归。新增 §28.20。 |
 | v1.39 | 2026-12-13 | 明确不做资源与成本：资源池／资源日历／费率／成本汇总全部移出范围，MSPDI 导出不写 `<Resources>`／`<Assignments>`，负责人只作普通属性（左栏列与详情选择器）。上一版临时加的“补资源段”改动已回滚，导出回到 v1.37 形态；新增 §28.19 并在 §3.2 非目标登记。 |
 | v1.37 | 2026-12-13 | 导出封闭与左栏可调宽：①MSPDI 补 `<Calendars>`（7 天 DayWorking + 工时）与 `<Exceptions>`（假期／调休补班），项目与任务都写 `CalendarUID=1`，避免 Project 打开后按纯周末重算工期（2222 项目导出带出 44 条例外）；②补 `<ExtendedAttributes>`，项目自定义字段映射 `Text1…Text30`（188743731 起），每任务按 `(sequence_id, field_id)` 写值，定义与取值由 `plan_service.custom_field_export()` 提供；③左栏每个列头右缘加调宽手柄，拖动即时改宽、松手落库，总宽仍受容器 55% 封顶后转栏内横滚（实测 WBS 64→144、回读一致）；④拖动后 `changes` 非空时提示「已按依赖联动调整 N 项日期」。单测 42 条、ruff、`tsc`、`react-router build` 全过。 |
@@ -3230,6 +3231,50 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 - 视觉侧仍受本机自动化环境限制：该标签页 `requestAnimationFrame` 恒 0 帧，列表与甘特行区都停在骨架屏，因此“切视图后肉眼是否立即变”需要真实前台窗口回归一次。
 
 **遗留**：概览页的“需要关注”桶与详情面板日期不订阅计划版本，拖动改期后若这两处正开着，要手动刷新才更新；按当前用法（拖动在甘特页、详情多为浮层）影响很小，暂不处理。
+
+### 28.21 缺陷审计清单闭环（v1.41）
+
+按审计表逐条修，截止本版已闭环 12 条，另 4 条经核对确认“文件在仓库中不存在”，不做改动（见 28.21.4）。
+
+**28.21.1 P1 四条**
+
+| 编号 | 问题 | 修法 |
+| --- | --- | --- |
+| P1-1 | Wiki 列表里的项目页点进 `/wiki/:id/`，后端只认 `page_kind="wiki"`，实测同页 `GET /pages/{id}/` 404、`GET /projects/{pid}/pages/{id}/` 200 | `WorkspacePage` 构造函数按 `page_ids`／`projects` 分流到 `ProjectPageService`，`getRedirectionLink()` 按 `project_ids?.[0]` 返回 `/projects/${projectId}/pages/${id}/` |
+| P1-2 | 撤销不校验版本、不检测陈旧：批次把 B 推到 3/4，手工改到 3/30 后撤销仍 200，B 被静默改回 3/1 | `undo_batch` 增加 `expected_version` 与逐条日期比对，返回 `ok／missing／stale／conflict`；视图 409 带冲突清单且不写库；前端撤销带 `plan_version`（冒烟新增“过期版本被拒”断言） |
+| P1-3 | SF 建链时 `allow_pull=True` 作用于全项目，A→B 建 SF 后无关的 C 从 2/1 被拉到 1/7 | 引擎新增 `pull_ids` 与 `can_pull()`，建链／改类型／表达式三处只把这条边的后置放进去；实测 E 由 2/15 拉回 2/8，C 停在 3/1 |
+| P1-4 | 调休日导出 `08:0:00`／`13:0:00` 不是合法时间 | 改为 `08:00:00`／`13:00:00`，补“含 `working=True` 例外日”的导出测试（正则校验全部 `<FromTime>`／`<ToTime>` 形如 `HH:MM:SS`） |
+
+**28.21.2 P2 五条**
+
+| 编号 | 修法 |
+| --- | --- |
+| P2-1 | 日历搜索窗口由固定 4000 自然日改为 `max(4000, ⌈|lag|×7/5⌉+400)`，合法最大 Lag 3650 个工作日不再抛 ValueError |
+| P2-2 | 字段 `width`／`sort_order` 走 `_clean_width`／`_clean_sort_order`，非法值回 400（实测 `"abc"` → 400 `width 必须是整数`） |
+| P2-3 | CSV／JSON 导入把项目真实状态名传进 `validate_rows`，未知状态变成行错误，不再静默落 Backlog |
+| P2-4 | 摘要行汇总从“只在重排时”扩到写路径与导出：工作项 PATCH 日期后 `rollup_parent_chain` 逐级重算父项，导出前 `rollup_summaries`。实测子项改到 6/1～6/3，父项同步 6/1～6/3 |
+| P2-5 | `bool("false")` 统一走 `_as_bool`；日历 `list` 不再在 GET 里建默认日历（新建项目时已落库，老项目由引擎按默认周次回退） |
+
+**28.21.3 P3 九条**
+
+| 编号 | 修法 |
+| --- | --- |
+| P3-2 | 模板建项目整段包进 `transaction.atomic()`，半途失败不再留下半个项目 |
+| P3-3 | 后端列白名单去掉 `dates`（前端字典本就没有），选中后不再错位 |
+| P3-4 | 计划列标签改走 i18n（`common.gantt_column.*`，22 个语言文件同键），`getPlanColumnLabel` 取不到翻译时回退中文兜底 |
+| P3-5 | `field:` 后必须跟合法 UUID，空串／乱码列直接丢弃（实测只剩 `name`） |
+| P3-6 | Unsplash 代理改用 `params` 传参（`page=$1` 字面量与未编码 query 一并修掉），`requests.get` 加 10s 超时，异常回 502 |
+| P3-7 | `MAX_ROUNDS` 跑满且最后一轮仍在变时置 `oscillated`，不再写半成品日期 |
+| P3-8 | 页面列表 `ProjectPage` 注解补 `deleted_at__isnull=True` |
+| P3-9 | Wiki 列表不再回 `description_html`（最多 300 页正文），`access` 只接受 0／1，其余回 400 |
+
+**28.21.4 审计与仓库不一致的四条**
+
+`P2-3` 的 `integrations/csv_import.py`、`P3-1` 的 `project/milestone.py`（仓库里没有任何 `Milestone`／`Release` 模型与 `released_at` 字段）在当前位置不存在，`P2-3` 按实际的 `app/views/integrations/csv_import.py` 修；`P3-1` 无对应代码，不改。审计里的行号是另一份代码的坐标，后续按“文件是否存在”先核一遍再动手。
+
+**28.21.5 验证**
+
+单测 65 条通过（`test_plan_mspdi` / `test_plan_schedule` / `test_plan_expression`），`manage.py check` 无问题，前端 `tsc --noEmit` 与 `react-router build` 通过，`plan_api_smoke.py` 全绿（新增 FF 建链→过期版本 409→撤销恢复 3 条断言）。
 
 
 

@@ -166,8 +166,8 @@ def _calendar_block(calendar):
                     "          </TimePeriod>",
                     "          <DayWorking>1</DayWorking>",
                     "          <WorkingTimes>",
-                    "            <WorkingTime><FromTime>08:0:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime>",
-                    "            <WorkingTime><FromTime>13:0:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime>",
+                    "            <WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime>",
+                    "            <WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime>",
                     "          </WorkingTimes>",
                     "        </Exception>",
                 ]

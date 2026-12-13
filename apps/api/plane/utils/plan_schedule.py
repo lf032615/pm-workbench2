@@ -36,6 +36,16 @@ CALENDAR_SEARCH_LIMIT = 4000
 ONE_DAY = timedelta(days=1)
 
 
+def _search_window(offset):
+    """偏移 N 个工作日最多跨多少个自然日：按 7/5 折算，再留一年冗余给连续假期。
+
+    之前所有搜索都卡在固定的 4000 天窗口上，合法最大 Lag（3650 个工作日 ≈ 5110
+    自然日）会直接抛 ValueError 变成 500。
+    """
+
+    return int(abs(offset) * 7 / 5) + 400
+
+
 @dataclass(frozen=True)
 class WorkingCalendar:
     """Weekly rhythm plus explicit exceptions, expressed in ISO weekday numbers."""
@@ -80,7 +90,7 @@ class WorkingCalendar:
         cursor = day
         remaining = abs(offset)
         step = ONE_DAY if offset > 0 else -ONE_DAY
-        for _ in range(CALENDAR_SEARCH_LIMIT):
+        for _ in range(max(CALENDAR_SEARCH_LIMIT, _search_window(offset))):
             cursor += step
             if self.works(cursor):
                 remaining -= 1
@@ -221,15 +231,22 @@ def _boundary(link, source, calendar):
     raise ValueError(f"不支持的依赖类型：{link.relation_type}")
 
 
-def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
+def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pull_ids=None):
     """Push (and optionally pull) successors until every link is satisfied.
 
     ``tasks`` is mutated in place and returned inside :class:`PlanResult` together
     with the list of changes and violations.
+
+    ``pull_ids`` 把“允许把后置拉早”收窄到指定行：画 SF 时只允许动这条边的后置，
+    否则一次建链会把整个项目里所有能提前的行一起往前压。
     """
 
     calendar = calendar or WorkingCalendar()
     by_id = {task.id: task for task in tasks}
+    allowed_to_pull = frozenset(pull_ids or ())
+
+    def can_pull(task_id):
+        return allow_pull or task_id in allowed_to_pull
 
     for task in tasks:
         task.resolve(calendar)
@@ -275,7 +292,7 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
                 link.relation_type == "SF"
                 and kind == "finish"
                 and boundary < target.finish
-                and not allow_pull
+                and not can_pull(target.id)
             ):
                 if source.summary:
                     violations.append(
@@ -300,7 +317,7 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
             if kind == "start":
                 if boundary == target.start:
                     continue
-                if boundary < target.start and not allow_pull:
+                if boundary < target.start and not can_pull(target.id):
                     # §26.5: a drag only pushes successors; pulling earlier needs an explicit
                     # recalculation. (SF never lands here — its boundary is a finish.)
                     continue
@@ -309,12 +326,12 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
             else:
                 if boundary == target.finish:
                     continue
-                if boundary < target.finish and not allow_pull:
+                if boundary < target.finish and not can_pull(target.id):
                     continue
                 new_finish = calendar.prev_working(boundary)
                 new_start = calendar.start_from_finish(new_finish, target.duration)
 
-            if not allow_pull and link.relation_type != "SF":
+            if not can_pull(target.id) and link.relation_type != "SF":
                 if new_start < target.start or new_finish < target.finish:
                     continue
 
@@ -375,6 +392,11 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
             oscillated = True
             break
         seen_signatures.add(current)
+
+    else:
+        # 跑满 MAX_ROUNDS 时最后一轮仍在改动，说明没收敛：不能把半成品当结果写库。
+        if changed:
+            oscillated = True
 
     if oscillated:
         # 真环：日期会来回翻转。整批回滚到进入引擎前的状态，绝不写半成品。

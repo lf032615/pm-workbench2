@@ -10,6 +10,8 @@
 """
 
 # Django imports
+import uuid
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
@@ -49,7 +51,6 @@ BUILTIN_COLUMN_KEYS = (
     "priority",
     "predecessors",
     "duration",
-    "dates",
     "constraint",
 )
 DEFAULT_COLUMNS = [
@@ -118,8 +119,15 @@ def _clean_columns(columns):
         key = str(entry.get("key", "")).strip()
         if not key or key in seen:
             continue
-        if key not in BUILTIN_COLUMN_KEYS and not key.startswith("field:"):
-            continue
+        if key not in BUILTIN_COLUMN_KEYS:
+            # 自定义字段列必须带合法 UUID；`field:` 后面为空或乱码时直接丢弃，
+            # 否则落库后前端按 key 取字段会拿不到、整列错位。
+            if not key.startswith("field:"):
+                continue
+            try:
+                uuid.UUID(key.split(":", 1)[1])
+            except (ValueError, AttributeError, IndexError):
+                continue
         seen.add(key)
         width = entry.get("width", DEFAULT_FIELD_WIDTH)
         try:
@@ -130,10 +138,37 @@ def _clean_columns(columns):
             {
                 "key": key,
                 "width": max(MIN_FIELD_WIDTH, min(MAX_FIELD_WIDTH, width)),
-                "visible": bool(entry.get("visible", True)),
+                "visible": _clean_bool(entry.get("visible", True)),
             }
         )
     return cleaned
+
+
+def _clean_bool(raw, default=True):
+    """JSON 里 `"false"` 这种字符串不能再被 bool() 当真是。"""
+
+    if isinstance(raw, bool):
+        return raw
+    if raw is None or raw == "":
+        return default
+    if isinstance(raw, str):
+        return raw.strip().lower() not in ("false", "0", "no", "off")
+    return bool(raw)
+
+
+def _clean_width(raw):
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("width 必须是整数") from exc
+    return max(MIN_FIELD_WIDTH, min(MAX_FIELD_WIDTH, value))
+
+
+def _clean_sort_order(raw):
+    try:
+        return float(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("sort_order 必须是数字") from exc
 
 
 class ProjectCustomFieldEndpoint(BaseAPIView):
@@ -167,13 +202,19 @@ class ProjectCustomFieldEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        try:
+            width = _clean_width(request.data.get("width") or DEFAULT_FIELD_WIDTH)
+            sort_order = _clean_sort_order(request.data.get("sort_order") or 65535)
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
         field = IssueCustomField.objects.create(
             project_id=project_id,
             name=name,
             field_type=field_type,
             options=options if isinstance(options, list) else [],
-            width=int(request.data.get("width") or DEFAULT_FIELD_WIDTH),
-            sort_order=float(request.data.get("sort_order") or 65535),
+            width=width,
+            sort_order=sort_order,
         )
         return Response(_field_payload(field), status=status.HTTP_201_CREATED)
 
@@ -195,11 +236,17 @@ class ProjectCustomFieldDetailEndpoint(BaseAPIView):
             field.name = name
 
         if "width" in request.data:
-            field.width = max(MIN_FIELD_WIDTH, min(MAX_FIELD_WIDTH, int(request.data["width"])))
+            try:
+                field.width = _clean_width(request.data["width"])
+            except ValueError as exc:
+                return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if "sort_order" in request.data:
-            field.sort_order = float(request.data["sort_order"])
+            try:
+                field.sort_order = _clean_sort_order(request.data["sort_order"])
+            except ValueError as exc:
+                return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if "show_in_gantt" in request.data:
-            field.show_in_gantt = bool(request.data["show_in_gantt"])
+            field.show_in_gantt = _clean_bool(request.data["show_in_gantt"], default=field.show_in_gantt)
         if "options" in request.data:
             options = request.data.get("options") or []
             if field.field_type == FIELD_TYPE_SELECT and not options:

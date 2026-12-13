@@ -76,7 +76,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
         .filter((column) => column.key !== "name" && column.visible)
         .map((column) => ({
           ...column,
-          name: getPlanColumnLabel(column.key, fieldById[column.key.split(":")[1]]?.name),
+          name: getPlanColumnLabel(column.key, t, fieldById[column.key.split(":")[1]]?.name),
         }))
     : [];
 

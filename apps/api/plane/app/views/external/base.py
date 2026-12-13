@@ -289,17 +289,26 @@ class UnsplashEndpoint(BaseAPIView):
             return Response([], status=status.HTTP_200_OK)
 
         # Query parameters
-        query = request.GET.get("query", False)
+        query = request.GET.get("query") or ""
         page = request.GET.get("page", 1)
         per_page = request.GET.get("per_page", 20)
 
-        url = (
-            f"https://api.unsplash.com/search/photos/?client_id={UNSPLASH_ACCESS_KEY}&query={query}&page=${page}&per_page={per_page}"
-            if query
-            else f"https://api.unsplash.com/photos/?client_id={UNSPLASH_ACCESS_KEY}&page={page}&per_page={per_page}"
-        )
+        # query / 分页参数都要编码，`page=$1` 这种字面量以前会被 Unsplash 当成非法页码。
+        params = {
+            "client_id": UNSPLASH_ACCESS_KEY,
+            "page": page,
+            "per_page": per_page,
+        }
+        if query:
+            params["query"] = query
+            endpoint = "https://api.unsplash.com/search/photos/"
+        else:
+            endpoint = "https://api.unsplash.com/photos/"
 
         headers = {"Content-Type": "application/json"}
 
-        resp = requests.get(url=url, headers=headers)
+        try:
+            resp = requests.get(endpoint, params=params, headers=headers, timeout=10)
+        except requests.RequestException:
+            return Response({"error": "Unsplash 暂时不可用"}, status=status.HTTP_502_BAD_GATEWAY)
         return Response(resp.json(), status=resp.status_code)

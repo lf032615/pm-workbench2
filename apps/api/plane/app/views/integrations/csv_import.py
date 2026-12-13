@@ -124,8 +124,18 @@ def _get(row, field_map, canonical, raw_index: int = 0):
     return None
 
 
-def validate_rows(field_map: dict, raw_rows: list, current_user) -> tuple[list[dict], list[dict]]:
-    """Validate every row; return (valid_issues, errors[{row, errors}])."""
+def project_state_names(project) -> set:
+    """项目里真实存在的状态名（小写），用于校验导入行。"""
+
+    return {state.name.strip().lower() for state in State.objects.filter(project=project)}
+
+
+def validate_rows(field_map: dict, raw_rows: list, current_user, known_states=None) -> tuple[list[dict], list[dict]]:
+    """Validate every row; return (valid_issues, errors[{row, errors}]).
+
+    ``known_states`` 是项目里真实存在的状态名（小写）；给了就把未知状态当行错误，
+    不再静默落进第一个状态（之前 `In Progres` 会被悄悄写成 Backlog）。
+    """
     errors = []
     valid = []
     for i, row in enumerate(raw_rows, start=1):
@@ -146,6 +156,11 @@ def validate_rows(field_map: dict, raw_rows: list, current_user) -> tuple[list[d
             assignee = str(assignee).strip().lower()
             if assignee != current_user.email.lower():
                 row_errors.append(f"assignee must be {current_user.email} (only the local user is importable)")
+
+        raw_state = _get(row, field_map, "state")
+        raw_state = str(raw_state).strip() if raw_state not in (None, "") else None
+        if raw_state and known_states is not None and raw_state.lower() not in known_states:
+            row_errors.append(f"state '{raw_state}' does not exist in this project")
 
         due_date = _get(row, field_map, "due_date")
         parsed_date = None

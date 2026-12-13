@@ -244,11 +244,13 @@ def _with_ancestors(issues, by_sequence):
     return allowed
 
 
-def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
+def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_ids=None):
     """Run the engine over the project and persist the resulting dates.
 
     ``issue_ids`` narrows the write to the rows the caller actually touched,
     which keeps an unrelated concurrent edit from being overwritten.
+
+    ``pull_issue_ids`` 只允许这些行被拉早（画 SF 时传这条边的后置），其余行仍只后推。
     """
 
     tasks, links, by_sequence = load_plan(project_id)
@@ -262,7 +264,14 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
     # 否则一次拖动就能把项目开工日改到历史里去。
     starts = [task.start for task in tasks if task.start]
     min_start = min(starts) if starts else None
-    result = reschedule(tasks, links, calendar=calendar, allow_pull=allow_pull, min_start=min_start)
+    result = reschedule(
+        tasks,
+        links,
+        calendar=calendar,
+        allow_pull=allow_pull,
+        min_start=min_start,
+        pull_ids=pull_issue_ids,
+    )
     if result.oscillated:
         # 引擎已把内存里的日期回滚到进入前，这里不再写库，交给视图转成冲突响应。
         raise PlanOscillationError(CYCLE_ERROR_MESSAGE)
@@ -290,6 +299,35 @@ def plan_version(project_id):
     """Current version of the project plan (0 for a project nobody scheduled yet)."""
 
     return Project.objects.filter(pk=project_id).values_list("plan_version", flat=True).first() or 0
+
+
+def rollup_parent_chain(issue, max_depth=32):
+    """子项日期直接改（例如走工作项 PATCH）后，把父项的摘要日期重算并落库。
+
+    MS Project 里父行日期永远是子项的最小开始 / 最大完成；之前只有重排接口会汇总，
+    直接改一个子项会留下父项旧日期，导出也跟着错。
+    """
+
+    current = issue
+    for _ in range(max_depth):
+        if not current.parent_id:
+            return
+        parent = Issue.objects.filter(pk=current.parent_id).first()
+        if not parent:
+            return
+        children = list(
+            Issue.objects.filter(parent=parent, deleted_at__isnull=True).values_list("start_date", "target_date")
+        )
+        starts = [start for start, _ in children if start]
+        finishes = [finish for _, finish in children if finish]
+        if not starts or not finishes:
+            return
+        new_start, new_finish = min(starts), max(finishes)
+        if parent.start_date == new_start and parent.target_date == new_finish:
+            return
+        Issue.objects.filter(pk=parent.pk).update(start_date=new_start, target_date=new_finish)
+        parent.start_date, parent.target_date = new_start, new_finish
+        current = parent
 
 
 def bump_plan_version(project_id):
@@ -347,13 +385,19 @@ def record_batch(project_id, kind, payload, user=None, batch_id=None):
     return batch_id
 
 
-def undo_batch(project_id, batch_id):
-    """Replay a batch backwards: restore dates, drop added edges, rebuild removed ones."""
+def undo_batch(project_id, batch_id, expected_version=None):
+    """Replay a batch backwards: restore dates, drop added edges, rebuild removed ones.
+
+    撤销是“把库改回旧样子”，必须先确认库还停在批次写完之后的状态：
+    版本号过期，或某条工作项的日期已被别人改过，都返回冲突而不是静默覆盖。
+
+    返回 ``{"status": "ok"|"missing"|"stale"|"conflict", ...}``。
+    """
 
     try:
         batch_uuid = uuid.UUID(str(batch_id))
     except (TypeError, ValueError):
-        return None
+        return {"status": "missing"}
 
     batch = (
         PlanChangeBatch.objects.filter(project_id=project_id, batch_id=batch_uuid, undone_at__isnull=True)
@@ -361,12 +405,48 @@ def undo_batch(project_id, batch_id):
         .first()
     )
     if not batch:
-        return None
+        return {"status": "missing"}
+
+    current_version = plan_version(project_id)
+    if expected_version is not None and int(expected_version) != current_version:
+        return {"status": "stale", "version": current_version}
 
     payload = batch.payload or {}
+    date_entries = payload.get("dates", [])
+
+    # 逐条比对：批次记的是“写完后的日期”，库里现在应该就是它。
+    rows = {
+        str(issue.pk): issue
+        for issue in Issue.objects.filter(
+            pk__in=[entry.get("issue_id") for entry in date_entries if entry.get("issue_id")],
+            project_id=project_id,
+        )
+    }
+    conflicts = []
+    for entry in date_entries:
+        issue = rows.get(str(entry.get("issue_id")))
+        if issue is None:
+            continue
+        expected_start = entry.get("start")
+        expected_finish = entry.get("finish")
+        current_start = issue.start_date.isoformat() if issue.start_date else None
+        current_finish = issue.target_date.isoformat() if issue.target_date else None
+        if current_start != expected_start or current_finish != expected_finish:
+            conflicts.append(
+                {
+                    "issue_id": str(issue.pk),
+                    "sequence_id": issue.sequence_id,
+                    "expected_start": expected_start,
+                    "expected_finish": expected_finish,
+                    "current_start": current_start,
+                    "current_finish": current_finish,
+                }
+            )
+    if conflicts:
+        return {"status": "conflict", "version": current_version, "conflicts": conflicts}
 
     with transaction.atomic():
-        for entry in payload.get("dates", []):
+        for entry in date_entries:
             Issue.objects.filter(pk=entry.get("issue_id"), project_id=project_id).update(
                 start_date=entry.get("start"),
                 target_date=entry.get("finish"),
@@ -394,4 +474,4 @@ def undo_batch(project_id, batch_id):
         batch.undone_at = timezone.now()
         batch.save(update_fields=["undone_at", "updated_at"])
 
-    return bump_plan_version(project_id)
+    return {"status": "ok", "version": bump_plan_version(project_id)}

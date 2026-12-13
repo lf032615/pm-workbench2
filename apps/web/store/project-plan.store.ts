@@ -326,7 +326,9 @@ export class ProjectPlanStore implements IPlanStore {
     );
 
   undoBatch = async (workspaceSlug: string, projectId: string, batchId: string) => {
-    const result = await planService.undoBatch(workspaceSlug, projectId, batchId);
+    // 带上锁令牌：批次之后如果有人改过日期，后端返回 409 + 冲突清单，不会把编辑悄悄盖掉。
+    const planVersion = this.planByProject[projectId]?.version ?? 0;
+    const result = await planService.undoBatch(workspaceSlug, projectId, batchId, planVersion);
     runInAction(() => {
       this.ensureState(projectId).version = result.version;
     });

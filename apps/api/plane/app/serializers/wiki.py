@@ -60,7 +60,6 @@ class WikiPageSerializer(BaseSerializer):
             "is_favorite",
             "label_ids",
             "label_details",
-            "description_html",
             "created_at",
             "updated_at",
         ]

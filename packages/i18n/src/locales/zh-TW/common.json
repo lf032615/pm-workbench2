@@ -916,5 +916,16 @@
     "properties": {
       "subscriber": "訂閱者"
     }
+  },
+  "gantt_column": {
+    "wbs": "WBS",
+    "start_date": "開始日期",
+    "target_date": "截止日期",
+    "assignees": "負責人",
+    "state": "狀態",
+    "priority": "優先級",
+    "predecessors": "前置任務",
+    "duration": "持續時間",
+    "constraint": "開始約束"
   }
 }

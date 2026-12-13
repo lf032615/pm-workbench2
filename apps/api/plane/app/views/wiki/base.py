@@ -27,6 +27,20 @@ WIKI_SORT_ALLOWLIST = {
 }
 
 
+def _clean_access(raw):
+    """`access` 只接受 0（公开）或 1（私有）；其它值以前会被 int() 硬转后落库。"""
+
+    if raw in (None, ""):
+        return 0
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("access 只能是 0 或 1") from exc
+    if value not in (0, 1):
+        raise ValueError("access 只能是 0 或 1")
+    return value
+
+
 def _restricted_project_ids(workspace, user):
     """Projects where the user is a guest without full feature access.
 
@@ -135,13 +149,17 @@ class WorkspaceWikiPageEndpoint(BaseAPIView):
         # A page template seeds the body at creation time; the editor takes over
         # from there, so the HTML is stored as-is rather than through the editor chain.
         description_html = request.data.get("description_html")
+        try:
+            access = _clean_access(request.data.get("access"))
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
         page = Page.objects.create(
             workspace=workspace,
             owned_by=request.user,
             name=name,
             page_kind="wiki",
-            access=int(request.data.get("access") or 0),
+            access=access,
             parent_id=request.data.get("parent") or None,
             **({"description_html": description_html} if isinstance(description_html, str) and description_html else {}),
         )

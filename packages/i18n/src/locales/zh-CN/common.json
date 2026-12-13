@@ -916,5 +916,16 @@
     "properties": {
       "subscriber": "关注者"
     }
+  },
+  "gantt_column": {
+    "wbs": "WBS",
+    "start_date": "开始日期",
+    "target_date": "截止日期",
+    "assignees": "责任人",
+    "state": "状态",
+    "priority": "优先级",
+    "predecessors": "前置任务",
+    "duration": "持续时间",
+    "constraint": "开始约束"
   }
 }

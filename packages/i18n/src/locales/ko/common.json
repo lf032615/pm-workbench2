@@ -916,5 +916,16 @@
     "properties": {
       "subscriber": "구독자"
     }
+  },
+  "gantt_column": {
+    "wbs": "WBS",
+    "start_date": "Start date",
+    "target_date": "Due date",
+    "assignees": "Assignees",
+    "state": "State",
+    "priority": "Priority",
+    "predecessors": "Predecessors",
+    "duration": "Duration",
+    "constraint": "Start constraint"
   }
 }

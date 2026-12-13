@@ -12,21 +12,24 @@ export type TPlanColumnAlign = "left" | "right";
 
 export type TPlanColumnMeta = {
   key: string;
+  /** i18n key under the `common` namespace；切语言时表头跟着变。 */
+  labelKey: string;
+  /** 兜底文案：i18n 尚未加载出对应 key 时用它，避免显示成 key 本身。 */
   label: string;
   width: number;
   align: TPlanColumnAlign;
 };
 
 export const PLAN_BUILTIN_COLUMNS: TPlanColumnMeta[] = [
-  { key: "wbs", label: "WBS", width: 64, align: "left" },
-  { key: "start_date", label: "开始日期", width: 92, align: "left" },
-  { key: "target_date", label: "截止日期", width: 92, align: "left" },
-  { key: "assignees", label: "责任人", width: 92, align: "left" },
-  { key: "state", label: "状态", width: 88, align: "left" },
-  { key: "priority", label: "优先级", width: 72, align: "left" },
-  { key: "predecessors", label: "前置任务", width: 96, align: "right" },
-  { key: "duration", label: "持续时间", width: 80, align: "right" },
-  { key: "constraint", label: "开始约束", width: 88, align: "left" },
+  { key: "wbs", labelKey: "gantt_column.wbs", label: "WBS", width: 64, align: "left" },
+  { key: "start_date", labelKey: "gantt_column.start_date", label: "开始日期", width: 92, align: "left" },
+  { key: "target_date", labelKey: "gantt_column.target_date", label: "截止日期", width: 92, align: "left" },
+  { key: "assignees", labelKey: "gantt_column.assignees", label: "责任人", width: 92, align: "left" },
+  { key: "state", labelKey: "gantt_column.state", label: "状态", width: 88, align: "left" },
+  { key: "priority", labelKey: "gantt_column.priority", label: "优先级", width: 72, align: "left" },
+  { key: "predecessors", labelKey: "gantt_column.predecessors", label: "前置任务", width: 96, align: "right" },
+  { key: "duration", labelKey: "gantt_column.duration", label: "持续时间", width: 80, align: "right" },
+  { key: "constraint", labelKey: "gantt_column.constraint", label: "开始约束", width: 88, align: "left" },
 ];
 
 export const PLAN_BUILTIN_COLUMN_MAP: Record<string, TPlanColumnMeta> = PLAN_BUILTIN_COLUMNS.reduce(
@@ -55,7 +58,17 @@ export const getPlanSidebarWidth = (columns: { width: number }[], minimum: numbe
       columns.reduce((total, column) => total + (column.width ?? 0), 0)
   );
 
-export const getPlanColumnLabel = (key: string, fieldName?: string) =>
-  PLAN_BUILTIN_COLUMN_MAP[key]?.label ?? fieldName ?? "字段";
+export const getPlanColumnLabel = (
+  key: string,
+  translate?: (key: string) => string,
+  fieldName?: string
+) => {
+  const meta = PLAN_BUILTIN_COLUMN_MAP[key];
+  if (!meta) return fieldName ?? "字段";
+  if (!translate) return meta.label;
+  const translated = translate(meta.labelKey);
+  // i18next 找不到 key 时会原样返回 key，这时退回中文兜底文案。
+  return translated && translated !== meta.labelKey ? translated : meta.label;
+};
 
 export const getPlanColumnAlign = (key: string): TPlanColumnAlign => PLAN_BUILTIN_COLUMN_MAP[key]?.align ?? "left";
