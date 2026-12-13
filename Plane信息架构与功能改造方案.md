@@ -3012,3 +3012,29 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 ### 28.14.3 遗留
 
 本机 `127.0.0.1:8000` 实例在服务重启后，甘特左栏停留在骨架屏（`issues`、`plan/*` 接口均为 200，右侧条已渲染；切回基线构建同样复现），属于本机 SPA 水合环境问题（控制台稳定出现 React #418），与本次改动无关，另行单独排查。
+
+## 28.15 P2 批次：摘要落库、里程碑口径与导出权限（v1.35）
+
+### 28.15.1 摘要行日期落库
+
+- 此前 `rollup_summaries()` 只在内存里重算父项日期，从不回写数据库：拖动子项后界面上的汇总条会跟着变，刷新就回到旧值，导出也不对。
+- 现在 `apply_reschedule()` 在 rollup 前记下所有摘要行的 `(start, finish)`，rollup 后由 `plan_schedule.collect_summary_changes()` 产出 `reason="摘要汇总"` 的 `PlanChange`，与普通变更一起进同一个事务落库。
+- 写范围同时收紧：`_with_ancestors()` 把被拖动工作项的**所有祖先**加入可写集合（父项是摘要行，必须跟着更新），其余行仍不写，避免覆盖并发编辑。
+- 只有日期真变了才产出变更，未变的摘要行不写库、不进撤销批次。
+
+### 28.15.2 里程碑只认显式标记
+
+- `PlanTask` 新增 `milestone: bool = False`，MSPDI 导出改为 `milestone = task.milestone`。
+- 原因：Plane 里“开始 = 截止”表达的是**一天**的任务（8 小时工作日），而旧逻辑把它当作零工期里程碑导出，在 Project 里会变成错误的菱形节点、工期 0。
+- 测试同步改写为两条：显式标记 → `Milestone=1`、`Duration` 为 PT0H0M0S；未标记的当天任务 → 普通任务、工期 8 小时。
+
+### 28.15.3 导出权限与前端容错
+
+- `GET .../plan/export/` 权限由 `ADMIN/MEMBER/GUEST` 收紧为 `ADMIN/MEMBER`：整份计划 XML 属项目计划数据，访客不应导出。
+- `ProjectPlanStore.fetchPlan` 失败不再清空 `dependencies / expressions / outline`：网络抖动不该让连线、前置任务和 WBS 一起消失；只有首次加载失败才置 `loaded = true`（空计划是合法状态），否则保持上一份数据。
+
+### 28.15.4 验收
+
+- `test_plan_schedule` + `test_plan_mspdi` + `test_plan_expression` 共 56 项通过（新增摘要变更 2 项）。
+- `plan_api_smoke.py` 全量通过（含导出 08:00/17:00、LinkLag 十分之一分钟、撤销批次还原）。
+- `ruff check`、`manage.py check` 通过；`react-router build` 重建成功；本地 `127.0.0.1:8000` 已按新代码重启。

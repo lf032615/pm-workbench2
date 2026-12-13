@@ -59,8 +59,19 @@ def test_outline_numbers_follow_the_parent_chain():
     assert "<Summary>1</Summary>" in document
 
 
-def test_zero_length_task_is_a_milestone():
+def test_one_day_task_is_not_a_milestone():
+    # 开始=截止 在 Plane 里就是一天的任务：8 小时工期、Milestone=0。
     document = build_mspdi([PlanTask(id=9, start=date(2027, 1, 11), finish=date(2027, 1, 11), name="发布")], [])
+
+    assert "<Milestone>0</Milestone>" in document
+    assert "<Duration>PT8H0M0S</Duration>" in document
+
+
+def test_explicit_milestone_flag_is_exported_as_zero_duration():
+    document = build_mspdi(
+        [PlanTask(id=9, start=date(2027, 1, 11), finish=date(2027, 1, 11), name="发布", milestone=True)],
+        [],
+    )
 
     assert "<Milestone>1</Milestone>" in document
     assert "<Duration>PT0H0M0S</Duration>" in document

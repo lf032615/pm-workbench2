@@ -136,7 +136,8 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划"):
         finish = _as_date(task.finish) or start
         level, number = outline.get(task.id, (1, str(uid_by_id[task.id])))
         days = working_days_between(start, finish, calendar)
-        milestone = bool(start and finish and start == finish)
+        # 只认显式里程碑标记：开始=截止是一天任务，不是零工期里程碑。
+        milestone = bool(getattr(task, "milestone", False))
         summary = any(other.parent_id == task.id for other in ordered)
         uid = uid_by_id[task.id]
 

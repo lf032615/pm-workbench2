@@ -397,7 +397,7 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
 class ProjectPlanExportEndpoint(BaseAPIView):
     """Download the plan as MSPDI (Microsoft Project XML), dates 08:00 → 17:00."""
 
-    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def get(self, request, slug, project_id):
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
         tasks, links, _ = load_plan(project_id)

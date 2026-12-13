@@ -193,12 +193,12 @@ export class ProjectPlanStore implements IPlanStore {
         state.loading = false;
       });
     } catch {
-      // A project without plan data is a normal state, not an error worth a toast.
+      // 拉取失败不能把已有计划清空：网络抖一下不该让连线、前置任务和 WBS 全部消失。
+      // 首次加载失败才标记 loaded（空计划是合法状态），之后保持上一份数据。
       runInAction(() => {
-        state.dependencies = [];
-        state.expressions = {};
-        state.outline = {};
-        state.loaded = true;
+        if (!state.loaded) {
+          state.loaded = true;
+        }
         state.loading = false;
       });
     }

@@ -119,6 +119,9 @@ class PlanTask:
     duration: int = None
     constraint: str = CONSTRAINT_ASAP
     summary: bool = False
+    # 里程碑只在明确标记时成立：Plane 里“开始=截止”是**一天**的任务，
+    # 不是零工期里程碑（导出成 0 工期会让人在 Project 里看到错的任务类型）。
+    milestone: bool = False
     parent_id: int = None
     name: str = ""
 
@@ -360,6 +363,35 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
         )
 
     return PlanResult(tasks=tasks, changes=changes, violations=violations, oscillated=oscillated, rounds=rounds)
+
+
+def collect_summary_changes(tasks, before):
+    """Changes for summary rows whose rolled-up dates moved.
+
+    ``before`` is ``{task id: (start, finish)}`` captured before the rollup;
+    the caller appends these to its change list so parents get persisted too.
+    """
+
+    changes = []
+    for task in tasks:
+        if not task.summary:
+            continue
+        old = before.get(task.id)
+        if old is None or old == (task.start, task.finish):
+            continue
+        if not task.start or not task.finish:
+            continue
+        changes.append(
+            PlanChange(
+                task_id=task.id,
+                old_start=old[0],
+                old_finish=old[1],
+                new_start=task.start,
+                new_finish=task.finish,
+                reason="摘要汇总",
+            )
+        )
+    return changes
 
 
 def rollup_summaries(tasks):

@@ -14,6 +14,7 @@ from plane.utils.plan_schedule import (
     PlanLink,
     PlanTask,
     WorkingCalendar,
+    collect_summary_changes,
     reschedule,
     rollup_summaries,
 )
@@ -187,3 +188,31 @@ class TestCascade:
 
         assert tasks[0].start == MON
         assert tasks[0].finish == date(2027, 1, 12)
+
+
+@pytest.mark.unit
+class TestSummaryPersistence:
+    def test_rollup_produces_a_change_for_the_parent(self):
+        parent = PlanTask(id=1, start=MON, finish=date(2027, 1, 6))
+        child_a = PlanTask(id=2, parent_id=1, start=MON, finish=date(2027, 1, 6))
+        child_b = PlanTask(id=3, parent_id=1, start=date(2027, 1, 11), finish=date(2027, 1, 12))
+        tasks = [parent, child_a, child_b]
+        before = {task.id: (task.start, task.finish) for task in tasks}
+
+        rollup_summaries(tasks)
+        changes = collect_summary_changes(tasks, before)
+
+        assert [change.task_id for change in changes] == [1]
+        assert changes[0].old_finish == date(2027, 1, 6)
+        assert changes[0].new_finish == date(2027, 1, 12)
+        assert changes[0].reason == "摘要汇总"
+
+    def test_unchanged_parent_produces_no_change(self):
+        parent = PlanTask(id=1, start=MON, finish=date(2027, 1, 12))
+        child = PlanTask(id=2, parent_id=1, start=MON, finish=date(2027, 1, 12))
+        tasks = [parent, child]
+        before = {task.id: (task.start, task.finish) for task in tasks}
+
+        rollup_summaries(tasks)
+
+        assert collect_summary_changes(tasks, before) == []

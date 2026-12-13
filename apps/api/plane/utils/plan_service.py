@@ -31,6 +31,7 @@ from plane.utils.plan_schedule import (
     PlanOscillationError,
     PlanTask,
     WorkingCalendar,
+    collect_summary_changes,
     reschedule,
     rollup_summaries,
 )
@@ -192,6 +193,21 @@ def save_expression(issue, predecessors):
     return created
 
 
+def _with_ancestors(issues, by_sequence):
+    """被拖动的工作项连同它的所有祖先一起允许写：父项是摘要行，必须一起更新。"""
+
+    allowed = {issue.id for issue in issues}
+    for issue in list(issues):
+        cursor = issue
+        for _ in range(32):
+            parent = getattr(cursor, "parent", None)
+            if parent is None or cursor.parent_id is None:
+                break
+            allowed.add(parent.id)
+            cursor = parent
+    return allowed
+
+
 def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
     """Run the engine over the project and persist the resulting dates.
 
@@ -201,7 +217,7 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
 
     tasks, links, by_sequence = load_plan(project_id)
     if issue_ids is not None:
-        allowed = {by_sequence[sequence_id].id for sequence_id in issue_ids if sequence_id in by_sequence}
+        allowed = _with_ancestors([by_sequence[item] for item in issue_ids if item in by_sequence], by_sequence)
     else:
         allowed = None
 
@@ -210,7 +226,10 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
     if result.oscillated:
         # 引擎已把内存里的日期回滚到进入前，这里不再写库，交给视图转成冲突响应。
         raise PlanOscillationError(CYCLE_ERROR_MESSAGE)
+
+    summary_before = {task.id: (task.start, task.finish) for task in result.tasks if task.summary}
     rollup_summaries(result.tasks)
+    result.changes.extend(collect_summary_changes(result.tasks, summary_before))
 
     with transaction.atomic():
         for change in result.changes:
