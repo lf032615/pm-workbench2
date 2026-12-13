@@ -3046,3 +3046,17 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 - **单用户缓存目录随 DATA_ROOT**：`local.py` 的 `CACHES["default"]["LOCATION"]` 由 `BASE_DIR/data/cache` 改为 `DATA_ROOT/cache`，与数据库、上传目录同源，换数据目录不会再读写到旧位置。
 - **字段库请求去重**：甘特左栏每行 `useEffect` 都会请求字段库，首屏 N 行并发时会打出 2N 个请求。`ProjectPlanStore` 增加在途 Promise 表，同项目后来者复用同一份结果；`reset()` 时清空。
 - 实测表头顺序与几何（项目 2222，勾选 WBS 后）：`工作项 → WBS(left=100,w=64) → 持续时间(left=164,w=80) → 前置任务(left=244,w=96)`，四段首尾相接无缝隙，说明表头与行共用同一宽度来源、错位不再复现。
+
+### 28.15.6 “＋”菜单的面板度量（对齐 Plane 弹层）
+
+- 实测面板：`left=116 → right=364`，与触发按钮右边界 364 齐平（`right-0`）；宽 248、圆角 6px、边框 0.667px（`border-[0.5px] border-strong`）、内边距 4px、底色 `bg-surface-1`、阴影 `shadow-raised-200`。
+- 菜单三段结构：`内置字段`（8 项复选，默认勾选 前置任务／持续时间）→ `自定义字段`（空态“暂无字段”）→ `新建字段`（输入框 + 类型下拉 + “创建并显示”）。
+- 左栏行单元格对内置列的渲染逐项实现：日期取 `start_date/target_date` 前 10 位、责任人取首位成员并 `+N` 折叠、状态带色点、优先级走 `PRIORITY_LABELS`、WBS 取 `getOutline()`，空值统一显示“—”（`text-tertiary`）。
+
+### 28.15.7 类型检查清零
+
+- `apps/web` 全量 `tsc --noEmit` 此前有 6 条历史错误，与计划改造无关但会掩盖新错误，本次一并修掉：
+  - 项目页面漏导入 `TSearchEntityRequestPayload`（TS2304）。
+  - `AuthService` 缺 `sendResetPasswordLink` / `setPassword`：单用户版本后端已删除 forgot/set-password 端点（见 `plane/authentication/urls.py` 注释），但注册、找回密码页面仍在引用。补同名方法，调用时返回明确中文提示，而不是 `TypeError: not a function` 让页面白屏。
+  - `forgot-password` 的 `catch` 参数补显式类型（TS7006）。
+- 复跑结果：`tsc` 无输出（全量清零），`react-router build` 成功。
