@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.36 | 2026-12-13 | 冲突收口：①SF 反推早于项目开始日改为“不写日期 + 报冲突”（原先会夹到项目开始日写库，等于把任务排进历史）；②`conflicts` 回包带 `link`（id／两端序号／类型），前端连线画红色虚线、左栏「前置任务」红字、建链与拖动 toast 转 warning；③新增 `GET/PATCH .../plan/work-items/<id>/constraint/`（ASAP｜SNET，带 `plan_version`），`dependencies` 回包附带 `constraints`（只有 SNET 才出现），左栏新增可开关的「开始约束」列，点一下锁／解锁当前开始日。排期单测 28 条、ruff、`manage.py check`、`tsc`、`react-router build` 全过。 |
 | v1.35 | 2026-12-13 | SF 收口到“前置的开始”：引擎补反向传导——后置完成被拖到边界之后时，按 MS Project 口径把前置的开始（连带完成）顶到后置完成之后，只有在显式重算（`pull`）时才反过来把后置拉回边界；同时修掉 `reschedule` 里挂在 start 分支上的过时 SF 注释（SF 的边界是 finish，永远不会走那条分支）；新增 2 条单测（拖动推前置／重算拉后置），排期单测 27 条全过，ruff 通过。 |
 | v1.34 | 2026-12-13 | WBS 上线：计划接口随依赖回包附带 `outline`（`sequence_id -> "1.2.3"`），与 MSPDI 导出共用同一套大纲号算法（`plan_mspdi.outline_numbers`），界面左栏 WBS 列与导出文件永远一致；前端 store 存 `outline` 并提供 `getOutline`，左栏 WBS 列可开关。“＋”菜单容器改为 Plane 下拉同一套 token（`border-strong` + `shadow-raised-200` + `p-1` + `rounded-sm` 项 + `bg-layer-1` 悬停）。 |
 | v1.33 | 2026-12-13 | P1 排期引擎审计修复：FS／SF 的 Lag 基准改回 MS Project 口径（FS+1 不再等于 FS+0，SF+0 不再整体晚一天）；收敛判定先判“无变化”再判签名，入场状态计入签名集，正常计划不再被误判为震荡；真环时整批回滚内存日期并抛 `PlanOscillationError`，视图统一转 409 `{error, version, oscillated}`，不写半成品；recalculate 新增 `pull` 参数（默认只后推），并把重算＋批次＋版本自增收进同一事务；前端重算改走 store 写通道（带锁令牌、采纳新版本、失败按震荡／过期分流提示）。 |
@@ -3100,3 +3101,52 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 **改动面**：`timeline` store 增加 `sidebarWidth` observable 并替换周/月/季度视图、拖拽助手、`block-row`、模块甘特里 8 处写死的 `SIDEBAR_WIDTH`；`sidebar/root.tsx` 用 `ResizeObserver` 订阅 `#gantt-container` 宽度；名称列标题 `truncate`，不再折成“作 项”。
 
 **遗留**：拖拽 resize 的 `mouseX` 换算已改用 store 值，但本机后台标签 `requestAnimationFrame` 恒 0 帧，拖拽类交互未能实测，需前台窗口回归一次。
+
+## 28.16 冲突可视化与开始约束（v1.36）
+
+### 28.16.1 冲突不再是“回包里的 JSON”
+
+`violations` 以前只出现在接口响应里，界面上既没有红线也没有提示，用户只能靠“日期没动”猜。现在一条冲突会同时落到三个位置：
+
+| 位置 | 表现 | 数据来源 |
+| --- | --- | --- |
+| 时间轴连线 | 红色虚线（`stroke-dasharray: 4 3`），悬停 `title` 给出原因 | `conflicts[].link.id` 命中依赖 id |
+| 左栏 | 「前置任务」单元格文字转 `text-danger-primary`，悬停同样是冲突原因 | `conflicts[].task_id` = 该行 `sequence_id` |
+| toast | 建链／改表达式／拖动改期后，有冲突就转 `warning`，标题“已建立 X 依赖，但 N 处冲突”，不写“已重排” | 写入回包 `conflicts` |
+
+回包结构（`_serialise_result`）：
+
+```json
+{
+  "conflicts": [
+    {
+      "task_id": 2,
+      "message": "Task 2 按 SF 会排到项目开始日 2027-01-20 之前，日期未写入",
+      "link": { "id": "<dependency uuid>", "source": 1, "target": 2, "relation_type": "SF" }
+    }
+  ]
+}
+```
+
+前端 `ProjectPlanStore` 把冲突存成“本次写入的结果集”（不是持久状态）：`getConflictForSequence`、`isDependencyConflicted` 两个选择器供左栏与 SVG 层使用，下一次写入会整体替换。
+
+### 28.16.2 开始约束（ASAP｜SNET）
+
+`Issue.plan_constraint` 早就在模型里、引擎也认（SNET → `anchor` = 当前开始日，只挡“被拉早”），但一直没有入口。
+
+- 接口：`GET/PATCH .../plan/work-items/<issue_id>/constraint/`，body `{constraint: "ASAP"|"SNET", plan_version}`；SNET 且该行没有开始日期时 400（没有锚点就没有可锁的对象）；PATCH 成功后 bump `plan_version` 并回带整张 `constraints` 表。
+- 下发：`GET .../plan/dependencies/` 增加 `constraints: {sequence_id: "SNET"}`，只列锁定的行，未出现即 ASAP——左栏不需要为每行再发一次请求。
+- 界面：列字典新增 `constraint`（label 开始约束，88px），在“＋”里可开关；单元格点一下切换，锁定显示 `🔒 锁定`（`text-warning-primary`），未锁定显示 `↔ 尽快`（`text-tertiary`）。
+
+### 28.16.3 验收
+
+| 项 | 结果 |
+| --- | --- |
+| 单测 | 排期 28 条全过（新增 `test_sf_never_writes_before_project_start`） |
+| 真实接口 | 临时项目「冲突验证」：B 锁定 01-20 起、A 01-20～01-21、建 `A SF B` → 回包带 `link{source:1,target:2,relation_type:"SF"}`，`changes` 为空，B 日期未被写 |
+| 约束接口 | `GET constraint` → `{constraint:"SNET", anchor:"2027-01-20"}`；`GET dependencies` → `constraints={"2":"SNET"}` |
+| 类型／构建 | `tsc --noEmit` 零输出，`react-router build` 成功，`ruff` 与 `manage.py check` 通过 |
+| 界面 | 表头出现「开始约束」列，`＋` 菜单同步出现该项；行内单元格因本机 `requestAnimationFrame` 恒 0 帧停在骨架屏，红线／红字需在真实前台窗口回归 |
+
+**遗留**：`conflicts` 只在本次写入内有效，刷新页面后不会重现——若要让“未解决冲突”长期可见，需要把冲突落库或每次进页面跑一次只读校验（当前刻意不做，避免把派生状态写进库）。
+
