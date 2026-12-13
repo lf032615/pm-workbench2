@@ -212,17 +212,105 @@ def _format_field_value(value):
     return "" if value is None else str(value)
 
 
-def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields=None, field_values=None):
+def _collect_resources(ordered, assignees):
+    """按出现顺序给每个人编号：同一个人在所有任务里共用同一个 Resource UID。
+
+    返回 ``(resources, assignments)``，``assignments`` 是
+    ``[(task sequence id, 人的 key)]``，保持任务顺序。
+    """
+
+    resources = {}
+    assignments = []
+    for task in ordered:
+        for person in assignees.get(task.id) or ():
+            key = str(person.get("id") or person.get("name") or "")
+            if not key:
+                continue
+            if key not in resources:
+                resources[key] = {
+                    "uid": len(resources) + 1,
+                    "name": person.get("name") or person.get("email") or key,
+                    "email": person.get("email") or "",
+                }
+            assignments.append((task.id, key))
+    return resources, assignments
+
+
+def _resource_block(resources):
+    if not resources:
+        return []
+
+    lines = ["  <Resources>"]
+    for resource in resources.values():
+        lines.extend(
+            [
+                "    <Resource>",
+                f"      <UID>{resource['uid']}</UID>",
+                f"      <ID>{resource['uid']}</ID>",
+                f"      <Name>{escape(str(resource['name']))}</Name>",
+                "      <Type>1</Type>",
+                "      <IsNull>0</IsNull>",
+            ]
+        )
+        if resource["email"]:
+            lines.append(f"      <EmailAddress>{escape(str(resource['email']))}</EmailAddress>")
+        lines.extend(
+            [
+                "      <MaxUnits>1</MaxUnits>",
+                "      <CalendarUID>1</CalendarUID>",
+                "    </Resource>",
+            ]
+        )
+    lines.append("  </Resources>")
+    return lines
+
+
+def _assignment_block(assignments, resources, work_by_task, uid_by_task):
+    """一条分工＝任务×人；Work 按人各算一份，任务 Work 是这些人的合计。"""
+
+    if not assignments:
+        return []
+
+    lines = ["  <Assignments>"]
+    for index, (task_id, key) in enumerate(assignments, start=1):
+        lines.extend(
+            [
+                "    <Assignment>",
+                f"      <UID>{index}</UID>",
+                f"      <TaskUID>{uid_by_task[task_id]}</TaskUID>",
+                f"      <ResourceUID>{resources[key]['uid']}</ResourceUID>",
+                "      <Units>1</Units>",
+                f"      <Work>{work_by_task.get(task_id, 'PT0H0M0S')}</Work>",
+                "    </Assignment>",
+            ]
+        )
+    lines.append("  </Assignments>")
+    return lines
+
+
+def build_mspdi(
+    tasks,
+    links,
+    calendar=None,
+    project_name="项目计划",
+    fields=None,
+    field_values=None,
+    assignees=None,
+):
     """Render ``tasks``/``links`` as an MSPDI document (Project 2003 schema).
 
     ``fields`` 是自定义字段定义（``[{"id", "name"}]``），``field_values`` 是
     ``{(task sequence id, field id): 值}``：两者一起写成 ExtendedAttribute，
     否则导出到 Project 里这部分列是空的。
+
+    ``assignees`` 是 ``{task sequence id: [{"id", "name", "email"}]}``：写成
+    Resources + Assignments，Project 打开后才有“谁做这件事”，也才有资源视图。
     """
 
     calendar = calendar or WorkingCalendar()
     fields = list(fields or [])[:MAX_TEXT_FIELDS]
     field_values = field_values or {}
+    assignees = assignees or {}
     field_id_by_key = {field.get("id"): TEXT_FIELD_ID_BASE + index for index, field in enumerate(fields)}
     ordered = sorted(tasks, key=lambda task: task.id)
     uid_by_id = {task.id: index for index, task in enumerate(ordered, start=1)}
@@ -267,6 +355,14 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
         milestone = bool(getattr(task, "milestone", False))
         summary = any(other.parent_id == task.id for other in ordered)
         uid = uid_by_id[task.id]
+        # 有负责人时任务工时是他/她们的总和，与下面 Assignments 的 Work 一致；
+        # 没负责人沿用“一个人从头做到尾”的口径。
+        headcount = max(
+            1,
+            len(
+                {str(person.get("id") or person.get("name") or "") for person in (assignees.get(task.id) or ())} - {""}
+            ),
+        )
 
         lines.extend(
             [
@@ -284,7 +380,7 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
                 f"      <Finish>{_stamp(finish, FINISH_TIME) if finish else ''}</Finish>",
                 f"      <Duration>{'PT0H0M0S' if milestone else _duration(days)}</Duration>",
                 f"      <DurationFormat>{DURATION_FORMAT_DAYS}</DurationFormat>",
-                f"      <Work>{'PT0H0M0S' if milestone else _duration(days)}</Work>",
+                f"      <Work>{'PT0H0M0S' if milestone else _duration(days * headcount)}</Work>",
                 "      <ResumeValid>0</ResumeValid>",
                 "      <EffortDriven>0</EffortDriven>",
                 "      <Recurring>0</Recurring>",
@@ -332,5 +428,19 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
 
         lines.append("    </Task>")
 
-    lines.extend(["  </Tasks>", "</Project>"])
+    lines.extend(["  </Tasks>"])
+    resources, assignment_rows = _collect_resources(ordered, assignees)
+    if assignment_rows:
+        # 每人的工作量＝该任务一个人做满同一段工期，任务上的 Work 已按人数放大。
+        per_person_work = {
+            task.id: "PT0H0M0S"
+            if getattr(task, "milestone", False)
+            else _duration(
+                working_days_between(_as_date(task.start), _as_date(task.finish) or _as_date(task.start), calendar)
+            )
+            for task in ordered
+        }
+        lines.extend(_resource_block(resources))
+        lines.extend(_assignment_block(assignment_rows, resources, per_person_work, uid_by_id))
+    lines.append("</Project>")
     return "\n".join(lines)

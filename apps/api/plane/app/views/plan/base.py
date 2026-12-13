@@ -26,6 +26,7 @@ from plane.utils.plan_mspdi import build_mspdi
 from plane.utils.plan_schedule import PlanOscillationError
 from plane.utils.plan_service import (
     apply_reschedule,
+    assignee_export,
     build_batch_payload,
     build_working_calendar,
     bump_plan_version,
@@ -480,6 +481,7 @@ class ProjectPlanExportEndpoint(BaseAPIView):
             project_name=project.name,
             fields=fields,
             field_values=field_values,
+            assignees=assignee_export(project_id),
         )
 
         response = HttpResponse(document, content_type="application/xml; charset=utf-8")

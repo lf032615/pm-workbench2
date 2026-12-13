@@ -142,6 +142,46 @@ def test_calendar_exceptions_carry_holidays_and_make_up_days():
     assert exceptions[0].find(f"{namespace}TimePeriod/{namespace}FromDate").text == "2027-01-01T00:00:00"
 
 
+def test_assignees_become_resources_and_assignments():
+    from xml.etree import ElementTree
+
+    assignees = {
+        1: [{"id": "u1", "name": "范工", "email": "fan@plane.local"}],
+        2: [
+            {"id": "u1", "name": "范工", "email": "fan@plane.local"},
+            {"id": "u2", "name": "李工", "email": "li@plane.local"},
+        ],
+    }
+    document = build_mspdi(build_tasks(), [], assignees=assignees)
+    root = ElementTree.fromstring(document)
+    namespace = "{http://schemas.microsoft.com/project}"
+
+    resources = root.findall(f"{namespace}Resources/{namespace}Resource")
+    assert [item.find(f"{namespace}Name").text for item in resources] == ["范工", "李工"]
+    assert resources[0].find(f"{namespace}EmailAddress").text == "fan@plane.local"
+
+    assignments = root.findall(f"{namespace}Assignments/{namespace}Assignment")
+    assert [
+        (item.find(f"{namespace}TaskUID").text, item.find(f"{namespace}ResourceUID").text) for item in assignments
+    ] == [
+        ("1", "1"),
+        ("2", "1"),
+        ("2", "2"),
+    ]
+
+    # 两个人做同一件事时，任务 Work 翻倍（5 个工作日 × 8h × 2），一条分工仍只记一个人的量。
+    tasks = root.findall(f"{namespace}Tasks/{namespace}Task")
+    assert tasks[1].find(f"{namespace}Work").text == "PT80H0M0S"
+    assert assignments[1].find(f"{namespace}Work").text == "PT40H0M0S"
+
+
+def test_no_assignees_means_no_resource_sections():
+    document = build_mspdi(build_tasks(), [])
+
+    assert "<Resources>" not in document
+    assert "<Assignments>" not in document
+
+
 def test_custom_fields_are_exported_as_extended_attributes():
     from xml.etree import ElementTree
 
