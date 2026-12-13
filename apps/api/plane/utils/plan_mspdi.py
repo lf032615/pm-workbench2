@@ -90,6 +90,12 @@ def _outline(tasks):
     return outline
 
 
+def outline_numbers(tasks):
+    """Public wrapper: ``sequence id -> (outline level, "1.2.3")``, shared with the Plan API."""
+
+    return _outline(tasks)
+
+
 def build_mspdi(tasks, links, calendar=None, project_name="项目计划"):
     """Render ``tasks``/``links`` as an MSPDI document (Project 2003 schema)."""
 

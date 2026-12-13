@@ -25,6 +25,7 @@ from plane.db.models import (
     ProjectCalendar,
     ProjectCalendarException,
 )
+from plane.utils.plan_mspdi import outline_numbers
 from plane.utils.plan_schedule import (
     PlanLink,
     PlanOscillationError,
@@ -125,6 +126,24 @@ def dependency_map(project_id):
             f"{dependency.source_issue.sequence_id}{dependency.relation_type}{lag}"
         )
     return {key: ",".join(value) for key, value in mapping.items()}
+
+
+def outline_map(project_id):
+    """``sequence id -> "1.2.3"`` WBS 大纲号，与 MSPDI 导出用的是同一套编号。
+
+    界面上的 WBS 列和导出文件必须一致，否则用户拿导出的计划对不上界面，
+    所以两边都走 ``plan_mspdi.outline_numbers``，不各算一份。
+    """
+
+    rows = (
+        Issue.objects.filter(project_id=project_id, archived_at__isnull=True)
+        .select_related("parent")
+        .only("id", "sequence_id", "parent_id", "parent__sequence_id")
+    )
+    tasks = [
+        PlanTask(id=row.sequence_id, parent_id=row.parent.sequence_id if row.parent_id else None) for row in rows
+    ]
+    return {task_id: number for task_id, (_, number) in outline_numbers(tasks).items()}
 
 
 def would_create_cycle(source_issue_id, target_issue_id, project_id):

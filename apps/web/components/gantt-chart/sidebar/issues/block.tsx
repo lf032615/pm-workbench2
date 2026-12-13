@@ -54,6 +54,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const { getUserDetails } = useMember();
   const {
     getExpressionForSequence,
+    getOutline,
     savePredecessors,
     undoBatch,
     getColumns,
@@ -272,15 +273,15 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             }
 
             if (column.key === "wbs") {
-              // WBS 编号尚未在界面派生（目前只在 MSPDI 导出里算），先按占位显示，避免误导。
+              const outlineNumber = projectId ? getOutline(projectId, sequenceId) : "";
               return (
                 <div
                   key={column.key}
-                  className={cn(cellClass, "text-tertiary")}
+                  className={cn(cellClass, outlineNumber ? "text-tertiary tabular-nums" : "text-tertiary")}
                   style={widthStyle}
-                  title="WBS 编号暂只在导出中生成"
+                  title={outlineNumber ? `WBS ${outlineNumber}` : "尚无大纲级别"}
                 >
-                  —
+                  <span className="truncate">{outlineNumber || "—"}</span>
                 </div>
               );
             }

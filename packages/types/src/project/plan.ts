@@ -25,6 +25,8 @@ export interface IPlanDependencyListResponse {
   version?: number;
   /** `target sequence id -> "3FS+2D,5SS"` for the gantt left column. */
   expressions: Record<string, string>;
+  /** `sequence id -> "1.2.3"` WBS 大纲号，与 MSPDI 导出同一套编号。 */
+  outline?: Record<string, string>;
 }
 
 export interface IPlanChange {

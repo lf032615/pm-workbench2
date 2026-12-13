@@ -24,8 +24,8 @@ const FIELD_TYPES: { value: TCustomFieldType; label: string }[] = [
   { value: "member", label: "成员" },
 ];
 
-/** 可以开关的内置列（WBS 尚未上线，先不列出来，避免点了没有结果）。 */
-const TOGGLEABLE_BUILTIN_COLUMNS = PLAN_BUILTIN_COLUMNS.filter((column) => column.key !== "wbs");
+/** 可以开关的内置列：WBS 也已上线（后端随计划接口派生大纲号）。 */
+const TOGGLEABLE_BUILTIN_COLUMNS = PLAN_BUILTIN_COLUMNS;
 
 /**
  * ClickUp 式的“＋”加列菜单：贴着表头最后一块展开，分“内置字段 / 自定义字段 / 新建字段”三段。

@@ -27,6 +27,8 @@ type TProjectPlanState = {
   dependencies: IPlanDependency[];
   /** `target sequence id -> "3FS+2D"`, the text the gantt left column shows and edits. */
   expressions: Record<string, string>;
+  /** `sequence id -> "1.2.3"`，后端派生的大纲号，界面 WBS 列与 MSPDI 导出同源。 */
+  outline: Record<string, string>;
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
   version: number;
   /** ClickUp 式字段库：项目自定义字段定义。 */
@@ -42,6 +44,7 @@ type TProjectPlanState = {
 const emptyState = (): TProjectPlanState => ({
   dependencies: [],
   expressions: {},
+  outline: {},
   version: 0,
   fields: [],
   fieldValues: {},
@@ -71,6 +74,7 @@ export interface IPlanStore {
   bumpVersion: () => void;
   getDependencies: (projectId: string) => IPlanDependency[];
   getExpressions: (projectId: string) => Record<string, string>;
+  getOutline: (projectId: string, sequenceId: number) => string;
   getExpressionForSequence: (projectId: string, sequenceId: number) => string;
   getPlanVersion: (projectId: string) => number;
   fetchPlan: (workspaceSlug: string, projectId: string, force?: boolean) => Promise<void>;
@@ -162,6 +166,9 @@ export class ProjectPlanStore implements IPlanStore {
 
   getExpressions = (projectId: string) => this.planByProject[projectId]?.expressions ?? {};
 
+  getOutline = (projectId: string, sequenceId: number) =>
+    this.planByProject[projectId]?.outline?.[String(sequenceId)] ?? "";
+
   getExpressionForSequence = (projectId: string, sequenceId: number) =>
     this.planByProject[projectId]?.expressions?.[String(sequenceId)] ?? "";
 
@@ -180,6 +187,7 @@ export class ProjectPlanStore implements IPlanStore {
       runInAction(() => {
         state.dependencies = response.dependencies ?? [];
         state.expressions = response.expressions ?? {};
+        state.outline = response.outline ?? {};
         state.version = response.version ?? state.version;
         state.loaded = true;
         state.loading = false;
@@ -189,6 +197,7 @@ export class ProjectPlanStore implements IPlanStore {
       runInAction(() => {
         state.dependencies = [];
         state.expressions = {};
+        state.outline = {};
         state.loaded = true;
         state.loading = false;
       });

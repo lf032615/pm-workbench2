@@ -32,6 +32,7 @@ from plane.utils.plan_service import (
     dependency_map,
     dependency_snapshot,
     load_plan,
+    outline_map,
     plan_version,
     record_batch,
     save_expression,
@@ -135,6 +136,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
             {
                 "dependencies": PlanDependencySerializer(dependencies, many=True).data,
                 "expressions": dependency_map(project_id),
+                "outline": outline_map(project_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,

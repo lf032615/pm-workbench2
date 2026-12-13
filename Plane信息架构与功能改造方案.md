@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.33 |
+| 版本 | v1.34 |
 | 日期 | 2026-12-12 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.34 | 2026-12-13 | WBS 上线：计划接口随依赖回包附带 `outline`（`sequence_id -> "1.2.3"`），与 MSPDI 导出共用同一套大纲号算法（`plan_mspdi.outline_numbers`），界面左栏 WBS 列与导出文件永远一致；前端 store 存 `outline` 并提供 `getOutline`，左栏 WBS 列可开关。“＋”菜单容器改为 Plane 下拉同一套 token（`border-strong` + `shadow-raised-200` + `p-1` + `rounded-sm` 项 + `bg-layer-1` 悬停）。 |
 | v1.33 | 2026-12-13 | P1 排期引擎审计修复：FS／SF 的 Lag 基准改回 MS Project 口径（FS+1 不再等于 FS+0，SF+0 不再整体晚一天）；收敛判定先判“无变化”再判签名，入场状态计入签名集，正常计划不再被误判为震荡；真环时整批回滚内存日期并抛 `PlanOscillationError`，视图统一转 409 `{error, version, oscillated}`，不写半成品；recalculate 新增 `pull` 参数（默认只后推），并把重算＋批次＋版本自增收进同一事务；前端重算改走 store 写通道（带锁令牌、采纳新版本、失败按震荡／过期分流提示）。 |
 | v1.32 | 2026-12-13 | P3-h 左栏列体系收口：新增 `plan-columns.ts` 作为列字典（宽度／对齐／中文名唯一来源），表头与行共用同一套宽度与内边距，“＋”改为绝对定位不再挤占列宽，解决“持续时间／前置任务与数值错位”；内置字段（开始日期、截止日期、责任人、状态、优先级、前置任务、持续时间）全部可在“＋”里开关，菜单按 Plane token 重做（内置字段／自定义字段两段、边框与阴影、字号统一）；字段值改为根组件按屏批量拉取一次；修 `getFieldValues` 查询参数（`params` 包裹）。后端 `BUILTIN_COLUMN_KEYS` 同步扩充。 |
 | v1.31 | 2026-12-12 | P3-g 真实数据库联调：用 `plane.settings.single_user`（SQLite + 文件缓存，无需 Docker／Postgres／Redis）跑通迁移 0133–0135，并新增 `apps/api/scripts/plan_api_smoke.py` 对字段／字段值／列布局／依赖／409 版本冲突／撤销／MSPDI 导出做 27 条断言，全部 PASS。 |
@@ -2993,3 +2994,21 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 - `scripts/plan_api_smoke.py`（`plane.settings.single_user`）：27 条断言全 PASS，含 FS+2 推后、409 版本冲突、导出 `08:00/17:00` 与 `Lag=9600`、撤销恢复；
 - `tsc --noEmit`：目标文件 0 错误（仓库既有 6 条 `+types/root`、`setPassword` 等历史错误仍在）；
 - `react-router build` 重建 `build/client` 成功。
+
+## 28.14 WBS 大纲号（v1.34）
+
+### 28.14.1 口径
+
+- 编号由**后端派生**，随计划接口一起下发：`GET .../plan/dependencies/` 增加 `outline`，形如 `{"1":"1","2":"1.1","3":"2","5":"3"}`（键是 `sequence_id`）。
+- 算法与 MSPDI 导出共用一个实现（`plan_mspdi.outline_numbers` → 内部 `_outline`）：按 `parent_id` 建树、同层按 `sequence_id` 升序、根节点从 1 起编号，子节点拼接父前缀。界面与导出因此不可能对不上。
+- 前端 `ProjectPlanStore` 增加 `outline` 状态与 `getOutline(projectId, sequenceId)`，左栏 `wbs` 列渲染编号（无编号显示“—”），并在“＋”菜单里可开关（此前只在字典里占位）。
+
+### 28.14.2 验收
+
+- 接口实测（单用户 SQLite 实例，项目 2222）：`outline = {"1":"1","2":"1.1","3":"2","5":"3"}`，与父子关系一致（2222-3 是 2222-1 的子项）。
+- 界面列表头与单元格逐列同起点同宽：`持续时间` 表头与行内 `1 day` 单元均为 `left=429.33, width=64`；`前置任务` 表头与行内值均为 `left=493.33, width=96`；勾选“开始日期”后新增列 `left=248, w=92` 与表头一致——此前“表头与数值错位”已消除。
+- `ruff` / `manage.py check` 通过；`test_plan_mspdi` 10 项通过；`react-router build` 成功。
+
+### 28.14.3 遗留
+
+本机 `127.0.0.1:8000` 实例在服务重启后，甘特左栏停留在骨架屏（`issues`、`plan/*` 接口均为 200，右侧条已渲染；切回基线构建同样复现），属于本机 SPA 水合环境问题（控制台稳定出现 React #418），与本次改动无关，另行单独排查。
