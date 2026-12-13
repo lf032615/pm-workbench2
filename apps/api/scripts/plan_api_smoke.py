@@ -41,6 +41,12 @@ def check(label, condition, detail=""):
         FAILURES.append(label)
 
 
+def plan_version_now(client, base):
+    """写接口都要带 ``plan_version``；读一次当前版本，别把断言绑死在某个固定数字上。"""
+
+    return (client.get(f"{base}/dependencies/").data or {}).get("version", 0)
+
+
 def main():
     User = get_user_model()
     import time
@@ -97,7 +103,11 @@ def main():
         {"issue_id": str(issues[0].id), "field_id": memo_field["id"], "value": "初稿"},
         format="json",
     )
-    check("PATCH field value text", response.status_code == 200 and response.data["value"] == "初稿", f"{response.status_code}")
+    check(
+        "PATCH field value text",
+        response.status_code == 200 and response.data["value"] == "初稿",
+        f"{response.status_code}",
+    )
 
     response = client.patch(
         f"{base}/field-values/",
@@ -111,7 +121,11 @@ def main():
         {"issue_id": str(issues[0].id), "field_id": budget_field["id"], "value": 12.5},
         format="json",
     )
-    check("PATCH field value number", response.status_code == 200 and response.data["value"] == 12.5, f"{response.status_code}")
+    check(
+        "PATCH field value number",
+        response.status_code == 200 and response.data["value"] == 12.5,
+        f"{response.status_code}",
+    )
 
     response = client.get(f"{base}/field-values/", {"issue_ids": str(issues[0].id)})
     stored = response.data.get("values", {}).get(str(issues[0].id), {})
@@ -120,7 +134,11 @@ def main():
     # --- column layout -------------------------------------------------
     response = client.get(f"{base}/columns/")
     default_keys = [column["key"] for column in response.data.get("columns", [])]
-    check("GET columns default", response.status_code == 200 and default_keys == ["name", "predecessors", "duration"], f"{default_keys}")
+    check(
+        "GET columns default",
+        response.status_code == 200 and default_keys == ["name", "predecessors", "duration"],
+        f"{default_keys}",
+    )
 
     reordered = [
         {"key": "duration", "width": 80, "visible": True},
@@ -159,13 +177,17 @@ def main():
         },
         format="json",
     )
-    check("POST dependency FS+2", response.status_code in (200, 201), f"{response.status_code} {response.content[:300]}")
+    check(
+        "POST dependency FS+2", response.status_code in (200, 201), f"{response.status_code} {response.content[:300]}"
+    )
     dependency = response.data.get("dependency") or {}
     version = response.data.get("version")
     batch_id = response.data.get("batch_id")
     after = Issue.objects.get(pk=issues[1].id).start_date
     check("FS+2 pushed successor", after > before, f"{before} -> {after}")
-    check("dependency returns version and batch", version is not None and batch_id, f"version={version} batch={batch_id}")
+    check(
+        "dependency returns version and batch", version is not None and batch_id, f"version={version} batch={batch_id}"
+    )
 
     response = client.post(
         f"{base}/dependencies/",
@@ -181,13 +203,75 @@ def main():
     check("stale plan_version is rejected with 409", response.status_code == 409, f"{response.status_code}")
     check("409 carries current version", isinstance(response.data.get("version"), int), f"{response.data}")
 
+    # --- dependency read model -----------------------------------------
+    response = client.get(f"{base}/dependencies/")
+    outline = response.data.get("outline") or {}
+    constraints = response.data.get("constraints") or {}
+    # JSON 里的键会被 DRF 当字符串处理，这里兼容两种写法。
+    outline_of_first = outline.get("1", outline.get(1))
+    check(
+        "GET dependencies returns outline numbers", response.status_code == 200 and bool(outline_of_first), f"{outline}"
+    )
+    check("GET dependencies lists only pinned rows", constraints == {}, f"{constraints}")
+
+    # --- start constraint (ASAP | SNET) ---------------------------------
+    response = client.patch(
+        f"{base}/work-items/{issues[1].id}/constraint/",
+        {"constraint": "SNET", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check("PATCH constraint SNET", response.status_code == 200, f"{response.status_code} {response.content[:200]}")
+    check(
+        "SNET returns the pinned set", (response.data.get("constraints") or {}).get("2") == "SNET", f"{response.data}"
+    )
+
+    response = client.patch(
+        f"{base}/work-items/{issues[1].id}/constraint/",
+        {"constraint": "ASAP", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH constraint back to ASAP",
+        response.status_code == 200 and not response.data.get("constraints"),
+        f"{response.data}",
+    )
+
+    unpinned = Issue.objects.create(
+        name="无开始日",
+        project=project,
+        workspace=workspace,
+        sequence_id=99,
+        start_date=None,
+        target_date=None,
+        created_by=user,
+    )
+    response = client.patch(
+        f"{base}/work-items/{unpinned.id}/constraint/",
+        {"constraint": "SNET", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check("SNET without start date is rejected", response.status_code == 400, f"{response.status_code}")
+
     # --- export ---------------------------------------------------------
     response = client.get(f"{base}/export/")
     body = response.content.decode("utf-8")
-    check("GET export returns XML", response.status_code == 200 and response["Content-Type"].startswith("application/xml"), f"{response.status_code}")
+    check(
+        "GET export returns XML",
+        response.status_code == 200 and response["Content-Type"].startswith("application/xml"),
+        f"{response.status_code}",
+    )
     check("export contains MSPDI project element", "<Project" in body and "<Tasks>" in body, body[:200])
     check("export uses 08:00/17:00 default times", "08:00:00" in body and "17:00:00" in body)
-    check("export writes LinkLag in tenths of a minute", "<Lag>9600</Lag>" in body or "LinkLag>9600" in body, body[-600:])
+    check(
+        "export writes LinkLag in tenths of a minute", "<Lag>9600</Lag>" in body or "LinkLag>9600" in body, body[-600:]
+    )
+    check("export carries the working calendar", "<Calendars>" in body and body.count("<WeekDay>") == 7, "")
+    check(
+        "export carries custom fields as extended attributes",
+        "<ExtendedAttributes>" in body and "<Alias>备注</Alias>" in body and "<FieldID>188743731</FieldID>" in body,
+        "",
+    )
+    check("export writes the text field value", "<Value>初稿</Value>" in body, "")
 
     # --- undo -----------------------------------------------------------
     if batch_id:
@@ -196,8 +280,10 @@ def main():
         check("undo restore dates", response.status_code == 200 and restored == before, f"{restored} vs {before}")
         check(
             "undo removes the created edge",
-            not dependency or not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
-            .IssueScheduleDependency.objects.filter(pk=dependency.get("id")).exists(),
+            not dependency
+            or not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
+            .IssueScheduleDependency.objects.filter(pk=dependency.get("id"))
+            .exists(),
         )
 
     # --- delete field ---------------------------------------------------
@@ -205,6 +291,10 @@ def main():
     check("DELETE field", response.status_code == 204, f"{response.status_code}")
     response = client.get(f"{base}/fields/")
     check("deleted field disappears", all(field["name"] != "备注" for field in response.data.get("fields", [])))
+
+    # --- teardown -------------------------------------------------------
+    # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
+    workspace.delete(soft=False)
 
     print("\n=== summary ===")
     if FAILURES:
