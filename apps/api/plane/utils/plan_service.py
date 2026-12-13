@@ -19,7 +19,6 @@ from django.utils import timezone
 # Module imports
 from plane.db.models import (
     Issue,
-    IssueAssignee,
     IssueCustomField,
     IssueCustomFieldValue,
     IssueScheduleDependency,
@@ -130,28 +129,6 @@ def dependency_map(project_id):
             f"{dependency.source_issue.sequence_id}{dependency.relation_type}{lag}"
         )
     return {key: ",".join(value) for key, value in mapping.items()}
-
-
-def assignee_export(project_id):
-    """导出用的人员表：``{sequence id: [{"id", "name", "email"}]}``。
-
-    口径就是工作项上的负责人（工作区成员），不另设“资源池”——导出的 Resources
-    名单与界面上看到的责任人一一对应，用户不会在 Project 里见到陌生的人。
-    """
-
-    rows = (
-        IssueAssignee.objects.filter(project_id=project_id, deleted_at__isnull=True, issue__deleted_at__isnull=True)
-        .values_list("issue__sequence_id", "assignee_id", "assignee__display_name", "assignee__email")
-    )
-    assignees = {}
-    for sequence_id, user_id, display_name, email in rows:
-        if not user_id:
-            continue
-        bucket = assignees.setdefault(sequence_id, [])
-        if any(person["id"] == str(user_id) for person in bucket):
-            continue
-        bucket.append({"id": str(user_id), "name": display_name or email or str(user_id), "email": email or ""})
-    return assignees
 
 
 def custom_field_export(project_id):

@@ -1,7 +1,10 @@
 # Copyright (c) 2023-present Plane Software, Inc. and contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
-"""Read a Plane-exported MSPDI file with MPXJ and print what Project would see."""
+"""Read a Plane-exported MSPDI file with MPXJ and print what Project would see.
+
+用法：``JAVA_HOME=<jre> .venv/Scripts/python read_export.py <file.xml>``
+"""
 
 from __future__ import annotations
 
@@ -20,22 +23,12 @@ project = UniversalProjectReader().read(str(path))
 
 print("file:", path.name)
 print("tasks:", project.getTasks().size())
-print("resources:", project.getResources().size())
-print("assignments:", project.getResourceAssignments().size())
-
-for resource in project.getResources():
-    if resource.getName():
-        print(f"  resource {resource.getUniqueID()} {resource.getName()} {resource.getEmailAddress()}")
-
-for assignment in project.getResourceAssignments():
-    print(
-        f"  assignment task={assignment.getTask().getUniqueID()}"
-        f" res={assignment.getResource().getUniqueID()}"
-        f" work={assignment.getWork()}"
-    )
+print("calendar exceptions:", project.getDefaultCalendar().getCalendarExceptions().size())
 
 for task in project.getTasks():
     if task.getName():
-        print(f"  task {task.getUniqueID()} {task.getName()} {task.getStart()} -> {task.getFinish()} work={task.getWork()}")
-
-print("calendar exceptions:", project.getDefaultCalendar().getCalendarExceptions().size())
+        print(
+            f"  task {task.getUniqueID()} {task.getName()}"
+            f" {task.getStart()} -> {task.getFinish()}"
+            f" work={task.getWork()} outline={task.getOutlineNumber()}"
+        )
