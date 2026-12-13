@@ -151,6 +151,20 @@ class TestCascade:
         assert tasks[0].start == NEXT_MON
         assert tasks[1].finish == date(2027, 1, 8)
 
+    def test_sf_never_writes_before_project_start(self):
+        # SF 反推落到项目开始日之前：不写日期，只报冲突（§27.6 保护①）
+        tasks = build_tasks(
+            (1, NEXT_MON, date(2027, 1, 13)),
+            (2, MON, date(2027, 1, 14)),
+        )
+        result = reschedule(tasks, [PlanLink(1, 2, "SF", 0)], allow_pull=True, min_start=NEXT_MON)
+
+        assert tasks[1].start == MON
+        assert tasks[1].finish == date(2027, 1, 14)
+        assert result.changes == []
+        assert len(result.violations) == 1
+        assert result.violations[0].task_id == 2
+
     def test_converged_plan_is_not_flagged_as_oscillation(self):
         tasks = build_tasks(
             (1, date(2027, 1, 13), date(2027, 1, 15)),

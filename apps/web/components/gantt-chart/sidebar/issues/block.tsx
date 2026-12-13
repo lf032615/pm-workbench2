@@ -55,6 +55,9 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const {
     getExpressionForSequence,
     getOutline,
+    getConstraint,
+    setConstraint,
+    getConflictForSequence,
     savePredecessors,
     undoBatch,
     getColumns,
@@ -77,6 +80,32 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const projectId = (block?.data as { project_id?: string } | undefined)?.project_id;
   const sequenceId = (block?.data as { sequence_id?: number } | undefined)?.sequence_id ?? 0;
   const predecessorExpression = projectId ? getExpressionForSequence(projectId, sequenceId) : "";
+  const planConstraint = projectId ? getConstraint(projectId, sequenceId) : "ASAP";
+  const rowConflict = projectId ? getConflictForSequence(projectId, sequenceId) : null;
+
+  const handleToggleConstraint = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (!projectId || !workspaceSlug) return;
+    const next = planConstraint === "SNET" ? "ASAP" : "SNET";
+    if (next === "SNET" && !issue.start_date) {
+      setToast({ type: "warning", title: "先填开始日期", message: "没有开始日期就没有可锁的锚点" });
+      return;
+    }
+    try {
+      await setConstraint(String(workspaceSlug), projectId, block.id, next);
+      setToast({
+        type: "success",
+        title: next === "SNET" ? "已锁定开始日" : "已解除锁定",
+        message: next === "SNET" ? "依赖只能把它往后推，不会被拉早" : undefined,
+      });
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "开始约束未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    }
+  };
 
   useEffect(() => {
     if (!projectId || !workspaceSlug || !showPredecessorColumn) return;
@@ -311,10 +340,14 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
                   ) : (
                     <button
                       type="button"
-                      title={predecessorExpression || "点击填写前置任务，如 3FS+2D,5SS"}
+                      title={rowConflict ? rowConflict.message : predecessorExpression || "点击填写前置任务，如 3FS+2D,5SS"}
                       className={cn(
                         "max-w-full truncate rounded-xs px-1 py-0.5 text-right text-body-xs-regular hover:bg-layer-transparent-hover",
-                        predecessorExpression ? "text-secondary" : "text-tertiary"
+                        rowConflict
+                          ? "text-danger-primary"
+                          : predecessorExpression
+                            ? "text-secondary"
+                            : "text-tertiary"
                       )}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -325,6 +358,26 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
                       {predecessorExpression || "—"}
                     </button>
                   )}
+                </div>
+              );
+            }
+
+            if (column.key === "constraint") {
+              const locked = planConstraint === "SNET";
+              return (
+                <div key={column.key} className={cellClass} style={widthStyle}>
+                  <button
+                    type="button"
+                    title={locked ? `开始日已锁定在 ${issue.start_date ?? ""}，点击解除` : "点击锁定当前开始日"}
+                    className={cn(
+                      "flex max-w-full items-center gap-1 truncate rounded-xs px-1 py-0.5 text-body-xs-regular hover:bg-layer-transparent-hover",
+                      locked ? "text-warning-primary" : "text-tertiary"
+                    )}
+                    onClick={(event) => void handleToggleConstraint(event)}
+                  >
+                    <span aria-hidden>{locked ? "🔒" : "↔"}</span>
+                    <span className="truncate">{locked ? "锁定" : "尽快"}</span>
+                  </button>
                 </div>
               );
             }

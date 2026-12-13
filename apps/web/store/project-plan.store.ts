@@ -8,6 +8,8 @@ import { action, makeObservable, observable, runInAction } from "mobx";
 // plane imports
 import type {
   IPlanColumn,
+  IPlanConflict,
+  IPlanConstraintResult,
   IPlanCustomField,
   IPlanDependency,
   IPlanDependencyPayload,
@@ -16,6 +18,7 @@ import type {
   IPlanResult,
   TCustomFieldType,
   TCustomFieldValueMap,
+  TPlanConstraint,
 } from "@plane/types";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // store
@@ -29,6 +32,10 @@ type TProjectPlanState = {
   expressions: Record<string, string>;
   /** `sequence id -> "1.2.3"`，后端派生的大纲号，界面 WBS 列与 MSPDI 导出同源。 */
   outline: Record<string, string>;
+  /** `sequence id -> "SNET"`：只有锁了开始日的工作项才在这张表里。 */
+  constraints: Record<string, string>;
+  /** 最近一次写入产生的冲突：左栏红字与红色虚线都读这里。 */
+  conflicts: IPlanConflict[];
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
   version: number;
   /** ClickUp 式字段库：项目自定义字段定义。 */
@@ -45,6 +52,8 @@ const emptyState = (): TProjectPlanState => ({
   dependencies: [],
   expressions: {},
   outline: {},
+  constraints: {},
+  conflicts: [],
   version: 0,
   fields: [],
   fieldValues: {},
@@ -75,6 +84,16 @@ export interface IPlanStore {
   getDependencies: (projectId: string) => IPlanDependency[];
   getExpressions: (projectId: string) => Record<string, string>;
   getOutline: (projectId: string, sequenceId: number) => string;
+  getConstraint: (projectId: string, sequenceId: number) => TPlanConstraint;
+  getConflicts: (projectId: string) => IPlanConflict[];
+  getConflictForSequence: (projectId: string, sequenceId: number) => IPlanConflict | null;
+  isDependencyConflicted: (projectId: string, dependencyId: string) => boolean;
+  setConstraint: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    constraint: TPlanConstraint
+  ) => Promise<IPlanConstraintResult>;
   getExpressionForSequence: (projectId: string, sequenceId: number) => string;
   getPlanVersion: (projectId: string) => number;
   fetchPlan: (workspaceSlug: string, projectId: string, force?: boolean) => Promise<void>;
@@ -173,6 +192,17 @@ export class ProjectPlanStore implements IPlanStore {
   getOutline = (projectId: string, sequenceId: number) =>
     this.planByProject[projectId]?.outline?.[String(sequenceId)] ?? "";
 
+  getConstraint = (projectId: string, sequenceId: number): TPlanConstraint =>
+    this.planByProject[projectId]?.constraints?.[String(sequenceId)] === "SNET" ? "SNET" : "ASAP";
+
+  getConflicts = (projectId: string) => this.planByProject[projectId]?.conflicts ?? [];
+
+  getConflictForSequence = (projectId: string, sequenceId: number) =>
+    this.getConflicts(projectId).find((conflict) => conflict.task_id === sequenceId) ?? null;
+
+  isDependencyConflicted = (projectId: string, dependencyId: string) =>
+    this.getConflicts(projectId).some((conflict) => conflict.link?.id === dependencyId);
+
   getExpressionForSequence = (projectId: string, sequenceId: number) =>
     this.planByProject[projectId]?.expressions?.[String(sequenceId)] ?? "";
 
@@ -192,6 +222,7 @@ export class ProjectPlanStore implements IPlanStore {
         state.dependencies = response.dependencies ?? [];
         state.expressions = response.expressions ?? {};
         state.outline = response.outline ?? {};
+        state.constraints = response.constraints ?? {};
         state.version = response.version ?? state.version;
         state.loaded = true;
         state.loading = false;
@@ -209,7 +240,7 @@ export class ProjectPlanStore implements IPlanStore {
   };
 
   /** Shared write path: send the lock token, refresh on success, resync on a stale token. */
-  private async write<T extends { version?: number; changes?: unknown[] }>(
+  private async write<T extends { version?: number; changes?: unknown[]; conflicts?: IPlanConflict[] }>(
     workspaceSlug: string,
     projectId: string,
     request: (planVersion: number) => Promise<T>
@@ -224,6 +255,10 @@ export class ProjectPlanStore implements IPlanStore {
         });
       }
       await this.fetchPlan(workspaceSlug, projectId, true);
+      runInAction(() => {
+        // 冲突只在本次写入内有效：红线、左栏红字和 toast 都读这一份。
+        state.conflicts = result?.conflicts ?? [];
+      });
       if (result?.changes?.length) this.bumpVersion();
       return result;
     } catch (error) {
@@ -267,6 +302,17 @@ export class ProjectPlanStore implements IPlanStore {
       this.ensureState(projectId).version = version;
     });
   };
+
+  /** 锁／解锁一个工作项的开始日：SNET 的锚点就是它当前的开始日期。 */
+  setConstraint = (workspaceSlug: string, projectId: string, issueId: string, constraint: TPlanConstraint) =>
+    this.write<IPlanConstraintResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.updateConstraint(workspaceSlug, projectId, issueId, constraint, planVersion)
+    ).then((result) => {
+      runInAction(() => {
+        this.ensureState(projectId).constraints = result?.constraints ?? {};
+      });
+      return result;
+    });
 
   /**
    * 拖工期后的重算：走同一条 write 通道，带上锁令牌并采纳返回版本。

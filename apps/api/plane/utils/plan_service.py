@@ -129,6 +129,18 @@ def dependency_map(project_id):
     return {key: ",".join(value) for key, value in mapping.items()}
 
 
+def constraint_map(project_id):
+    """``sequence id -> "ASAP"|"SNET"``，左栏「开始约束」列读这里，避免每行各查一次。
+
+    SNET 的锚点就是该工作项当前的开始日期：锁住之后依赖只能把它往后推，不能往前拉。
+    """
+
+    rows = Issue.objects.filter(project_id=project_id, archived_at__isnull=True, plan_constraint="SNET").values_list(
+        "sequence_id", "plan_constraint"
+    )
+    return {str(sequence_id): constraint for sequence_id, constraint in rows}
+
+
 def outline_map(project_id):
     """``sequence id -> "1.2.3"`` WBS 大纲号，与 MSPDI 导出用的是同一套编号。
 

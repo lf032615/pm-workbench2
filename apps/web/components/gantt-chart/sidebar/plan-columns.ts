@@ -26,6 +26,7 @@ export const PLAN_BUILTIN_COLUMNS: TPlanColumnMeta[] = [
   { key: "priority", label: "优先级", width: 72, align: "left" },
   { key: "predecessors", label: "前置任务", width: 96, align: "right" },
   { key: "duration", label: "持续时间", width: 80, align: "right" },
+  { key: "constraint", label: "开始约束", width: 88, align: "left" },
 ];
 
 export const PLAN_BUILTIN_COLUMN_MAP: Record<string, TPlanColumnMeta> = PLAN_BUILTIN_COLUMNS.reduce(

@@ -27,6 +27,8 @@ export interface IPlanDependencyListResponse {
   expressions: Record<string, string>;
   /** `sequence id -> "1.2.3"` WBS 大纲号，与 MSPDI 导出同一套编号。 */
   outline?: Record<string, string>;
+  /** `sequence id -> "SNET"`，只有锁了开始日的工作项才出现，未出现即 ASAP。 */
+  constraints?: Record<string, string>;
 }
 
 export interface IPlanChange {
@@ -38,9 +40,16 @@ export interface IPlanChange {
   reason: string;
 }
 
+/** 一条关系冲突：哪一行、为什么、以及要标红的哪条连线。 */
 export interface IPlanConflict {
   task_id: number;
   message: string;
+  link?: {
+    id: string;
+    source: number;
+    target: number;
+    relation_type: TPlanRelationType;
+  } | null;
 }
 
 /** What every write endpoint returns after the engine ran: the changes to show as a toast. */
@@ -62,6 +71,14 @@ export interface IPlanDependencyWriteResult extends IPlanResult {
 
 export interface IPlanPredecessorResult extends IPlanResult {
   expression: string;
+}
+
+/** PATCH 开始约束（ASAP｜SNET）的回包。 */
+export interface IPlanConstraintResult {
+  constraint: TPlanConstraint;
+  anchor: string | null;
+  constraints: Record<string, string>;
+  version?: number;
 }
 
 export interface IPlanDependencyPayload {

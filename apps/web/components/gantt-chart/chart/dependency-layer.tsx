@@ -10,6 +10,7 @@ import { useParams } from "next/navigation";
 // plane imports
 import type { IGanttBlock } from "@plane/types";
 import { setToast } from "@plane/blocks/toast";
+import { cn } from "@plane/utils";
 // hooks
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
@@ -40,7 +41,15 @@ type TDragState = {
 export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const { workspaceSlug, projectId } = useParams();
   const { blockIds, getBlockById } = useTimeLineChartStore();
-  const { fetchPlan, createDependency, removeDependency, undoBatch, getDependencies } = useProjectPlan();
+  const {
+    fetchPlan,
+    createDependency,
+    removeDependency,
+    undoBatch,
+    getDependencies,
+    getConflicts,
+    isDependencyConflicted,
+  } = useProjectPlan();
   // refs
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TDragState | null>(null);
@@ -52,6 +61,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const slug = workspaceSlug?.toString();
   const currentProjectId = projectId?.toString();
   const dependencies = currentProjectId ? getDependencies(currentProjectId) : [];
+  const conflicts = currentProjectId ? getConflicts(currentProjectId) : [];
 
   const boxes = useMemo(() => {
     const map = new Map<string, TBarBox>();
@@ -149,6 +159,20 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           lag_days: 0,
         });
         const batchId = result?.batch_id;
+        const conflictsFromWrite = result?.conflicts ?? [];
+        if (conflictsFromWrite.length) {
+          // 冲突不阻断保存，但必须说清楚“这条关系没落地”，而不是回一句「已重排」。
+          setToast({
+            type: "warning",
+            title: `已建立 ${relationType} 依赖，但 ${conflictsFromWrite.length} 处冲突`,
+            message: conflictsFromWrite[0]?.message,
+            actionItems:
+              batchId && slug && currentProjectId
+                ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+                : undefined,
+          });
+          return;
+        }
         setToast({
           type: "success",
           title: result?.dependency ? `已建立 ${relationType} 依赖` : "依赖已存在",
@@ -220,6 +244,9 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           if (!source || !target) return null;
 
           const path = relationPath(source, target, dependency.relation_type);
+          // 冲突的关系画成红色虚线：引擎没按它写日期，用户必须看得见这条约束没落地。
+          const conflicted = isDependencyConflicted(currentProjectId, dependency.id);
+          const chipForThis = conflicts.find((conflict) => conflict.link?.id === dependency.id);
 
           return (
             <g key={dependency.id}>
@@ -228,7 +255,11 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1.5}
-                className="pointer-events-none text-accent-primary"
+                strokeDasharray={conflicted ? "4 3" : undefined}
+                className={cn(
+                  "pointer-events-none",
+                  conflicted ? "text-danger-primary" : "text-accent-primary"
+                )}
               />
               <path
                 d={path}
@@ -251,7 +282,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                   void handleDelete(dependency.id);
                 }}
               >
-                <title>点击连线删除依赖</title>
+                <title>{chipForThis?.message ?? "点击连线删除依赖"}</title>
               </path>
             </g>
           );

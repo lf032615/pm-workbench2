@@ -29,6 +29,7 @@ from plane.utils.plan_service import (
     build_batch_payload,
     build_working_calendar,
     bump_plan_version,
+    constraint_map,
     dependency_map,
     dependency_snapshot,
     load_plan,
@@ -117,7 +118,22 @@ def _serialise_result(result):
             for change in result.changes
         ],
         "conflicts": [
-            {"task_id": violation.task_id, "message": violation.message} for violation in result.violations
+            {
+                "task_id": violation.task_id,
+                "message": violation.message,
+                # 前端要按关系把连线画成红色虚线，所以带上这条关系的两端与类型。
+                "link": (
+                    {
+                        "id": violation.link.id,
+                        "source": violation.link.source,
+                        "target": violation.link.target,
+                        "relation_type": violation.link.relation_type,
+                    }
+                    if violation.link
+                    else None
+                ),
+            }
+            for violation in result.violations
         ],
         "oscillated": result.oscillated,
         "rounds": result.rounds,
@@ -137,6 +153,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 "dependencies": PlanDependencySerializer(dependencies, many=True).data,
                 "expressions": dependency_map(project_id),
                 "outline": outline_map(project_id),
+                "constraints": constraint_map(project_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
@@ -370,6 +387,62 @@ class IssuePredecessorsEndpoint(BaseAPIView):
                 "batch_id": str(batch_id),
                 "version": version,
                 **_serialise_result(result),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class IssuePlanConstraintEndpoint(BaseAPIView):
+    """Read / write the ASAP｜SNET constraint of one work item.
+
+    SNET 的锚点就是它当前的开始日期：锁定后依赖只能把它往后推，不会被拉早。
+    """
+
+    def _get_issue(self, slug, project_id, issue_id):
+        return get_object_or_404(
+            Issue,
+            pk=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=True,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id, issue_id):
+        issue = self._get_issue(slug, project_id, issue_id)
+        return Response(
+            {
+                "constraint": issue.plan_constraint or "ASAP",
+                "anchor": issue.start_date.isoformat() if issue.start_date else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def patch(self, request, slug, project_id, issue_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
+        constraint = str(request.data.get("constraint") or "").upper()
+        if constraint not in ("ASAP", "SNET"):
+            return Response({"error": "只支持 ASAP 或 SNET"}, status=status.HTTP_400_BAD_REQUEST)
+
+        issue = self._get_issue(slug, project_id, issue_id)
+        if constraint == "SNET" and not issue.start_date:
+            return Response({"error": "先给这个工作项填上开始日期，再锁定"}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            issue.plan_constraint = constraint
+            issue.save(update_fields=["plan_constraint", "updated_at"])
+            version = bump_plan_version(project_id)
+
+        return Response(
+            {
+                "constraint": constraint,
+                "anchor": issue.start_date.isoformat() if issue.start_date else None,
+                "constraints": constraint_map(project_id),
+                "version": version,
             },
             status=status.HTTP_200_OK,
         )

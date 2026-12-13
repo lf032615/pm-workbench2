@@ -280,6 +280,7 @@ from .timezone.base import TimezoneEndpoint
 from .wiki.base import WorkspaceWikiPageEndpoint
 
 from .plan.base import (
+    IssuePlanConstraintEndpoint,
     IssuePredecessorsEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,

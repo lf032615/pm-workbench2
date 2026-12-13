@@ -9,6 +9,7 @@ import { API_BASE_URL } from "@plane/constants";
 import type {
   IPlanColumn,
   IPlanColumnListResponse,
+  IPlanConstraintResult,
   IPlanCustomField,
   IPlanCustomFieldListResponse,
   IPlanDependencyListResponse,
@@ -19,6 +20,7 @@ import type {
   IPlanResult,
   TCustomFieldType,
   TCustomFieldValueMap,
+  TPlanConstraint,
 } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -105,6 +107,23 @@ export class ProjectPlanService extends APIService {
       });
   }
 
+  async updateConstraint(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    constraint: TPlanConstraint,
+    planVersion?: number
+  ): Promise<IPlanConstraintResult> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/constraint/`, {
+      constraint,
+      plan_version: planVersion,
+    })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
   async recalculate(
     workspaceSlug: string,
     projectId: string,
@@ -119,6 +138,7 @@ export class ProjectPlanService extends APIService {
         throw error?.response?.data;
       });
   }
+
   async undoBatch(
     workspaceSlug: string,
     projectId: string,

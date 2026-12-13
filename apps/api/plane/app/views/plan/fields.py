@@ -50,6 +50,7 @@ BUILTIN_COLUMN_KEYS = (
     "predecessors",
     "duration",
     "dates",
+    "constraint",
 )
 DEFAULT_COLUMNS = [
     {"key": "name", "width": 200, "visible": True},

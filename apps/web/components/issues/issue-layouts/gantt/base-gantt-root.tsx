@@ -130,6 +130,14 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
               bumpPlanVersion();
               await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
             }
+            // 冲突不阻断这次拖动，但要让用户知道“有依赖没落地”，否则红线是唯一的线索。
+            if (result.conflicts?.length) {
+              setToast({
+                type: "warning",
+                title: `${result.conflicts.length} 处依赖冲突`,
+                message: result.conflicts[0]?.message,
+              });
+            }
           } catch (error) {
             const detail = error as { oscillated?: boolean; error?: string; stale?: boolean };
             if (detail?.oscillated) {
