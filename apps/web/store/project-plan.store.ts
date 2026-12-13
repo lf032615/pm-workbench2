@@ -13,6 +13,7 @@ import type {
   IPlanCustomField,
   IPlanDependency,
   IPlanDependencyPayload,
+  IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
   IPlanResult,
@@ -101,6 +102,12 @@ export interface IPlanStore {
     workspaceSlug: string,
     projectId: string,
     payload: IPlanDependencyPayload
+  ) => Promise<IPlanDependencyWriteResult>;
+  updateDependency: (
+    workspaceSlug: string,
+    projectId: string,
+    dependencyId: string,
+    payload: IPlanDependencyUpdatePayload
   ) => Promise<IPlanDependencyWriteResult>;
   removeDependency: (
     workspaceSlug: string,
@@ -283,6 +290,19 @@ export class ProjectPlanStore implements IPlanStore {
         ...payload,
         plan_version: planVersion,
       } as IPlanDependencyPayload)
+    );
+
+  updateDependency = (
+    workspaceSlug: string,
+    projectId: string,
+    dependencyId: string,
+    payload: IPlanDependencyUpdatePayload
+  ) =>
+    this.write<IPlanDependencyWriteResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.updateDependency(workspaceSlug, projectId, dependencyId, {
+        ...payload,
+        plan_version: planVersion,
+      } as IPlanDependencyUpdatePayload)
     );
 
   removeDependency = async (workspaceSlug: string, projectId: string, dependencyId: string) => {

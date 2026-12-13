@@ -24,6 +24,7 @@ from rest_framework.test import APIClient  # noqa: E402
 from plane.db.models import (  # noqa: E402
     Issue,
     IssueCustomField,
+    IssueScheduleDependency,
     PlanColumnPreference,
     Project,
     ProjectMember,
@@ -32,6 +33,12 @@ from plane.db.models import (  # noqa: E402
 )
 
 FAILURES = []
+
+
+def dependencies_qs(project):
+    """只数没软删的边：撤销会软删，直接用 objects.all() 会把历史算进来。"""
+
+    return IssueScheduleDependency.objects.filter(project_id=project.id, deleted_at__isnull=True)
 
 
 def check(label, condition, detail=""):
@@ -317,6 +324,53 @@ def main():
             deleted_at__isnull=True,
         )
         .exists(),
+    )
+
+    # --- select field: create with options, then edit them ---------------
+    response = client.post(
+        f"{base}/fields/",
+        {"name": "优先级档位", "field_type": "select", "options": ["高", "中"]},
+        format="json",
+    )
+    check(
+        "POST select field with options",
+        response.status_code == 201 and response.data.get("options") == ["高", "中"],
+        f"{response.status_code} {response.content[:200]}",
+    )
+    select_field = response.data
+    response = client.patch(
+        f"{base}/fields/{select_field['id']}/", {"options": ["高", "中", "低"]}, format="json"
+    )
+    check(
+        "PATCH select field options",
+        response.status_code == 200 and response.data.get("options") == ["高", "中", "低"],
+        f"{response.status_code} {response.content[:200]}",
+    )
+    response = client.patch(f"{base}/fields/{select_field['id']}/", {"options": []}, format="json")
+    check("PATCH select field rejects empty options", response.status_code == 400, f"{response.status_code}")
+
+    # --- edit an existing edge: relation type and lag --------------------
+    edge = dependencies_qs(project).filter(relation_type="FS", deleted_at__isnull=True).first()
+    check("an FS edge exists to edit", edge is not None)
+    response = client.patch(
+        f"{base}/dependencies/{edge.id}/",
+        {"relation_type": "FS", "lag_days": 4, "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH dependency lag",
+        response.status_code == 200 and response.data.get("dependency", {}).get("lag_days") == 4,
+        f"{response.status_code} {response.content[:200]}",
+    )
+    response = client.patch(
+        f"{base}/dependencies/{edge.id}/",
+        {"relation_type": "SS", "lag_days": 0, "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH dependency relation type",
+        response.status_code == 200 and response.data.get("dependency", {}).get("relation_type") == "SS",
+        f"{response.status_code} {response.content[:200]}",
     )
 
     # --- delete field ---------------------------------------------------

@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.42 |
+| 版本 | v1.43 |
 | 日期 | 2026-12-13 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -3320,6 +3320,42 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 **28.22.5 验证**
 
 `packages/constants` 重新 `tsdown` 出 `dist`，前端 `tsc --noEmit`（先 `react-router typegen`）与 `react-router build` 通过，改动文件 `oxlint` 0 error（余 3 条既有 warning：`ResizeObserver` 变量名遮蔽、`map` 内对象展开），`D:\plane\apps\web\build\client` 已含新代码。可视对齐与拖动跟随只能在真实窗口确认，自动化标签页 `requestAnimationFrame` 恒 0 帧，甘特行区仍只渲染到骨架屏。
+
+### 28.23 列菜单、下拉字段与连线编辑（v1.43）
+
+**28.23.1 “＋”加列菜单换成 Plane 菜单**
+
+原来是自己拼的 div 弹层：原生 `<input type="checkbox">`、原生 `<select>`、铺满整宽的实心蓝按钮。现改为 Plane 自己的 `Menu` 组件族：
+
+| 部位 | 改前 | 改后 |
+| --- | --- | --- |
+| 面板／行／勾选 | 自绘 div + 原生 checkbox | `Menu` + `MenuContent` + `MenuLabel` + `MenuCheckboxItem` + `MenuSeparator` |
+| 类型选择 | 原生 select | `Select` + `SelectTrigger` + `SelectList` + `SelectItem` |
+| 按钮 | 自绘蓝底块 | `Button variant="primary"` + `variant="secondary"` |
+| 新建字段区 | 面板内最后一段 | `MenuContent` 的 `footer`（在 `role="menu"` 外，输入不被菜单键盘导航吞掉） |
+| 定位 | `absolute` 挂在 28px 宽的“＋”里 | `positionMethod="fixed"`，从 `#gantt-sidebar` 的 `overflow-hidden` 逃出来，列多横滚时面板不再被裁 |
+
+勾选行设 `closeOnClick={false}`，可以连续开关多列而不必重开菜单。
+
+**28.23.2 下拉字段的选项编辑器**
+
+之前选「下拉」直接挡回去（“下一批开放”）。现在：
+
+- 新建时类型选「下拉」，会多出一个选项输入，中英文逗号或换行都能切分；选项为空时按钮禁用，不发必然 400 的请求。
+- 已有下拉字段在行尾有「选项」入口，点开在 footer 里改，保存走 `PATCH /plan/fields/{id}/ { options }`；清空会被后端 400 挡住。
+
+**28.23.3 连线上的就地编辑条**
+
+悬停一条依赖连线，在两行之间浮出一条紧凑控件：`FS｜SS｜FF｜SF`、Lag 数字（带 D 后缀）、删除 ×。不弹窗、不遮挡甘特条：
+
+- 类型按钮点一下即 `PATCH /plan/dependencies/{id}/ { relation_type }`，返回带 `batch_id` 的 toast 可撤销；
+- Lag 输入失焦或回车提交，正数延后、负数提前（工作日）；
+- 位置钉在源／目标两条的几何中点，不跟鼠标跑；
+- 鼠标移到控件上不会误关（180ms 延迟收起 + 进入取消）。
+
+**28.23.4 验证**
+
+`plan_api_smoke.py` 新增 6 条断言全绿：建带选项的下拉字段、改选项、拒空选项、改 Lag、改关系类型、边存在性检查；`tsc --noEmit` 与 `react-router build` 通过，`plan-columns-menu.tsx` `oxlint` 0 error 0 warning。菜单与编辑条的观感仍需真实窗口确认。
 
 
 

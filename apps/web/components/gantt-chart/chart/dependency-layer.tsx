@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
-import type { IGanttBlock } from "@plane/types";
+import type { IGanttBlock, TPlanRelationType } from "@plane/types";
 import { setToast } from "@plane/blocks/toast";
 import { cn } from "@plane/utils";
 // hooks
@@ -18,7 +18,6 @@ import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 import { BLOCK_HEIGHT } from "../constants";
 import {
   buildPath,
-  CHIP_SIZE,
   PORT_OFFSET,
   PORT_RADIUS,
   relationFromDrop,
@@ -27,6 +26,14 @@ import {
   type TBarBox,
   type TPortEnd,
 } from "./dependency-path";
+
+/** 四种关系的语义提示，只在编辑条按钮的 title 里出现，不占版面。 */
+const RELATION_HINTS: Record<TPlanRelationType, string> = {
+  FS: "完成 → 开始：最常见",
+  SS: "开始 → 开始：同时开工",
+  FF: "完成 → 完成：同时收尾",
+  SF: "开始 → 完成：前置开始后，后续才能完成",
+};
 
 type TDragState = {
   sourceBlockId: string;
@@ -38,12 +45,22 @@ type TDragState = {
   y: number;
 };
 
+/** 连线上的就地编辑条：改关系类型、改 Lag、删关系，不弹窗。 */
+type TEdgeEditor = {
+  dependencyId: string;
+  relationType: TPlanRelationType;
+  lagDays: number;
+  x: number;
+  y: number;
+};
+
 export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const { workspaceSlug, projectId } = useParams();
   const { blockIds, getBlockById } = useTimeLineChartStore();
   const {
     fetchPlan,
     createDependency,
+    updateDependency,
     removeDependency,
     undoBatch,
     getDependencies,
@@ -53,8 +70,9 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   // refs
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TDragState | null>(null);
+  const editorHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // states
-  const [chip, setChip] = useState<{ x: number; y: number; dependencyId: string } | null>(null);
+  const [editor, setEditor] = useState<TEdgeEditor | null>(null);
   const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
   const [drag, setDrag] = useState<TDragState | null>(null);
 
@@ -143,7 +161,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
 
       dragRef.current = null;
       setDrag(null);
-      setChip(null);
+      setEditor(null);
 
       if (!target || target.blockId === source.sourceBlockId || !slug || !currentProjectId) return;
 
@@ -208,9 +226,62 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
     return () => document.removeEventListener("mouseup", handleUp);
   }, [isDraggingDependency, finishDrag]);
 
+  const clearEditorTimer = () => {
+    if (editorHideTimer.current) {
+      clearTimeout(editorHideTimer.current);
+      editorHideTimer.current = null;
+    }
+  };
+
+  const openEditor = (link: TEdgeEditor) => {
+    clearEditorTimer();
+    setEditor(link);
+  };
+
+  // 鼠标离开连线时晚一点收，给指针留出移到编辑条上的时间
+  const scheduleCloseEditor = () => {
+    clearEditorTimer();
+    editorHideTimer.current = setTimeout(() => {
+      editorHideTimer.current = null;
+      setEditor(null);
+    }, 180);
+  };
+
+  const handleUpdateDependency = async (patch: { relation_type?: TPlanRelationType; lag_days?: number }) => {
+    if (!slug || !currentProjectId || !editor) return;
+    const current = editor;
+    try {
+      const result = await updateDependency(slug, currentProjectId, current.dependencyId, patch);
+      const batchId = result?.batch_id;
+      const relation = patch.relation_type ?? current.relationType;
+      const lag = patch.lag_days ?? current.lagDays;
+      setToast({
+        type: "success",
+        title: `已改为 ${relation}${lag ? `${lag > 0 ? "+" : ""}${lag}D` : ""}`,
+        message: result?.changes?.length ? `${result.changes.length} 项工作项日期已重排` : "日期无需调整",
+        actionItems:
+          batchId && slug && currentProjectId
+            ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+            : undefined,
+      });
+      setEditor({
+        ...current,
+        relationType: patch.relation_type ?? current.relationType,
+        lagDays: patch.lag_days ?? current.lagDays,
+      });
+    } catch (error) {
+      const stale = (error as { stale?: boolean }).stale;
+      setToast({
+        type: stale ? "warning" : "error",
+        title: stale ? "计划已被他人修改，已刷新" : ((error as { error?: string })?.error ?? "依赖关系保存失败"),
+        message: stale ? "请确认最新排期后再改一次" : undefined,
+      });
+    }
+  };
+
   const handleDelete = async (dependencyId: string) => {
     if (!slug || !currentProjectId) return;
-    setChip(null);
+    setEditor(null);
     try {
       const result = await removeDependency(slug, currentProjectId, dependencyId);
       const batchId = result?.batch_id;
@@ -265,22 +336,19 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 stroke="transparent"
                 strokeWidth={12}
                 className="pointer-events-auto cursor-pointer"
-                onMouseMove={(event) => {
-                  const rect = layerRef.current?.getBoundingClientRect();
-                  if (!rect) return;
-                  setChip({
-                    x: event.clientX - rect.left - CHIP_SIZE / 2,
-                    y: event.clientY - rect.top - CHIP_SIZE / 2,
+                onMouseEnter={() => {
+                  // 编辑条钉在两条之间的空隙，不跟鼠标跑，避免刚要点又飘走
+                  openEditor({
                     dependencyId: dependency.id,
+                    relationType: dependency.relation_type,
+                    lagDays: dependency.lag_days ?? 0,
+                    x: ((source.left + source.right) / 2 + (target.left + target.right) / 2) / 2,
+                    y: (source.centerY + target.centerY) / 2,
                   });
                 }}
-                onMouseLeave={() => setChip(null)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void handleDelete(dependency.id);
-                }}
+                onMouseLeave={scheduleCloseEditor}
               >
-                <title>{chipForThis?.message ?? "点击连线删除依赖"}</title>
+                <title>{chipForThis?.message ?? "悬停可改类型／Lag，× 删除这条依赖"}</title>
               </path>
             </g>
           );
@@ -342,13 +410,71 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
         </>
       )}
 
-      {chip && (
-        <span
-          className="border-red-300 text-red-500 shadow-sm pointer-events-none absolute grid place-items-center rounded-full border bg-surface-1 text-[12px] leading-none"
-          style={{ width: CHIP_SIZE, height: CHIP_SIZE, left: chip.x, top: chip.y }}
+      {editor && (
+        <div
+          className="pointer-events-auto absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md border-[0.5px] border-strong bg-surface-1 px-1 py-0.5 shadow-raised-200"
+          style={{ left: editor.x, top: editor.y }}
+          onMouseEnter={clearEditorTimer}
+          onMouseLeave={scheduleCloseEditor}
         >
-          ×
-        </span>
+          {(["FS", "SS", "FF", "SF"] as TPlanRelationType[]).map((type) => (
+            <button
+              key={type}
+              type="button"
+              title={RELATION_HINTS[type]}
+              className={cn(
+                "h-5 rounded-xs px-1 text-[11px] leading-none transition-colors",
+                editor.relationType === type
+                  ? "bg-accent-primary text-white"
+                  : "text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
+              )}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (editor.relationType === type) return;
+                void handleUpdateDependency({ relation_type: type });
+              }}
+            >
+              {type}
+            </button>
+          ))}
+          <input
+            type="number"
+            step={1}
+            title="Lag／Lead：正数是延后，负数是提前（工作日）"
+            className="h-5 w-10 rounded-xs border-[0.5px] border-subtle bg-surface-1 px-1 text-[11px] text-primary outline-none focus:border-accent-strong"
+            value={editor.lagDays}
+            onClick={(event) => event.stopPropagation()}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              if (!Number.isFinite(next)) return;
+              setEditor({ ...editor, lagDays: Math.trunc(next) });
+            }}
+            onBlur={(event) => {
+              const next = Math.trunc(Number(event.target.value));
+              if (!Number.isFinite(next) || next === editor.lagDays) return;
+              void handleUpdateDependency({ lag_days: next });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                (event.target as HTMLInputElement).blur();
+              }
+            }}
+          />
+          <span className="text-[10px] text-tertiary">D</span>
+          <span className="bg-subtle mx-0.5 h-3 w-px" />
+          <button
+            type="button"
+            title="删除这条依赖"
+            className="grid size-5 place-items-center rounded-xs text-[12px] leading-none text-danger-primary hover:bg-danger-subtle/20"
+            onClick={(event) => {
+              event.stopPropagation();
+              void handleDelete(editor.dependencyId);
+            }}
+          >
+            ×
+          </button>
+        </div>
       )}
     </div>
   );

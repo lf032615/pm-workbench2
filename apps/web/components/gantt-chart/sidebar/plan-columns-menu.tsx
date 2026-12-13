@@ -6,17 +6,28 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 // plane imports
-import type { IPlanColumn, TCustomFieldType } from "@plane/types";
+import { Button } from "@makeplane/propel/components/button";
+import { Input } from "@makeplane/propel/components/input";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuLabel,
+  MenuSeparator,
+  MenuTrigger,
+} from "@makeplane/propel/components/menu";
+import { Select, SelectContent, SelectItem, SelectList, SelectTrigger } from "@makeplane/propel/components/select";
+import { PlusCircleOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
-import { cn } from "@plane/utils";
+import type { IPlanColumn, TCustomFieldType } from "@plane/types";
 // hooks
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // local imports
 import { PLAN_BUILTIN_COLUMNS } from "./plan-columns";
 
-const FIELD_TYPES: { value: TCustomFieldType; label: string }[] = [
+const FIELD_TYPE_OPTIONS: { value: TCustomFieldType; label: string }[] = [
   { value: "text", label: "文本" },
   { value: "number", label: "数字" },
   { value: "date", label: "日期" },
@@ -27,19 +38,30 @@ const FIELD_TYPES: { value: TCustomFieldType; label: string }[] = [
 /** 可以开关的内置列：WBS 也已上线（后端随计划接口派生大纲号）。 */
 const TOGGLEABLE_BUILTIN_COLUMNS = PLAN_BUILTIN_COLUMNS;
 
+/** 选项串按中英文逗号／换行切开，两种逗号都认，避免用户粘贴后建出空字段。 */
+const splitOptions = (raw: string) =>
+  raw
+    .split(/[,，\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 /**
- * ClickUp 式的“＋”加列菜单：贴着表头最后一块展开，分“内置字段 / 自定义字段 / 新建字段”三段。
- * 容器、列表项、分隔线与 Plane 自己的下拉菜单同源（`border-strong` + `shadow-raised-200` +
- * `bg-layer-1` 悬停），不另造一套视觉。
+ * 表头的“＋”加列菜单。
+ *
+ * 整块交给 Plane 自己的 `Menu`：面板、行、勾选、分组长相与编辑器里其它菜单一致，不再自绘一套。
+ * `positionMethod="fixed"` 是为了从 `#gantt-sidebar` 的 `overflow-hidden` 里逃出来——列开多时左栏
+ * 会横向滚动，绝对定位的面板会被裁掉半截。
  */
 export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
   const { workspaceSlug, projectId } = useParams();
-  const { getFields, getColumns, fetchFieldLibrary, createField, deleteField, saveColumns } = useProjectPlan();
+  const { getFields, getColumns, fetchFieldLibrary, createField, updateField, deleteField, saveColumns } =
+    useProjectPlan();
 
-  const [isOpen, setIsOpen] = useState(false);
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState<TCustomFieldType>("text");
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [newFieldOptions, setNewFieldOptions] = useState("");
+  // 已有下拉字段的选项编辑：在菜单 footer 里改，避开菜单内的键盘导航
+  const [optionsTarget, setOptionsTarget] = useState<{ id: string; name: string; draft: string } | null>(null);
 
   const slug = workspaceSlug ? String(workspaceSlug) : "";
   const currentProjectId = projectId ? String(projectId) : "";
@@ -50,15 +72,6 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
     if (!slug || !currentProjectId) return;
     void fetchFieldLibrary(slug, currentProjectId).catch(() => undefined);
   }, [slug, currentProjectId, fetchFieldLibrary]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
 
   const persist = async (nextColumns: IPlanColumn[]) => {
     try {
@@ -78,22 +91,43 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
   const handleCreateField = async () => {
     const name = newFieldName.trim();
     if (!name) return;
-    if (newFieldType === "select") {
-      // 下拉字段后端要求先给选项，选项编辑器排在下一批，这里先挡住，避免建一个必然 400 的字段。
-      setToast({ type: "warning", title: "下拉字段要先配选项，下一批开放" });
+    const options = splitOptions(newFieldOptions);
+    if (newFieldType === "select" && options.length === 0) {
+      setToast({ type: "warning", title: "下拉字段至少要有一个选项" });
       return;
     }
     try {
-      const field = await createField(slug, currentProjectId, { name, field_type: newFieldType });
+      const field = await createField(slug, currentProjectId, {
+        name,
+        field_type: newFieldType,
+        options: newFieldType === "select" ? options : undefined,
+      });
       await saveColumns(slug, currentProjectId, [
         ...getColumns(currentProjectId),
         { key: `field:${field.id}`, width: field.width, visible: true },
       ]);
       setNewFieldName("");
       setNewFieldType("text");
+      setNewFieldOptions("");
       setToast({ type: "success", title: `已新增字段「${name}」` });
     } catch (error) {
       setToast({ type: "error", title: (error as { error?: string })?.error ?? "字段创建失败" });
+    }
+  };
+
+  const handleSaveOptions = async () => {
+    if (!optionsTarget) return;
+    const options = splitOptions(optionsTarget.draft);
+    if (!options.length) {
+      setToast({ type: "warning", title: "下拉字段至少要有一个选项" });
+      return;
+    }
+    try {
+      await updateField(slug, currentProjectId, optionsTarget.id, { options });
+      setToast({ type: "success", title: `「${optionsTarget.name}」选项已更新` });
+      setOptionsTarget(null);
+    } catch (error) {
+      setToast({ type: "error", title: (error as { error?: string })?.error ?? "选项保存失败" });
     }
   };
 
@@ -106,118 +140,153 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
     }
   };
 
+  const footer = optionsTarget ? (
+    <div className="space-y-2 p-2">
+      <div className="text-caption-xs-medium text-tertiary">「{optionsTarget.name}」的下拉选项</div>
+      <Input
+        size="md"
+        placeholder="用逗号分隔，如 高，中，低"
+        value={optionsTarget.draft}
+        onChange={(event) => setOptionsTarget({ ...optionsTarget, draft: event.target.value })}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void handleSaveOptions();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setOptionsTarget(null);
+          }
+        }}
+      />
+      <div className="flex items-center justify-end gap-2">
+        <Button variant="secondary" size="md" stretch="auto" label="取消" onClick={() => setOptionsTarget(null)} />
+        <Button variant="primary" size="md" stretch="auto" label="保存选项" onClick={() => void handleSaveOptions()} />
+      </div>
+    </div>
+  ) : (
+    <div className="space-y-2 p-2">
+      <div className="text-caption-xs-medium text-tertiary">新建字段</div>
+      <Input
+        size="md"
+        placeholder="字段名"
+        value={newFieldName}
+        onChange={(event) => setNewFieldName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void handleCreateField();
+          }
+        }}
+      />
+      {newFieldType === "select" && (
+        <Input
+          size="md"
+          placeholder="选项用逗号分隔，如 高，中，低"
+          value={newFieldOptions}
+          onChange={(event) => setNewFieldOptions(event.target.value)}
+        />
+      )}
+      <div className="flex items-center gap-2">
+        <Select<TCustomFieldType>
+          items={FIELD_TYPE_OPTIONS}
+          value={newFieldType}
+          onValueChange={(value) => setNewFieldType(value ?? "text")}
+        >
+          <SelectTrigger size="md" variant="ghost" width="fit" placeholder="类型" />
+          <SelectContent side="bottom" align="start">
+            <SelectList>
+              {FIELD_TYPE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value} size="md" label={option.label} />
+              ))}
+            </SelectList>
+          </SelectContent>
+        </Select>
+        <Button
+          variant="primary"
+          size="md"
+          stretch="auto"
+          label="创建并显示"
+          disabled={!newFieldName.trim() || (newFieldType === "select" && !newFieldOptions.trim())}
+          onClick={() => void handleCreateField()}
+        />
+      </div>
+    </div>
+  );
+
   return (
-    <div ref={containerRef} className="relative flex items-center">
-      <button
-        type="button"
-        title="添加列"
-        className={cn(
-          "flex size-5 items-center justify-center rounded-xs text-tertiary transition-colors",
-          "hover:bg-layer-transparent-hover hover:text-primary",
-          isOpen && "bg-layer-transparent-hover text-primary"
-        )}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        +
-      </button>
-
-      {isOpen && (
-        <div className="shadow-raised-200 absolute top-6 right-0 z-30 w-[248px] rounded-md border-[0.5px] border-strong bg-surface-1 p-1">
-          <div className="px-1.5 py-1 text-caption-xs-medium text-tertiary">内置字段</div>
-          <div className="max-h-[168px] overflow-y-auto">
-            {TOGGLEABLE_BUILTIN_COLUMNS.map((column) => {
-              const isVisible = columns.some((item) => item.key === column.key);
-              return (
-                <label
-                  key={column.key}
-                  className="flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 text-caption-sm-regular text-primary hover:bg-layer-1"
-                >
-                  <input
-                    type="checkbox"
-                    className="accent-accent-primary size-3.5 rounded-xs"
-                    checked={isVisible}
-                    onChange={() => void toggleKey(column.key, column.width)}
-                  />
-                  <span className="truncate">{column.label}</span>
-                </label>
-              );
-            })}
-          </div>
-
-          <div className="my-1 border-t border-subtle" />
-          <div className="px-1.5 py-1 text-caption-xs-medium text-tertiary">自定义字段</div>
-          <div className="max-h-[140px] overflow-y-auto">
-            {fields.length === 0 && <div className="px-1.5 py-1 text-caption-sm-regular text-tertiary">暂无字段</div>}
-            {fields.map((field) => {
-              const isVisible = columns.some((column) => column.key === `field:${field.id}`);
-              return (
-                <div
-                  key={field.id}
-                  className="group/field flex items-center justify-between gap-2 rounded-sm px-1.5 py-1 hover:bg-layer-1"
-                >
-                  <label className="flex flex-1 cursor-pointer items-center gap-2 truncate text-caption-sm-regular text-primary">
-                    <input
-                      type="checkbox"
-                      className="accent-accent-primary size-3.5 rounded-xs"
-                      checked={isVisible}
-                      onChange={() => void toggleKey(`field:${field.id}`, field.width)}
-                    />
-                    <span className="truncate">{field.name}</span>
-                  </label>
+    <Menu>
+      <MenuTrigger
+        render={
+          <button
+            type="button"
+            title="添加列"
+            aria-label="添加列"
+            className="flex size-5 items-center justify-center rounded-xs text-tertiary transition-colors hover:bg-layer-transparent-hover hover:text-primary"
+          >
+            <PlusCircleOutline className="size-3.5" />
+          </button>
+        }
+      />
+      <MenuContent side="bottom" align="end" positionMethod="fixed" sizing="auto" footer={footer}>
+        <MenuLabel>内置字段</MenuLabel>
+        {TOGGLEABLE_BUILTIN_COLUMNS.map((column) => (
+          <MenuCheckboxItem
+            key={column.key}
+            label={column.label}
+            checked={columns.some((item) => item.key === column.key)}
+            closeOnClick={false}
+            onCheckedChange={() => void toggleKey(column.key, column.width)}
+          />
+        ))}
+        <MenuSeparator />
+        <MenuLabel>自定义字段</MenuLabel>
+        {fields.length === 0 && <MenuLabel>还没有自定义字段</MenuLabel>}
+        {fields.map((field) => {
+          const isSelect = field.field_type === "select";
+          return (
+            <MenuCheckboxItem
+              key={field.id}
+              label={field.name}
+              checked={columns.some((item) => item.key === `field:${field.id}`)}
+              closeOnClick={false}
+              onCheckedChange={() => void toggleKey(`field:${field.id}`, field.width)}
+              trailing={
+                <span className="flex items-center gap-1">
+                  {isSelect && (
+                    <button
+                      type="button"
+                      title="编辑下拉选项"
+                      className="rounded-xs px-1 text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setOptionsTarget({
+                          id: field.id,
+                          name: field.name,
+                          draft: (field.options ?? []).join("，"),
+                        });
+                      }}
+                    >
+                      选项
+                    </button>
+                  )}
                   <button
                     type="button"
                     title="删除字段"
-                    className="px-0.5 text-tertiary opacity-0 transition-opacity group-hover/field:opacity-100 hover:text-danger-primary"
-                    onClick={() => void handleDeleteField(field.id, field.name)}
+                    className="grid size-4 place-items-center rounded-xs text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-danger-primary"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void handleDeleteField(field.id, field.name);
+                    }}
                   >
                     ×
                   </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="my-1 border-t border-subtle" />
-          <div className="space-y-1.5 px-1.5 pt-1 pb-0.5">
-            <div className="text-caption-xs-medium text-tertiary">新建字段</div>
-            <div className="flex items-center gap-1">
-              <input
-                className="h-7 min-w-0 flex-1 rounded-sm border-[0.5px] border-strong bg-surface-1 px-1.5 text-caption-sm-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong"
-                placeholder="字段名"
-                value={newFieldName}
-                onChange={(event) => setNewFieldName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void handleCreateField();
-                  }
-                }}
-              />
-              <select
-                className="h-7 rounded-sm border-[0.5px] border-strong bg-surface-1 px-1 text-caption-sm-regular text-primary outline-none"
-                value={newFieldType}
-                onChange={(event) => setNewFieldType(event.target.value as TCustomFieldType)}
-              >
-                {FIELD_TYPES.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              className={cn(
-                "h-7 w-full rounded-sm bg-accent-primary text-caption-sm-medium text-white transition-opacity",
-                !newFieldName.trim() && "cursor-not-allowed opacity-50"
-              )}
-              onClick={() => void handleCreateField()}
-            >
-              创建并显示
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+                </span>
+              }
+            />
+          );
+        })}
+      </MenuContent>
+    </Menu>
   );
 });
