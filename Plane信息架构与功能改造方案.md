@@ -3060,3 +3060,31 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
   - `AuthService` 缺 `sendResetPasswordLink` / `setPassword`：单用户版本后端已删除 forgot/set-password 端点（见 `plane/authentication/urls.py` 注释），但注册、找回密码页面仍在引用。补同名方法，调用时返回明确中文提示，而不是 `TypeError: not a function` 让页面白屏。
   - `forgot-password` 的 `catch` 参数补显式类型（TS7006）。
 - 复跑结果：`tsc` 无输出（全量清零），`react-router build` 成功。
+
+### 28.15.8 左栏宽度策略与横向滚动（“跑出去了”终版）
+
+**问题**：列一多，左栏要么固定 360 把内容画到时间轴上，要么按列宽总和加宽到 864 直接把时间轴挤出视口（681px 视口下侧栏 864 全屏）。
+
+**定稿规则**（三档，全部由列数与容器宽度算出，不写死）：
+
+1. 期望宽度 `desiredWidth = max(360, 28 + 名称列 + Σ开启列宽)`。
+2. 上限 `maxWidth = max(360, ⌊容器宽 × 0.55⌋)`；侧栏宽 `sidebarWidth = min(desiredWidth, maxWidth)`。时间轴至少留 45%。
+3. `desiredWidth > sidebarWidth` 时，左栏内容层 `overflow-x: auto; overflow-y: clip`，列在栏内横向滚动；其余情况 `overflow-hidden` 兜底。
+
+**关键技术点**：横向滚动层必须用 `overflow-y: clip` 而不是 `hidden`——`hidden` 会让该层成为纵向滚动容器，表头 `sticky top-0` 就会相对它定位而失效；`clip` 不产生纵向滚动容器，表头仍相对 `#gantt-container` 粘顶。
+
+**“＋”定位**：从表头里的 `absolute right-1` 改为正常流里的 `sticky right-1 w-7`，横向滚动时贴在可视右缘不跑走；容器加 `bg-surface-1` 不透明底，避免与滑过其下的列标题叠字。宽度 28px 与行尾 `pr-7` 一致，列与行仍然对齐。
+
+**实测**（视口 681，9 列全开）：
+
+| 项 | 结果 |
+| --- | --- |
+| 侧栏宽 | 365px（= ⌊665 × 0.55⌋），未封顶时为 864 |
+| 时间轴 | left 9 → right 673，宽 665，完整可见 |
+| 内容滚动 | `clientWidth 364 / scrollWidth 864`，`overflow-x: auto` 生效 |
+| 表头 sticky | 纵向滚 120px，表头 `top` 恒 173 = 容器顶，未被破坏 |
+| “＋”吸附 | 横向滚 300px 后按钮仍在 `left 345 / right 365`，未随内容移走 |
+
+**改动面**：`timeline` store 增加 `sidebarWidth` observable 并替换周/月/季度视图、拖拽助手、`block-row`、模块甘特里 8 处写死的 `SIDEBAR_WIDTH`；`sidebar/root.tsx` 用 `ResizeObserver` 订阅 `#gantt-container` 宽度；名称列标题 `truncate`，不再折成“作 项”。
+
+**遗留**：拖拽 resize 的 `mouseX` 换算已改用 store 值，但本机后台标签 `requestAnimationFrame` 恒 0 帧，拖拽类交互未能实测，需前台窗口回归一次。
