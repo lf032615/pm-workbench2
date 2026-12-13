@@ -28,8 +28,9 @@ const FIELD_TYPES: { value: TCustomFieldType; label: string }[] = [
 const TOGGLEABLE_BUILTIN_COLUMNS = PLAN_BUILTIN_COLUMNS.filter((column) => column.key !== "wbs");
 
 /**
- * ClickUp 式的“＋”加列菜单：贴着表头最后一块展开，分“内置字段 / 自定义字段”两段。
- * 配色、圆角、阴影、字号全部走 Plane 的 token，不另造一套视觉。
+ * ClickUp 式的“＋”加列菜单：贴着表头最后一块展开，分“内置字段 / 自定义字段 / 新建字段”三段。
+ * 容器、列表项、分隔线与 Plane 自己的下拉菜单同源（`border-strong` + `shadow-raised-200` +
+ * `bg-layer-1` 悬停），不另造一套视觉。
  */
 export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
   const { workspaceSlug, projectId } = useParams();
@@ -121,15 +122,15 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
       </button>
 
       {isOpen && (
-        <div className="shadow-lg absolute top-6 right-0 z-30 w-[248px] rounded-md border border-subtle bg-surface-1 py-1">
-          <div className="px-3 py-1.5 text-body-xs-medium text-tertiary">内置字段</div>
+        <div className="shadow-raised-200 absolute top-6 right-0 z-30 w-[248px] rounded-md border-[0.5px] border-strong bg-surface-1 p-1">
+          <div className="px-1.5 py-1 text-caption-xs-medium text-tertiary">内置字段</div>
           <div className="max-h-[168px] overflow-y-auto">
             {TOGGLEABLE_BUILTIN_COLUMNS.map((column) => {
               const isVisible = columns.some((item) => item.key === column.key);
               return (
                 <label
                   key={column.key}
-                  className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-body-xs-regular text-primary hover:bg-layer-transparent-hover"
+                  className="flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 text-caption-sm-regular text-primary hover:bg-layer-1"
                 >
                   <input
                     type="checkbox"
@@ -144,17 +145,17 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
           </div>
 
           <div className="my-1 border-t border-subtle" />
-          <div className="px-3 py-1.5 text-body-xs-medium text-tertiary">自定义字段</div>
+          <div className="px-1.5 py-1 text-caption-xs-medium text-tertiary">自定义字段</div>
           <div className="max-h-[140px] overflow-y-auto">
-            {fields.length === 0 && <div className="px-3 py-1 text-body-xs-regular text-tertiary">暂无字段</div>}
+            {fields.length === 0 && <div className="px-1.5 py-1 text-caption-sm-regular text-tertiary">暂无字段</div>}
             {fields.map((field) => {
               const isVisible = columns.some((column) => column.key === `field:${field.id}`);
               return (
                 <div
                   key={field.id}
-                  className="group/field flex items-center justify-between gap-2 px-3 py-1.5 hover:bg-layer-transparent-hover"
+                  className="group/field flex items-center justify-between gap-2 rounded-sm px-1.5 py-1 hover:bg-layer-1"
                 >
-                  <label className="flex flex-1 cursor-pointer items-center gap-2 truncate text-body-xs-regular text-primary">
+                  <label className="flex flex-1 cursor-pointer items-center gap-2 truncate text-caption-sm-regular text-primary">
                     <input
                       type="checkbox"
                       className="accent-accent-primary size-3.5 rounded-xs"
@@ -177,11 +178,11 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
           </div>
 
           <div className="my-1 border-t border-subtle" />
-          <div className="space-y-1 px-3 pb-1.5">
-            <div className="text-body-xs-medium text-tertiary">新建字段</div>
+          <div className="space-y-1.5 px-1.5 pt-1 pb-0.5">
+            <div className="text-caption-xs-medium text-tertiary">新建字段</div>
             <div className="flex items-center gap-1">
               <input
-                className="h-6 min-w-0 flex-1 rounded-xs border border-subtle bg-surface-1 px-1.5 text-body-xs-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong"
+                className="h-7 min-w-0 flex-1 rounded-sm border-[0.5px] border-strong bg-surface-1 px-1.5 text-caption-sm-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong"
                 placeholder="字段名"
                 value={newFieldName}
                 onChange={(event) => setNewFieldName(event.target.value)}
@@ -193,7 +194,7 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
                 }}
               />
               <select
-                className="h-6 rounded-xs border border-subtle bg-surface-1 px-1 text-body-xs-regular text-primary outline-none"
+                className="h-7 rounded-sm border-[0.5px] border-strong bg-surface-1 px-1 text-caption-sm-regular text-primary outline-none"
                 value={newFieldType}
                 onChange={(event) => setNewFieldType(event.target.value as TCustomFieldType)}
               >
@@ -207,7 +208,7 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
             <button
               type="button"
               className={cn(
-                "h-6 w-full rounded-xs bg-accent-primary text-body-xs-medium text-white transition-opacity",
+                "h-7 w-full rounded-sm bg-accent-primary text-caption-sm-medium text-white transition-opacity",
                 !newFieldName.trim() && "cursor-not-allowed opacity-50"
               )}
               onClick={() => void handleCreateField()}
