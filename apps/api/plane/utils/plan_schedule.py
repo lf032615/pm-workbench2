@@ -268,12 +268,41 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
 
             kind, boundary = _boundary(link, source, calendar)
 
+            # SF 反向传导：SF 约束的是「前置的开始」，所以后置完成日晚于边界时，MS Project 的做法是
+            # 把前置的开始（连带完成）顶到后置完成之后，而不是让 SF 静默失效。
+            # 只在拖动通道（allow_pull=False）生效：显式重算优先把后置拉回边界，符合「重算拉、拖动推」。
+            if (
+                link.relation_type == "SF"
+                and kind == "finish"
+                and boundary < target.finish
+                and not allow_pull
+            ):
+                if source.summary:
+                    violations.append(
+                        PlanViolation(
+                            task_id=source.id,
+                            link=link,
+                            message=(f"Task {source.id} 是汇总行，日期由子项汇总，SF 无法把它的开始日往后顶"),
+                        )
+                    )
+                    continue
+                required_start = calendar.next_working(target.finish + ONE_DAY)
+                if required_start > source.start:
+                    source.start = required_start
+                    source.finish = calendar.finish_from_start(required_start, source.duration)
+                    changed = True
+                    touch_count[source.id] = touch_count.get(source.id, 0) + 1
+                    if touch_count[source.id] > change_budget:
+                        oscillated = True
+                        break
+                    continue
+
             if kind == "start":
                 if boundary == target.start:
                     continue
                 if boundary < target.start and not allow_pull:
-                    # §26.5: a drag only pushes successors; only an explicit SF link may
-                    # pull a successor earlier without an explicit recalculation.
+                    # §26.5: a drag only pushes successors; pulling earlier needs an explicit
+                    # recalculation. (SF never lands here — its boundary is a finish.)
                     continue
                 new_start = calendar.next_working(boundary)
                 new_finish = calendar.finish_from_start(new_start, target.duration)

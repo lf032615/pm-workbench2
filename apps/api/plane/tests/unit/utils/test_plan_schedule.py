@@ -125,6 +125,32 @@ class TestCascade:
         assert later[1].finish == date(2027, 1, 20)
         assert earlier[1].finish == date(2027, 1, 18)
 
+    def test_sf_pushes_predecessor_start_when_successor_finish_goes_late(self):
+        # 后置完成被拖到 01-14（晚于前置开始 01-11 前一个工作日），SF 约束的是“前置的开始”，
+        # 所以前置开始应被顶到 01-15，且边界与后置完成严格对齐。
+        tasks = build_tasks(
+            (1, NEXT_MON, date(2027, 1, 13)),
+            (2, MON, date(2027, 1, 14)),
+        )
+        result = reschedule(tasks, [PlanLink(1, 2, "SF", 0)])
+
+        assert tasks[0].start == date(2027, 1, 15)
+        assert tasks[0].finish == date(2027, 1, 19)  # 3 天工期按工作日顺延
+        assert tasks[1].finish == date(2027, 1, 14)
+        assert result.oscillated is False
+        assert {(change.task_id) for change in result.changes} == {1}
+
+    def test_sf_recalculate_pulls_successor_instead_of_pushing_predecessor(self):
+        # 显式重算优先把后置拉回边界，不动前置。
+        tasks = build_tasks(
+            (1, NEXT_MON, date(2027, 1, 13)),
+            (2, MON, date(2027, 1, 14)),
+        )
+        reschedule(tasks, [PlanLink(1, 2, "SF", 0)], allow_pull=True)
+
+        assert tasks[0].start == NEXT_MON
+        assert tasks[1].finish == date(2027, 1, 8)
+
     def test_converged_plan_is_not_flagged_as_oscillation(self):
         tasks = build_tasks(
             (1, date(2027, 1, 13), date(2027, 1, 15)),
