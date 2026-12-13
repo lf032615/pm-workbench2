@@ -36,8 +36,23 @@ export const PLAN_BUILTIN_COLUMN_MAP: Record<string, TPlanColumnMeta> = PLAN_BUI
 /** 名称列钉在最左，不参与拖拽与配置。 */
 export const PLAN_NAME_COLUMN_WIDTH = 200;
 
+/** 名称列可被压缩到的下限：列越开越多时先挤名称列，再考虑整体加宽。 */
+export const PLAN_NAME_COLUMN_MIN_WIDTH = 160;
+
 /** 表头“＋”按钮占的宽度：行尾留同样空白，列才和表头对齐。 */
 export const PLAN_HEADER_ACTION_WIDTH = 28;
+
+/**
+ * 左栏所需宽度 = 动作区 + 名称列下限 + 各开启列的固定宽度。
+ * 之前这里是写死的 360，列一多就横向溢出、盖到右侧时间轴上（用户截图里的“跑出去”）。
+ */
+export const getPlanSidebarWidth = (columns: { width: number }[], minimum: number) =>
+  Math.max(
+    minimum,
+    PLAN_HEADER_ACTION_WIDTH +
+      PLAN_NAME_COLUMN_MIN_WIDTH +
+      columns.reduce((total, column) => total + (column.width ?? 0), 0)
+  );
 
 export const getPlanColumnLabel = (key: string, fieldName?: string) =>
   PLAN_BUILTIN_COLUMN_MAP[key]?.label ?? fieldName ?? "字段";

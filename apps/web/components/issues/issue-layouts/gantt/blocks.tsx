@@ -13,7 +13,6 @@ import { ControlLink } from "@plane/blocks/layout";
 import type { IGanttBarCalendarSegment } from "@plane/types";
 import { findTotalDaysInRange, generateWorkItemLink } from "@plane/utils";
 // components
-import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
 import { GanttBarCalendarSegments } from "@/components/gantt-chart/blocks/bar-calendar-segments";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // hooks
@@ -22,6 +21,7 @@ import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
+import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-redirection";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
@@ -49,6 +49,7 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   // hooks
   const { isMobile } = usePlatformOS();
   const { handleRedirection } = useIssuePeekOverviewRedirection(isEpic);
+  const { sidebarWidth } = useTimeLineChartStore();
 
   // derived values
   const issueDetails = getIssueById(issueId);
@@ -78,7 +79,7 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
             <GanttBarCalendarSegments segments={calendarSegments} />
             <div
               className="sticky z-[2] w-auto flex-1 truncate overflow-hidden px-2.5 py-1 text-body-xs-regular text-primary"
-              style={{ left: `${SIDEBAR_WIDTH}px` }}
+              style={{ left: `${sidebarWidth}px` }}
             >
               {issueDetails?.name}
             </div>

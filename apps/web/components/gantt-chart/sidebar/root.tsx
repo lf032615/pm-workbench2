@@ -20,9 +20,11 @@ import { MultipleSelectGroupAction } from "@/components/core/multiple-select";
 // hooks
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
+// hooks
+import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 // constants
 import { GANTT_SELECT_GROUP, HEADER_HEIGHT, SIDEBAR_WIDTH } from "../constants";
-import { getPlanColumnAlign, getPlanColumnLabel } from "./plan-columns";
+import { getPlanColumnAlign, getPlanColumnLabel, getPlanSidebarWidth } from "./plan-columns";
 import { PlanColumnsMenu } from "./plan-columns-menu";
 
 type Props = {
@@ -62,6 +64,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
   const { workspaceSlug, projectId } = useParams();
   const { getFields, getColumns, saveColumns, fetchFieldValues } = useProjectPlan();
+  const { setSidebarWidth } = useTimeLineChartStore();
   const currentProjectId = projectId ? String(projectId) : "";
   const fieldById: Record<string, { name: string }> = {};
   getFields(currentProjectId).forEach((field) => {
@@ -78,6 +81,29 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
     : [];
 
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
+  // 容器宽度：左栏最多占到它的 55%，再多就得让出时间轴。
+  const [containerWidth, setContainerWidth] = useState(0);
+  useEffect(() => {
+    const element = ganttContainerRef?.current;
+    if (!element) return;
+    const update = () => setContainerWidth(element.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ganttContainerRef]);
+
+  // 左栏宽度跟着开启的列走：列多了整体加宽，而不是把内容画到右侧时间轴上；
+  // 超过容器 55% 就不再变宽，改由左栏内部横向滚动，保证时间轴始终够用。
+  const desiredWidth = showPredecessorColumn ? getPlanSidebarWidth(orderedColumns, SIDEBAR_WIDTH) : SIDEBAR_WIDTH;
+  const maxWidth = containerWidth ? Math.max(SIDEBAR_WIDTH, Math.floor(containerWidth * 0.55)) : desiredWidth;
+  const sidebarWidth = Math.min(desiredWidth, maxWidth);
+  const isColumnAreaScrollable = desiredWidth > sidebarWidth;
+
+  useEffect(() => {
+    setSidebarWidth(sidebarWidth);
+  }, [sidebarWidth, setSidebarWidth]);
 
   // 一次把本屏工作项的字段值拉齐：单元格只读缓存，避免每行各发一次请求。
   const issueIdsKey = blockIds.join(",");
@@ -110,90 +136,99 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
     <Row
       // DO NOT REMOVE THE ID
       id="gantt-sidebar"
-      className="sticky left-0 z-10 h-max min-h-full flex-shrink-0 border-r border-subtle-1 bg-surface-1"
+      className="sticky left-0 z-10 h-max min-h-full flex-shrink-0 overflow-hidden border-r border-subtle-1 bg-surface-1"
       style={{
-        width: `${SIDEBAR_WIDTH}px`,
+        width: `${sidebarWidth}px`,
       }}
       variant={ERowVariant.HUGGING}
     >
-      <Row
-        className="group/list-header sticky top-0 z-20 box-border flex flex-shrink-0 items-end justify-between gap-2 border-b border-subtle-1 bg-surface-1 pr-7 pb-2 text-body-xs-medium text-tertiary"
-        style={{
-          height: `${HEADER_HEIGHT}px`,
-        }}
-      >
-        <div className={cn("flex items-center gap-2")}>
-          {enableSelection && (
-            <div className="absolute left-0.5 flex w-4 flex-shrink-0 items-center">
-              <MultipleSelectGroupAction
-                className={cn(
-                  "pointer-events-none size-3.5 opacity-0 !outline-none group-hover/list-header:pointer-events-auto group-hover/list-header:opacity-100",
-                  {
-                    "pointer-events-auto opacity-100": !isGroupSelectionEmpty,
-                  }
-                )}
-                groupID={GANTT_SELECT_GROUP}
-                selectionHelpers={selectionHelpers}
-              />
-            </div>
-          )}
-          <h6>{title}</h6>
-        </div>
-        <div className="flex flex-shrink-0 items-center gap-0">
-          {orderedColumns.map((column) => (
-            <div
-              key={column.key}
-              draggable
-              title={`${column.name}（拖拽调整列顺序）`}
-              className={cn(
-                "flex cursor-grab items-center gap-1 overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
-                getPlanColumnAlign(column.key) === "right" ? "justify-end text-right" : "justify-start text-left",
-                draggingKey === column.key && "opacity-50"
-              )}
-              style={{ width: `${column.width}px` }}
-              onDragStart={(event) => {
-                setDraggingKey(column.key);
-                event.dataTransfer.effectAllowed = "move";
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-              }}
-              onDragEnd={() => setDraggingKey(null)}
-              onDrop={(event) => {
-                event.preventDefault();
-                void handleDropOn(column.key);
-              }}
-            >
-              <h6 className="truncate">{column.name}</h6>
-            </div>
-          ))}
-        </div>
-        {/* 按钮绝对定位在表头右内边距里：不占列宽，行与表头的列才不会错位 */}
-        {showPredecessorColumn && (
-          <div className="absolute right-1 bottom-2">
-            <PlanColumnsMenu />
-          </div>
+      {/* 列多到超过容器 55% 时，在栏内横向滚动，而不是画到时间轴上。
+          overflow-y: clip 让这一层不成为纵向滚动容器，表头 sticky 仍然相对 #gantt-container 生效。 */}
+      <div
+        className={cn(
+          "h-max min-h-full w-full",
+          isColumnAreaScrollable && "horizontal-scrollbar overflow-x-auto overflow-y-clip"
         )}
-      </Row>
+      >
+        <div className="h-max min-h-full bg-surface-1" style={{ minWidth: `${desiredWidth}px` }}>
+          <Row
+            className="group/list-header sticky top-0 z-20 box-border flex flex-shrink-0 items-end justify-between gap-2 border-b border-subtle-1 bg-surface-1 pb-2 text-body-xs-medium text-tertiary"
+            style={{
+              height: `${HEADER_HEIGHT}px`,
+            }}
+          >
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2")}>
+              {enableSelection && (
+                <div className="absolute left-0.5 flex w-4 flex-shrink-0 items-center">
+                  <MultipleSelectGroupAction
+                    className={cn(
+                      "pointer-events-none size-3.5 opacity-0 !outline-none group-hover/list-header:pointer-events-auto group-hover/list-header:opacity-100",
+                      {
+                        "pointer-events-auto opacity-100": !isGroupSelectionEmpty,
+                      }
+                    )}
+                    groupID={GANTT_SELECT_GROUP}
+                    selectionHelpers={selectionHelpers}
+                  />
+                </div>
+              )}
+              <h6 className="min-w-0 truncate">{title}</h6>
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-0">
+              {orderedColumns.map((column) => (
+                <div
+                  key={column.key}
+                  draggable
+                  title={`${column.name}（拖拽调整列顺序）`}
+                  className={cn(
+                    "flex cursor-grab items-center gap-1 overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
+                    getPlanColumnAlign(column.key) === "right" ? "justify-end text-right" : "justify-start text-left",
+                    draggingKey === column.key && "opacity-50"
+                  )}
+                  style={{ width: `${column.width}px` }}
+                  onDragStart={(event) => {
+                    setDraggingKey(column.key);
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                  }}
+                  onDragEnd={() => setDraggingKey(null)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    void handleDropOn(column.key);
+                  }}
+                >
+                  <h6 className="truncate">{column.name}</h6>
+                </div>
+              ))}
+            </div>
+            {/* “＋”贴在可视右缘（横向滚动时也不跑走）：底色不透明，避免和滑到下面的列标题叠字 */}
+            <div className="sticky right-1 z-30 flex w-7 flex-shrink-0 items-center justify-center bg-surface-1">
+              {showPredecessorColumn && <PlanColumnsMenu />}
+            </div>
+          </Row>
 
-      <Row variant={ERowVariant.HUGGING} className="h-max min-h-full bg-surface-1">
-        {sidebarToRender &&
-          sidebarToRender({
-            title,
-            blockUpdateHandler,
-            blockIds,
-            enableReorder,
-            enableSelection,
-            canLoadMoreBlocks,
-            ganttContainerRef,
-            loadMoreBlocks,
-            selectionHelpers,
-            showAllBlocks,
-            isEpic,
-            showPredecessorColumn,
-          })}
-      </Row>
+          <Row variant={ERowVariant.HUGGING} className="h-max min-h-full bg-surface-1">
+            {sidebarToRender &&
+              sidebarToRender({
+                title,
+                blockUpdateHandler,
+                blockIds,
+                enableReorder,
+                enableSelection,
+                canLoadMoreBlocks,
+                ganttContainerRef,
+                loadMoreBlocks,
+                selectionHelpers,
+                showAllBlocks,
+                isEpic,
+                showPredecessorColumn,
+              })}
+          </Row>
+        </div>
+      </div>
     </Row>
   );
 });

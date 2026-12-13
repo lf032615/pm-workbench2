@@ -45,8 +45,11 @@ export interface IBaseTimelineStore {
   renderView: any;
   isDragging: boolean;
   isDependencyEnabled: boolean;
+  /** 左栏实际宽度：开启的列越多越宽，图表侧的吸附/换算都读这个值。 */
+  sidebarWidth: number;
   //
   setBlockIds: (ids: string[]) => void;
+  setSidebarWidth: (width: number) => void;
   getBlockById: (blockId: string) => IGanttBlock;
   // computed functions
   getIsCurrentDependencyDragging: (blockId: string) => boolean;
@@ -85,6 +88,9 @@ export class BaseTimeLineStore implements IBaseTimelineStore {
 
   isDependencyEnabled = false;
 
+  // 默认与 SIDEBAR_WIDTH 一致；甘特左栏按开启的列把实际宽度写回来。
+  sidebarWidth: number = 360;
+
   constructor(_rootStore: RootStore) {
     makeObservable(this, {
       // observables
@@ -95,9 +101,11 @@ export class BaseTimeLineStore implements IBaseTimelineStore {
       currentViewData: observable,
       activeBlockId: observable.ref,
       renderView: observable,
+      sidebarWidth: observable.ref,
       // actions
       setIsDragging: action,
       setBlockIds: action.bound,
+      setSidebarWidth: action.bound,
       initGantt: action.bound,
       updateCurrentView: action.bound,
       updateCurrentViewData: action.bound,
@@ -116,6 +124,14 @@ export class BaseTimeLineStore implements IBaseTimelineStore {
    */
   setBlockIds = (ids: string[]) => {
     this.blockIds = ids;
+  };
+
+  /** 左栏宽度变化：图表侧的 sticky 表头、拖拽换算、可见性判断都以它为准。 */
+  setSidebarWidth = (width: number) => {
+    if (!Number.isFinite(width) || width <= 0 || this.sidebarWidth === width) return;
+    runInAction(() => {
+      this.sidebarWidth = width;
+    });
   };
 
   /**
