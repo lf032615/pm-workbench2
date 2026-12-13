@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.32 |
+| 版本 | v1.33 |
 | 日期 | 2026-12-12 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.33 | 2026-12-13 | P1 排期引擎审计修复：FS／SF 的 Lag 基准改回 MS Project 口径（FS+1 不再等于 FS+0，SF+0 不再整体晚一天）；收敛判定先判“无变化”再判签名，入场状态计入签名集，正常计划不再被误判为震荡；真环时整批回滚内存日期并抛 `PlanOscillationError`，视图统一转 409 `{error, version, oscillated}`，不写半成品；recalculate 新增 `pull` 参数（默认只后推），并把重算＋批次＋版本自增收进同一事务；前端重算改走 store 写通道（带锁令牌、采纳新版本、失败按震荡／过期分流提示）。 |
 | v1.32 | 2026-12-13 | P3-h 左栏列体系收口：新增 `plan-columns.ts` 作为列字典（宽度／对齐／中文名唯一来源），表头与行共用同一套宽度与内边距，“＋”改为绝对定位不再挤占列宽，解决“持续时间／前置任务与数值错位”；内置字段（开始日期、截止日期、责任人、状态、优先级、前置任务、持续时间）全部可在“＋”里开关，菜单按 Plane token 重做（内置字段／自定义字段两段、边框与阴影、字号统一）；字段值改为根组件按屏批量拉取一次；修 `getFieldValues` 查询参数（`params` 包裹）。后端 `BUILTIN_COLUMN_KEYS` 同步扩充。 |
 | v1.31 | 2026-12-12 | P3-g 真实数据库联调：用 `plane.settings.single_user`（SQLite + 文件缓存，无需 Docker／Postgres／Redis）跑通迁移 0133–0135，并新增 `apps/api/scripts/plan_api_smoke.py` 对字段／字段值／列布局／依赖／409 版本冲突／撤销／MSPDI 导出做 27 条断言，全部 PASS。 |
 | v1.30 | 2026-12-12 | P3-f 列顺序拖拽：表头列名可拖拽换位（名称列钉最左，与 ClickUp 一致），落位即写回 `PlanColumnPreference`，行内单元格按同一份列序渲染，改序后左栏与表头始终对齐。前端 tsc 改动文件 0 错误、oxlint 0 error。 |
@@ -2954,3 +2955,41 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 结论：字段库、列布局、排期写入、版本冲突、撤销、MSPDI 导出在真实数据库上行为与设计一致；此前“只有静态检查”的风险已消除。仍未覆盖：浏览器端 UI 交互（拖端口、拖列头、单元格就地编辑）没有在运行中的前端里点过，只做到类型检查与逻辑对齐。
 
 补充：`apps/web` 已用 `react-router build` 重新产出 `build/client`，`runserver --settings=plane.settings.single_user` 起在 `127.0.0.1:8000` 后首页 200，且产物里能查到 `field-values`、`/columns/`、“添加列”、“拖拽调整列顺序”四个新串，说明新前端确实被打进包并被服务端发出。浏览器内的真实点击（拖列头、拖端口、就地编辑）仍待人工过一遍——本机没有可长期在线的浏览器会话。
+
+## 28.13 P1 排期引擎审计修复（v1.33）
+
+审计（§审计复核记录）确认 P1-1～P1-5 成立，本批逐条修掉，并顺带把 P1-4 的前端调用点、P1-2 的响应格式一并收口。
+
+### 28.13.1 FS／SF 的 Lag 基准
+
+| 关系 | 旧实现 | 新实现（MS Project 口径） |
+| --- | --- | --- |
+| FS+0 | `next_working(finish + 1D)` | 同左 |
+| FS+n（n≥1） | `shift(finish, n)`，少跨一次工作日 → FS+1 等于 FS+0 | `base = next_working(finish + 1D)`，再 `next_working(shift(base, n))` |
+| SF+0 | 后置完成日 = 前置开始日当天（晚一天） | `base = prev_working(source.start - 1D)` |
+| SF±n | 基准错位一天 | 从 `base` 起按整工作日 `shift`，再 `prev_working` 收敛 |
+
+断言：前驱 1/13–1/15、FS+2 → 后继 1/20–1/21（原期望 1/19–1/20 作废）；2027-01-04（周一）–01-08（周五）单日任务，FS+0 → 1/11，FS+1 → 1/12，FS+2 → 1/13；前置 1/20 起、SF+0 → 1/19，SF+1 → 1/20，SF-1 → 1/18。
+
+### 28.13.2 收敛判定与真环处理
+
+- 循环体内先判 `if not changed: break`，再判签名，避免“已收敛但仍被判震荡”；
+- 把**进入引擎时的状态**先塞进 `seen_signatures`，这样 A→B→A 两轮回到原点能被签名命中，而不是靠预算耗尽；
+- 判定为 `oscillated` 时，把全部任务日期回滚到进入前快照，`changes` 为空——内存里也不留半成品；
+- `plan_schedule.PlanOscillationError` 由 `plan_service.apply_reschedule` 在写库**之前**抛出；
+- 视图层 `_oscillation_response()` 统一回 `409 {error, version, oscillated: true}`；依赖 POST／PATCH、前置表达式 PUT、recalculate 四处共用；
+- 前端 `isStale()` 排除 `oscillated`（它不是锁过期，不能触发“被别人改过”的重同步语义），`base-gantt-root` 分别提示“依赖形成环，日期未改动”与“计划已被他人修改，已刷新”。
+
+### 28.13.3 recalculate 的 pull 与事务
+
+- `POST .../plan/recalculate/` 新增 `pull`（默认 `false`）：默认只后推，与 §26.5“单次操作不提前”一致；整项目重排才显式传 `pull=true`。回包带上 `pull` 便于前端确认语义；
+- `apply_reschedule + record_batch + bump_plan_version` 收进同一个 `transaction.atomic()`，中途失败不会出现“日期变了但没有批次可撤销”；
+- 前端 `ProjectPlanService.recalculate(slug, pid, {planVersion, pull})` 带锁令牌；store 新增 `recalculate(slug, pid, pull)` 走 `write()` 通道（采纳新版本 → 刷新 → changes 非空才 bump），`base-gantt-root` 拖动后改调它，不再直连 service 而丢掉版本号。
+
+### 28.13.4 验收
+
+- `pytest test_plan_schedule / test_plan_expression / test_plan_mspdi`：**53 passed**（新增 FS+1／FS+2 区分、SF±1、正常收敛不报震荡、真环回滚断言）；
+- `ruff check` 与 `manage.py check`：通过；
+- `scripts/plan_api_smoke.py`（`plane.settings.single_user`）：27 条断言全 PASS，含 FS+2 推后、409 版本冲突、导出 `08:00/17:00` 与 `Lag=9600`、撤销恢复；
+- `tsc --noEmit`：目标文件 0 错误（仓库既有 6 条 `+types/root`、`setPassword` 等历史错误仍在）；
+- `react-router build` 重建 `build/client` 成功。

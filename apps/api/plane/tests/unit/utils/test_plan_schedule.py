@@ -63,6 +63,7 @@ class TestWorkingCalendar:
 @pytest.mark.unit
 class TestCascade:
     def test_fs_with_lag_pushes_successor(self):
+        # 前驱 1/13–1/15（周三–周五）；FS+2 从"完成日之后第一个工作日"1/18（周一）起算 +2 → 1/20（周三）
         tasks = build_tasks(
             (3, date(2027, 1, 13), date(2027, 1, 15)),
             (4, date(2027, 1, 11), date(2027, 1, 12)),
@@ -70,9 +71,25 @@ class TestCascade:
         links = [PlanLink(3, 4, "FS", 2)]
         result = reschedule(tasks, links)
 
-        assert tasks[1].start == date(2027, 1, 19)
-        assert tasks[1].finish == date(2027, 1, 20)
+        assert tasks[1].start == date(2027, 1, 20)
+        assert tasks[1].finish == date(2027, 1, 21)
         assert [change.task_id for change in result.changes] == [4]
+        assert result.oscillated is False
+
+    def test_fs_one_day_lag_is_not_zero_lag(self):
+        # FS+1 必须严格晚于 FS+0 一个工作日（旧实现里两者相等）
+        zero = build_tasks((1, MON, FRI), (2, MON, MON))
+        reschedule(zero, [PlanLink(1, 2, "FS", 0)], allow_pull=True)
+        one = build_tasks((1, MON, FRI), (2, MON, MON))
+        reschedule(one, [PlanLink(1, 2, "FS", 1)], allow_pull=True)
+
+        assert zero[1].start == NEXT_MON
+        assert one[1].start == date(2027, 1, 12)
+
+    def test_fs_two_day_lag_equals_three_working_days_after_finish(self):
+        tasks = build_tasks((1, MON, FRI), (2, MON, MON))
+        reschedule(tasks, [PlanLink(1, 2, "FS", 2)], allow_pull=True)
+        assert tasks[1].start == date(2027, 1, 13)
 
     def test_fs_zero_lag_crosses_weekend(self):
         tasks = build_tasks((1, MON, FRI), (2, MON, MON))
@@ -90,9 +107,34 @@ class TestCascade:
         assert tasks[1].finish == date(2027, 1, 7)
 
     def test_sf_pulls_successor_finish(self):
+        # SF+0：后置完成日 = 前置开始日的前一个工作日（旧实现晚一天）
         tasks = build_tasks((1, date(2027, 1, 20), date(2027, 1, 22)), (2, MON, date(2027, 1, 6)))
         reschedule(tasks, [PlanLink(1, 2, "SF", 0)])
-        assert tasks[1].finish == date(2027, 1, 20)
+        assert tasks[1].finish == date(2027, 1, 19)
+
+    def test_sf_lag_follows_working_days(self):
+        zero = build_tasks((1, date(2027, 1, 20), date(2027, 1, 22)), (2, MON, date(2027, 1, 6)))
+        reschedule(zero, [PlanLink(1, 2, "SF", 0)])
+        later = build_tasks((1, date(2027, 1, 20), date(2027, 1, 22)), (2, MON, date(2027, 1, 6)))
+        reschedule(later, [PlanLink(1, 2, "SF", 1)])
+        earlier = build_tasks((1, date(2027, 1, 20), date(2027, 1, 22)), (2, MON, date(2027, 1, 6)))
+        reschedule(earlier, [PlanLink(1, 2, "SF", -1)])
+
+        assert zero[1].finish == date(2027, 1, 19)
+        assert later[1].finish == date(2027, 1, 20)
+        assert earlier[1].finish == date(2027, 1, 18)
+
+    def test_converged_plan_is_not_flagged_as_oscillation(self):
+        tasks = build_tasks(
+            (1, date(2027, 1, 13), date(2027, 1, 15)),
+            (2, date(2027, 1, 11), date(2027, 1, 12)),
+            (3, date(2027, 1, 11), date(2027, 1, 12)),
+        )
+        result = reschedule(tasks, [PlanLink(1, 2, "FS", 2), PlanLink(2, 3, "FS", 0)])
+
+        assert result.oscillated is False
+        assert result.violations == []
+        assert tasks[2].start >= tasks[1].finish
 
     def test_drag_only_pushes_by_default(self):
         tasks = build_tasks((1, MON, date(2027, 1, 6)), (2, NEXT_MON, date(2027, 1, 12)))
@@ -130,6 +172,10 @@ class TestCascade:
 
         assert result.oscillated is True
         assert result.rounds < 500
+        # 真环：不写半成品，内存里的日期也回到进入引擎前的状态
+        assert [task.start for task in tasks] == [MON, MON]
+        assert [task.finish for task in tasks] == [MON, MON]
+        assert result.changes == []
 
     def test_summary_rows_are_not_scheduled(self):
         tasks = [

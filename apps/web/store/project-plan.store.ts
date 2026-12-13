@@ -13,6 +13,7 @@ import type {
   IPlanDependencyPayload,
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
+  IPlanResult,
   TCustomFieldType,
   TCustomFieldValueMap,
 } from "@plane/types";
@@ -49,11 +50,14 @@ const emptyState = (): TProjectPlanState => ({
   loading: false,
 });
 
-/** A write rejected because somebody else moved the plan first. */
+/** A write rejected because somebody else moved the plan first (a cycle is not a stale token). */
 export type TStalePlanError = { error: string; version: number; stale: true };
 
 const isStale = (error: unknown): error is { error: string; version: number } =>
-  typeof error === "object" && error !== null && typeof (error as { version?: unknown }).version === "number";
+  typeof error === "object" &&
+  error !== null &&
+  typeof (error as { version?: unknown }).version === "number" &&
+  !(error as { oscillated?: boolean }).oscillated;
 
 /**
  * Shared state for the MS Project style planning layer.
@@ -86,6 +90,8 @@ export interface IPlanStore {
     issueId: string,
     expression: string
   ) => Promise<IPlanPredecessorResult>;
+  setPlanVersion: (projectId: string, version: number) => void;
+  recalculate: (workspaceSlug: string, projectId: string, pull?: boolean) => Promise<IPlanResult>;
   undoBatch: (workspaceSlug: string, projectId: string, batchId: string) => Promise<void>;
   getFields: (projectId: string) => IPlanCustomField[];
   getColumns: (projectId: string) => IPlanColumn[];
@@ -241,6 +247,21 @@ export class ProjectPlanStore implements IPlanStore {
   savePredecessors = (workspaceSlug: string, projectId: string, issueId: string, expression: string) =>
     this.write<IPlanPredecessorResult>(workspaceSlug, projectId, (planVersion) =>
       planService.updatePredecessors(workspaceSlug, projectId, issueId, expression, planVersion)
+    );
+
+  setPlanVersion = (projectId: string, version: number) => {
+    runInAction(() => {
+      this.ensureState(projectId).version = version;
+    });
+  };
+
+  /**
+   * 拖工期后的重算：走同一条 write 通道，带上锁令牌并采纳返回版本。
+   * 默认不拉早（与 §26.5 一致），整项目重排才传 pull=true。
+   */
+  recalculate = (workspaceSlug: string, projectId: string, pull = false) =>
+    this.write<IPlanResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.recalculate(workspaceSlug, projectId, { planVersion, pull })
     );
 
   undoBatch = async (workspaceSlug: string, projectId: string, batchId: string) => {

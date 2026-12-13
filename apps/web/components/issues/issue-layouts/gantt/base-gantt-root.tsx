@@ -15,9 +15,9 @@ import type { EIssuesStoreType, IBlockUpdateData, TIssue } from "@plane/types";
 import { EIssueLayoutTypes, GANTT_TIMELINE_TYPE } from "@plane/types";
 import { renderFormattedPayloadDate } from "@plane/utils";
 // components
-import { TimeLineTypeContext } from "@/components/gantt-chart/contexts";import { GanttChartRoot } from "@/components/gantt-chart/root";
+import { TimeLineTypeContext } from "@/components/gantt-chart/contexts";
+import { GanttChartRoot } from "@/components/gantt-chart/root";
 import { IssueGanttSidebar } from "@/components/gantt-chart/sidebar/issues/sidebar";
-import { ProjectPlanService } from "@/services/project/project-plan.service";
 // hooks
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
@@ -31,8 +31,6 @@ import { IssueLayoutHOC } from "../issue-layout-HOC";
 import { GanttQuickAddIssueButton, QuickAddIssueRoot } from "../quick-add";
 import { IssueGanttBlock } from "./blocks";
 import { IssueHierarchyContext } from "./hierarchy-context";
-
-const planService = new ProjectPlanService();
 
 interface IBaseGanttRoot {
   viewId?: string | undefined;
@@ -57,7 +55,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
   const { initGantt } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { version: planVersion, bumpVersion: bumpPlanVersion } = useProjectPlan();
+  const { version: planVersion, bumpVersion: bumpPlanVersion, recalculate } = useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -125,11 +123,25 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
       issues
         .updateIssueDates(workspaceSlug.toString(), updates, projectId.toString())
         .then(async () => {
-          // 拖动工期/移动任务后交给排期服务重算：前置变了，后续任务自动顺延（与 MS Project 一致）
-          const result = await planService.recalculate(workspaceSlug.toString(), projectId.toString());
-          if (result.changes?.length) {
-            bumpPlanVersion();
-            await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+          // 拖动只允许把后继往后推（pull=false）；重算走 store，锁令牌随之更新，下一次写入不会 409
+          try {
+            const result = await recalculate(String(workspaceSlug), String(projectId));
+            if (result.changes?.length) {
+              bumpPlanVersion();
+              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+            }
+          } catch (error) {
+            const detail = error as { oscillated?: boolean; error?: string; stale?: boolean };
+            if (detail?.oscillated) {
+              setToast({ type: "error", title: "依赖形成环，日期未改动", message: "请先断开造成循环的前置关系" });
+              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+              return;
+            }
+            if (detail?.stale) {
+              setToast({ type: "warning", title: "计划已被他人修改，已刷新" });
+              bumpPlanVersion();
+              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+            }
           }
         })
         .catch(() => {

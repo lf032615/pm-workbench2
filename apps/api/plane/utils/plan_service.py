@@ -27,6 +27,7 @@ from plane.db.models import (
 )
 from plane.utils.plan_schedule import (
     PlanLink,
+    PlanOscillationError,
     PlanTask,
     WorkingCalendar,
     reschedule,
@@ -34,6 +35,8 @@ from plane.utils.plan_schedule import (
 )
 
 DEFAULT_WORKING_DAYS = (1, 2, 3, 4, 5)
+
+CYCLE_ERROR_MESSAGE = "依赖关系会形成循环，请先断开已有依赖"
 
 
 def build_working_calendar(project_id, calendar_id=None):
@@ -185,6 +188,9 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None):
 
     calendar = build_working_calendar(project_id)
     result = reschedule(tasks, links, calendar=calendar, allow_pull=allow_pull)
+    if result.oscillated:
+        # 引擎已把内存里的日期回滚到进入前，这里不再写库，交给视图转成冲突响应。
+        raise PlanOscillationError(CYCLE_ERROR_MESSAGE)
     rollup_summaries(result.tasks)
 
     with transaction.atomic():

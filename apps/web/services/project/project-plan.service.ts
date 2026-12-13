@@ -105,8 +105,15 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async recalculate(workspaceSlug: string, projectId: string): Promise<IPlanResult & { tasks: number; links: number }> {
-    return this.post(`${this.basePath(workspaceSlug, projectId)}/recalculate/`, {})
+  async recalculate(
+    workspaceSlug: string,
+    projectId: string,
+    options: { planVersion?: number; pull?: boolean } = {}
+  ): Promise<IPlanResult & { tasks: number; links: number; pull: boolean }> {
+    return this.post(`${this.basePath(workspaceSlug, projectId)}/recalculate/`, {
+      plan_version: options.planVersion,
+      pull: options.pull ?? false,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

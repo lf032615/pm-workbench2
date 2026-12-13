@@ -177,6 +177,10 @@ class PlanViolation:
     link: PlanLink = None
 
 
+class PlanOscillationError(Exception):
+    """依赖形成环，日期会来回翻转。调用方必须整批放弃，不能写半成品。"""
+
+
 @dataclass
 class PlanResult:
     tasks: list = field(default_factory=list)
@@ -196,9 +200,9 @@ def _boundary(link, source, calendar):
     lag = link.lag_days
 
     if link.relation_type == "FS":
-        if lag == 0:
-            return "start", calendar.next_working(source.finish + ONE_DAY)
-        return "start", calendar.next_working(calendar.shift(source.finish, lag))
+        # MS Project: FS 的 Lag 从"完成日的下一个工作日"起算，0 天也跨过周末。
+        base = calendar.next_working(source.finish + ONE_DAY)
+        return "start", base if lag == 0 else calendar.next_working(calendar.shift(base, lag))
 
     if link.relation_type == "SS":
         return "start", calendar.next_working(calendar.shift(source.start, lag))
@@ -207,7 +211,9 @@ def _boundary(link, source, calendar):
         return "finish", calendar.prev_working(calendar.shift(source.finish, lag))
 
     if link.relation_type == "SF":
-        return "finish", calendar.prev_working(calendar.shift(source.start, lag))
+        # 后置完成日必须早于前置开始日；Lag 从"严格的前一个工作日"起算。
+        base = calendar.prev_working(source.start - ONE_DAY)
+        return "finish", base if lag == 0 else calendar.prev_working(calendar.shift(base, lag))
 
     raise ValueError(f"不支持的依赖类型：{link.relation_type}")
 
@@ -227,7 +233,16 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
 
     original = {task.id: (task.start, task.finish) for task in tasks}
     violations = []
-    seen_signatures = set()
+
+    def signature():
+        return tuple(
+            (task.id, task.start, task.finish)
+            for task in sorted(tasks, key=lambda item: item.id)
+            if not task.summary
+        )
+
+    # 入场状态也算一帧：否则 A→B→A 的两轮环会被当成"从未见过"而多跑一轮。
+    seen_signatures = {signature()}
     touch_count = {}
     change_budget = max(8, 4 * max(1, len(links)))
     oscillated = False
@@ -307,18 +322,21 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None):
         if oscillated:
             break
 
-        signature = tuple(
-            (task.id, task.start, task.finish)
-            for task in sorted(tasks, key=lambda item: item.id)
-            if not task.summary
-        )
-        if signature in seen_signatures:
-            oscillated = True
-            break
-        seen_signatures.add(signature)
-
         if not changed:
             break
+
+        current = signature()
+        if current in seen_signatures:
+            oscillated = True
+            break
+        seen_signatures.add(current)
+
+    if oscillated:
+        # 真环：日期会来回翻转。整批回滚到进入引擎前的状态，绝不写半成品。
+        for task in tasks:
+            previous = original.get(task.id)
+            if previous is not None:
+                task.start, task.finish = previous
 
     changes = []
     for task in tasks:

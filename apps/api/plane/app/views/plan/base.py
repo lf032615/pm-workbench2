@@ -23,6 +23,7 @@ from plane.app.serializers.plan import (
 from plane.db.models import Issue, IssueScheduleDependency, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
 from plane.utils.plan_mspdi import build_mspdi
+from plane.utils.plan_schedule import PlanOscillationError
 from plane.utils.plan_service import (
     apply_reschedule,
     build_batch_payload,
@@ -48,6 +49,15 @@ def _empty_result():
     """Stand-in result for writes that move no dates (e.g. deleting an edge)."""
 
     return SimpleNamespace(changes=[], violations=[], oscillated=False, rounds=0)
+
+
+def _oscillation_response(project_id):
+    """环导致日期来回翻转：整批不落库，回 409 让客户端刷新后重来。"""
+
+    return Response(
+        {"error": CYCLE_ERROR_MESSAGE, "version": plan_version(project_id), "oscillated": True},
+        status=status.HTTP_409_CONFLICT,
+    )
 
 
 def _guard_version(request, project_id):
@@ -152,30 +162,34 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
             project_id=project_id, source_issue=source, target_issue=target, deleted_at__isnull=True
         ).first()
 
-        with transaction.atomic():
-            dependency, created = IssueScheduleDependency.objects.update_or_create(
-                project_id=project_id,
-                source_issue=source,
-                target_issue=target,
-                deleted_at__isnull=True,
-                defaults={
-                    "relation_type": data["relation_type"],
-                    "lag_days": data["lag_days"],
-                    "created_by": request.user,
-                },
-            )
-            result = apply_reschedule(project_id, allow_pull=data["relation_type"] == "SF")
-            batch_id = record_batch(
-                project_id,
-                "dependency_create",
-                build_batch_payload(
-                    result,
-                    _issue_map(project_id),                    delete_ids=[dependency.id] if created else [],
-                    restore=[dependency_snapshot(existing)] if existing else [],
-                ),
-                user=request.user,
-            )
-            version = bump_plan_version(project_id)
+        try:
+            with transaction.atomic():
+                dependency, created = IssueScheduleDependency.objects.update_or_create(
+                    project_id=project_id,
+                    source_issue=source,
+                    target_issue=target,
+                    deleted_at__isnull=True,
+                    defaults={
+                        "relation_type": data["relation_type"],
+                        "lag_days": data["lag_days"],
+                        "created_by": request.user,
+                    },
+                )
+                result = apply_reschedule(project_id, allow_pull=data["relation_type"] == "SF")
+                batch_id = record_batch(
+                    project_id,
+                    "dependency_create",
+                    build_batch_payload(
+                        result,
+                        _issue_map(project_id),
+                        delete_ids=[dependency.id] if created else [],
+                        restore=[dependency_snapshot(existing)] if existing else [],
+                    ),
+                    user=request.user,
+                )
+                version = bump_plan_version(project_id)
+        except PlanOscillationError:
+            return _oscillation_response(project_id)
 
         return Response(
             {
@@ -215,18 +229,21 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
         lag_days = data.get("lag_days", dependency.lag_days)
         before = dependency_snapshot(dependency)
 
-        with transaction.atomic():
-            dependency.relation_type = relation_type
-            dependency.lag_days = lag_days
-            dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
-            result = apply_reschedule(project_id, allow_pull=relation_type == "SF")
-            batch_id = record_batch(
-                project_id,
-                "dependency_update",
-                build_batch_payload(result, _issue_map(project_id), restore=[before]),
-                user=request.user,
-            )
-            version = bump_plan_version(project_id)
+        try:
+            with transaction.atomic():
+                dependency.relation_type = relation_type
+                dependency.lag_days = lag_days
+                dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
+                result = apply_reschedule(project_id, allow_pull=relation_type == "SF")
+                batch_id = record_batch(
+                    project_id,
+                    "dependency_update",
+                    build_batch_payload(result, _issue_map(project_id), restore=[before]),
+                    user=request.user,
+                )
+                version = bump_plan_version(project_id)
+        except PlanOscillationError:
+            return _oscillation_response(project_id)
 
         return Response(
             {
@@ -324,21 +341,26 @@ class IssuePredecessorsEndpoint(BaseAPIView):
             ).select_related("source_issue", "target_issue")
         ]
 
-        with transaction.atomic():
-            created = save_expression(issue, predecessors)
-            result = apply_reschedule(project_id, allow_pull="SF" in {item.relation_type for item in predecessors})
-            batch_id = record_batch(
-                project_id,
-                "expression",
-                build_batch_payload(
-                    result,
-                    _issue_map(project_id),
-                    delete_ids=[item.id for item in created],
-                    restore=previous,
-                ),
-                user=request.user,
-            )
-            version = bump_plan_version(project_id)
+        try:
+            with transaction.atomic():
+                created = save_expression(issue, predecessors)
+                result = apply_reschedule(
+                    project_id, allow_pull="SF" in {item.relation_type for item in predecessors}
+                )
+                batch_id = record_batch(
+                    project_id,
+                    "expression",
+                    build_batch_payload(
+                        result,
+                        _issue_map(project_id),
+                        delete_ids=[item.id for item in created],
+                        restore=previous,
+                    ),
+                    user=request.user,
+                )
+                version = bump_plan_version(project_id)
+        except PlanOscillationError:
+            return _oscillation_response(project_id)
 
         return Response(
             {
@@ -387,7 +409,7 @@ class ProjectPlanExportEndpoint(BaseAPIView):
 
 
 class ProjectPlanRecalculateEndpoint(BaseAPIView):
-    """Recompute the whole project plan (the only path allowed to pull rows earlier)."""
+    """重算整项目计划。默认只往后推；显式传 ``pull=true`` 才允许压实浮时（整项目重排）。"""
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def post(self, request, slug, project_id):
@@ -395,24 +417,31 @@ class ProjectPlanRecalculateEndpoint(BaseAPIView):
         if stale:
             return stale
 
+        allow_pull = bool(request.data.get("pull", False))
         tasks, links, _ = load_plan(project_id)
-        result = apply_reschedule(project_id, allow_pull=True)
 
         batch_id = None
-        if result.changes:
-            batch_id = record_batch(
-                project_id,
-                "reschedule",
-                build_batch_payload(result, _issue_map(project_id)),
-                user=request.user,
-            )
+        try:
+            with transaction.atomic():
+                result = apply_reschedule(project_id, allow_pull=allow_pull)
+                if result.changes:
+                    batch_id = record_batch(
+                        project_id,
+                        "reschedule",
+                        build_batch_payload(result, _issue_map(project_id)),
+                        user=request.user,
+                    )
+                version = bump_plan_version(project_id) if batch_id else plan_version(project_id)
+        except PlanOscillationError:
+            return _oscillation_response(project_id)
 
         return Response(
             {
                 "tasks": len(tasks),
                 "links": len(links),
                 "batch_id": str(batch_id) if batch_id else None,
-                "version": bump_plan_version(project_id) if batch_id else plan_version(project_id),
+                "version": version,
+                "pull": allow_pull,
                 **_serialise_result(result),
             },
             status=status.HTTP_200_OK,
