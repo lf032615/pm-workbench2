@@ -38,11 +38,23 @@ from ..base import BaseAPIView
 VALID_FIELD_TYPES = {choice[0] for choice in FIELD_TYPE_CHOICES}
 
 # 左栏自带列的默认布局：名称始终存在，其余可按用户增删。
-BUILTIN_COLUMN_KEYS = ("name", "predecessors", "duration", "assignees", "dates")
+# 列 key 与前端 plan-columns.ts 的字典一一对应；新增内置列两边都要登记。
+BUILTIN_COLUMN_KEYS = (
+    "name",
+    "wbs",
+    "start_date",
+    "target_date",
+    "assignees",
+    "state",
+    "priority",
+    "predecessors",
+    "duration",
+    "dates",
+)
 DEFAULT_COLUMNS = [
     {"key": "name", "width": 200, "visible": True},
     {"key": "predecessors", "width": 96, "visible": True},
-    {"key": "duration", "width": 64, "visible": True},
+    {"key": "duration", "width": 80, "visible": True},
 ]
 
 

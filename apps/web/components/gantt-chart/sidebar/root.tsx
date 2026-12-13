@@ -6,6 +6,7 @@
 
 import type { RefObject } from "react";
 import { useState } from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { useTranslation } from "@plane/i18n";
@@ -21,6 +22,7 @@ import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // constants
 import { GANTT_SELECT_GROUP, HEADER_HEIGHT, SIDEBAR_WIDTH } from "../constants";
+import { getPlanColumnAlign, getPlanColumnLabel } from "./plan-columns";
 import { PlanColumnsMenu } from "./plan-columns-menu";
 
 type Props = {
@@ -59,7 +61,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
 
   const isGroupSelectionEmpty = selectionHelpers.isGroupSelected(GANTT_SELECT_GROUP) === "empty";
   const { workspaceSlug, projectId } = useParams();
-  const { getFields, getColumns, saveColumns } = useProjectPlan();
+  const { getFields, getColumns, saveColumns, fetchFieldValues } = useProjectPlan();
   const currentProjectId = projectId ? String(projectId) : "";
   const fieldById: Record<string, { name: string }> = {};
   getFields(currentProjectId).forEach((field) => {
@@ -71,16 +73,18 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
         .filter((column) => column.key !== "name" && column.visible)
         .map((column) => ({
           ...column,
-          name:
-            column.key === "predecessors"
-              ? "前置任务"
-              : column.key === "duration"
-                ? t("common.duration")
-                : (fieldById[column.key.split(":")[1]]?.name ?? "字段"),
+          name: getPlanColumnLabel(column.key, fieldById[column.key.split(":")[1]]?.name),
         }))
     : [];
 
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
+
+  // 一次把本屏工作项的字段值拉齐：单元格只读缓存，避免每行各发一次请求。
+  const issueIdsKey = blockIds.join(",");
+  useEffect(() => {
+    if (!showPredecessorColumn || !workspaceSlug || !currentProjectId || !issueIdsKey) return;
+    void fetchFieldValues(String(workspaceSlug), currentProjectId, issueIdsKey.split(",")).catch(() => undefined);
+  }, [issueIdsKey, showPredecessorColumn, workspaceSlug, currentProjectId, fetchFieldValues]);
 
   const handleDropOn = async (targetKey: string) => {
     const sourceKey = draggingKey;
@@ -113,7 +117,7 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
       variant={ERowVariant.HUGGING}
     >
       <Row
-        className="group/list-header sticky top-0 z-10 box-border flex flex-shrink-0 items-end justify-between gap-2 border-b border-subtle-1 bg-surface-1 pr-4 pb-2 text-body-xs-medium text-tertiary"
+        className="group/list-header sticky top-0 z-20 box-border flex flex-shrink-0 items-end justify-between gap-2 border-b border-subtle-1 bg-surface-1 pr-7 pb-2 text-body-xs-medium text-tertiary"
         style={{
           height: `${HEADER_HEIGHT}px`,
         }}
@@ -135,14 +139,15 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
           )}
           <h6>{title}</h6>
         </div>
-        <div className="flex flex-shrink-0 items-center gap-2">
+        <div className="flex flex-shrink-0 items-center gap-0">
           {orderedColumns.map((column) => (
             <div
               key={column.key}
               draggable
               title={`${column.name}（拖拽调整列顺序）`}
               className={cn(
-                "flex cursor-grab items-center overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
+                "flex cursor-grab items-center gap-1 overflow-hidden rounded-xs px-1 hover:bg-layer-transparent-hover active:cursor-grabbing",
+                getPlanColumnAlign(column.key) === "right" ? "justify-end text-right" : "justify-start text-left",
                 draggingKey === column.key && "opacity-50"
               )}
               style={{ width: `${column.width}px` }}
@@ -163,8 +168,13 @@ export const GanttChartSidebar = observer(function GanttChartSidebar(props: Prop
               <h6 className="truncate">{column.name}</h6>
             </div>
           ))}
-          {showPredecessorColumn && <PlanColumnsMenu />}
         </div>
+        {/* 按钮绝对定位在表头右内边距里：不占列宽，行与表头的列才不会错位 */}
+        {showPredecessorColumn && (
+          <div className="absolute right-1 bottom-2">
+            <PlanColumnsMenu />
+          </div>
+        )}
       </Row>
 
       <Row variant={ERowVariant.HUGGING} className="h-max min-h-full bg-surface-1">

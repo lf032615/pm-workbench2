@@ -178,7 +178,9 @@ export class ProjectPlanService extends APIService {
     projectId: string,
     issueIds: string[]
   ): Promise<{ values: TCustomFieldValueMap }> {
-    return this.get(`${this.basePath(workspaceSlug, projectId)}/field-values/`, { issue_ids: issueIds.join(",") })
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/field-values/`, {
+      params: { issue_ids: issueIds.join(",") },
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

@@ -8,7 +8,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 // plane imports
-import type { IGanttBlock } from "@plane/types";
+import type { IGanttBlock, TIssue } from "@plane/types";
 import { Row } from "@plane/blocks/layout";
 import { setToast } from "@plane/blocks/toast";
 import { cn } from "@plane/utils";
@@ -17,11 +17,22 @@ import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { IssueGanttSidebarBlock } from "@/components/issues/issue-layouts/gantt/blocks";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useMember } from "@/hooks/store/use-member";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
+import { useProjectState } from "@/hooks/store/use-project-state";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 // local imports
 import { BLOCK_HEIGHT, GANTT_SELECT_GROUP } from "../../constants";
+import { getPlanColumnAlign } from "../plan-columns";
+
+const PRIORITY_LABELS: Record<string, string> = {
+  urgent: "紧急",
+  high: "高",
+  medium: "中",
+  low: "低",
+  none: "无",
+};
 
 type Props = {
   block: IGanttBlock;
@@ -39,6 +50,8 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   // store hooks
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
   const { getIsIssuePeeked } = useIssueDetail();
+  const { getStateById } = useProjectState();
+  const { getUserDetails } = useMember();
   const {
     getExpressionForSequence,
     savePredecessors,
@@ -95,6 +108,13 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const isBlockComplete = !!block?.start_date && !!block?.target_date;
   const duration = isBlockComplete ? getNumberOfDaysFromPosition(block?.position?.width) : undefined;
 
+  const issue = block.data as Partial<TIssue> & { id: string };
+  const issueState = issue.state_id ? getStateById(issue.state_id) : undefined;
+  const assigneeNames = (issue.assignee_ids ?? [])
+    .map((memberId) => getUserDetails(memberId)?.display_name)
+    .filter((name): name is string => Boolean(name));
+  const priorityLabel = PRIORITY_LABELS[issue.priority ?? ""] ?? "—";
+
   const handleSavePredecessors = async () => {
     const nextExpression = predecessorDraft.trim();
     setIsEditingPredecessors(false);
@@ -149,7 +169,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     >
       <Row
         className={cn(
-          "group flex w-full items-center gap-2 bg-layer-transparent pr-4 hover:bg-layer-transparent-hover",
+          "group flex w-full items-center gap-2 bg-layer-transparent pr-7 hover:bg-layer-transparent-hover",
           {
             "bg-layer-transparent-hover": isBlockHoveredOn,
             "bg-accent-primary/5 hover:bg-accent-primary/10": isIssueSelected,
@@ -175,16 +195,99 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             />
           </div>
         )}
-        <div className="flex h-full flex-grow items-center justify-between gap-2 truncate">
-          <div className="flex-grow truncate">
+        <div className="flex h-full flex-grow items-center gap-0 truncate">
+          <div className="flex-grow truncate pr-2">
             <IssueGanttSidebarBlock issueId={block.data.id} isEpic={isEpic} />
           </div>
           {orderedCells.map((column) => {
             const widthStyle = { width: `${column.width}px` };
+            const cellClass = cn(
+              "flex flex-shrink-0 items-center px-1 text-body-xs-regular",
+              getPlanColumnAlign(column.key) === "right" ? "justify-end text-right" : "justify-start text-left"
+            );
+
+            if (column.key === "start_date" || column.key === "target_date") {
+              const raw = column.key === "start_date" ? issue.start_date : issue.target_date;
+              const text = raw ? String(raw).slice(0, 10) : "—";
+              return (
+                <div
+                  key={column.key}
+                  className={cn(cellClass, text === "—" ? "text-tertiary" : "text-secondary")}
+                  style={widthStyle}
+                >
+                  <span className="truncate">{text}</span>
+                </div>
+              );
+            }
+
+            if (column.key === "assignees") {
+              const first = assigneeNames[0];
+              const label = first ? (assigneeNames.length > 1 ? `${first} +${assigneeNames.length - 1}` : first) : "—";
+              return (
+                <div
+                  key={column.key}
+                  className={cn(cellClass, first ? "text-secondary" : "text-tertiary")}
+                  style={widthStyle}
+                >
+                  <span className="truncate" title={assigneeNames.join("、")}>
+                    {label}
+                  </span>
+                </div>
+              );
+            }
+
+            if (column.key === "state") {
+              return (
+                <div key={column.key} className={cellClass} style={widthStyle}>
+                  {issueState ? (
+                    <span className="flex min-w-0 items-center gap-1.5 text-secondary">
+                      <span
+                        className="size-2 flex-shrink-0 rounded-full"
+                        style={{ backgroundColor: issueState.color }}
+                      />
+                      <span className="truncate" title={issueState.name}>
+                        {issueState.name}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-tertiary">—</span>
+                  )}
+                </div>
+              );
+            }
+
+            if (column.key === "priority") {
+              return (
+                <div
+                  key={column.key}
+                  className={cn(
+                    cellClass,
+                    issue.priority && issue.priority !== "none" ? "text-secondary" : "text-tertiary"
+                  )}
+                  style={widthStyle}
+                >
+                  <span className="truncate">{priorityLabel}</span>
+                </div>
+              );
+            }
+
+            if (column.key === "wbs") {
+              // WBS 编号尚未在界面派生（目前只在 MSPDI 导出里算），先按占位显示，避免误导。
+              return (
+                <div
+                  key={column.key}
+                  className={cn(cellClass, "text-tertiary")}
+                  style={widthStyle}
+                  title="WBS 编号暂只在导出中生成"
+                >
+                  —
+                </div>
+              );
+            }
 
             if (column.key === "predecessors") {
               return (
-                <div key={column.key} className="flex flex-shrink-0 items-center justify-end" style={widthStyle}>
+                <div key={column.key} className={cn(cellClass, "justify-end")} style={widthStyle}>
                   {isEditingPredecessors ? (
                     <input
                       ref={predecessorInputRef}
@@ -227,11 +330,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
 
             if (column.key === "duration") {
               return (
-                <div
-                  key={column.key}
-                  className="flex flex-shrink-0 items-center justify-end text-body-xs-regular text-secondary"
-                  style={widthStyle}
-                >
+                <div key={column.key} className={cn(cellClass, "justify-end text-secondary")} style={widthStyle}>
                   {duration ? (
                     <span>
                       {duration} day{duration > 1 ? "s" : ""}
@@ -246,7 +345,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             if (!field) return null;
 
             return (
-              <div key={column.key} className="flex flex-shrink-0 items-center" style={widthStyle}>
+              <div key={column.key} className={cellClass} style={widthStyle}>
                 <PlanFieldCell
                   type={field.field_type}
                   options={field.options}
