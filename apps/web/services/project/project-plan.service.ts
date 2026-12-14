@@ -18,9 +18,11 @@ import type {
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
   IPlanResult,
+  IPlanTaskModeResult,
   TCustomFieldType,
   TCustomFieldValueMap,
   TPlanConstraint,
+  TPlanTaskMode,
 } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -116,6 +118,23 @@ export class ProjectPlanService extends APIService {
   ): Promise<IPlanConstraintResult> {
     return this.patch(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/constraint/`, {
       constraint,
+      plan_version: planVersion,
+    })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async updateTaskMode(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    taskMode: TPlanTaskMode,
+    planVersion?: number
+  ): Promise<IPlanTaskModeResult> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/task-mode/`, {
+      task_mode: taskMode,
       plan_version: planVersion,
     })
       .then((response) => response?.data)

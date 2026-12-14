@@ -8,6 +8,9 @@ export type TPlanRelationType = "FS" | "SS" | "FF" | "SF";
 
 export type TPlanConstraint = "ASAP" | "SNET";
 
+/** MS Project 的 Task Mode：自动计划的行由引擎排，手动计划的行保留人填的日期。 */
+export type TPlanTaskMode = "AUTO" | "MANUAL";
+
 export interface IPlanDependency {
   id: string;
   source_issue: string;
@@ -29,6 +32,8 @@ export interface IPlanDependencyListResponse {
   outline?: Record<string, string>;
   /** `sequence id -> "SNET"`，只有锁了开始日的工作项才出现，未出现即 ASAP。 */
   constraints?: Record<string, string>;
+  /** `sequence id -> "MANUAL"`，只有手动计划的行才出现，未出现即 AUTO。 */
+  modes?: Record<string, string>;
 }
 
 export interface IPlanChange {
@@ -78,6 +83,13 @@ export interface IPlanConstraintResult {
   constraint: TPlanConstraint;
   anchor: string | null;
   constraints: Record<string, string>;
+  version?: number;
+}
+
+/** PATCH 计划模式的回包。 */
+export interface IPlanTaskModeResult {
+  task_mode: TPlanTaskMode;
+  modes: Record<string, string>;
   version?: number;
 }
 

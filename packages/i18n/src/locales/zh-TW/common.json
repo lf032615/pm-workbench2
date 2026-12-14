@@ -926,6 +926,7 @@
     "priority": "優先級",
     "predecessors": "前置任務",
     "duration": "持續時間",
-    "constraint": "開始約束"
+    "constraint": "開始約束",
+    "task_mode": "計畫模式"
   }
 }

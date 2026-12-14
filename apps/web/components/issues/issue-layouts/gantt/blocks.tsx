@@ -19,6 +19,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useProject } from "@/hooks/store/use-project";
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
@@ -28,6 +29,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 import { WorkItemPreviewCard } from "../../preview-card";
 import { getBlockViewDetails } from "../utils";
 import type { GanttStoreType } from "./base-gantt-root";
+import { useIssueHierarchy } from "./hierarchy-context";
 
 type Props = {
   issueId: string;
@@ -50,9 +52,16 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { isMobile } = usePlatformOS();
   const { handleRedirection } = useIssuePeekOverviewRedirection(isEpic);
   const { sidebarWidth } = useTimeLineChartStore();
+  const { childIdsByParent } = useIssueHierarchy();
+  const { getTaskMode } = useProjectPlan();
 
   // derived values
   const issueDetails = getIssueById(issueId);
+  const isSummaryRow = (childIdsByParent[issueId]?.length ?? 0) > 0;
+  const planTaskMode =
+    issueDetails?.project_id && issueDetails.sequence_id
+      ? getTaskMode(issueDetails.project_id, issueDetails.sequence_id)
+      : "AUTO";
   const stateDetails =
     issueDetails && getProjectStates(issueDetails?.project_id)?.find((state) => state?.id == issueDetails?.state_id);
 
@@ -61,6 +70,28 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const handleIssuePeekOverview = () => handleRedirection(workspaceSlug, issueDetails, isMobile);
 
   const duration = findTotalDaysInRange(issueDetails?.start_date, issueDetails?.target_date) || 0;
+
+  // 汇总行画成 MS Project 的托架：一条横线 + 两端下垂的短竖，跟普通任务条一眼区分开。
+  if (isSummaryRow) {
+    return (
+      // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
+      <div
+        id={`issue-${issueId}`}
+        className="relative flex h-full w-full cursor-pointer items-center gap-2 text-secondary"
+        onClick={handleIssuePeekOverview}
+      >
+        <div className="relative h-2 w-full flex-shrink-0">
+          <div className="absolute inset-x-0 top-0 h-[3px] rounded-[1px] bg-current" />
+          <div className="absolute top-0 left-0 h-2 w-[3px] rounded-[1px] bg-current" />
+          <div className="absolute top-0 right-0 h-2 w-[3px] rounded-[1px] bg-current" />
+        </div>
+        <span className="flex-shrink-0 truncate text-body-xs-medium text-tertiary" title={issueDetails?.name ?? ""}>
+          {issueDetails?.name}
+          {planTaskMode === "MANUAL" ? "（手动）" : ""}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <Popover>

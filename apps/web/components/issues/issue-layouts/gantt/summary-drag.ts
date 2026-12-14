@@ -53,14 +53,17 @@ export const getShiftInDays = (issue: Partial<TIssue> | undefined, update: TDate
  * 汇总行（有子项的行）被拖动时，MS Project 的语义是**整组平移**：
  * 位移量加到每个叶子上，父项自己的日期交给服务端按子项重新汇总。
  * 这里只算叶子，是因为中间层同样会被服务端的父链重算覆盖，写进去也是白写。
+ *
+ * 手动计划的父项例外：它自己就有日期，拖它就是挪自己，子项不动。
  */
 export const expandSummaryUpdate = (
   update: TDateUpdate,
   issueMap: Record<string, TIssue | undefined>,
-  childIdsByParent: Record<string, string[] | undefined>
+  childIdsByParent: Record<string, string[] | undefined>,
+  isManual: (issueId: string) => boolean = () => false
 ): TDateUpdate[] => {
   const descendants = collectDescendantIds(update.id, childIdsByParent);
-  if (!descendants.length) return [update];
+  if (!descendants.length || isManual(update.id)) return [update];
 
   const delta = getShiftInDays(issueMap[update.id], update);
   if (!delta) return [];

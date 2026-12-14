@@ -17,9 +17,11 @@ import type {
   IPlanDependencyWriteResult,
   IPlanPredecessorResult,
   IPlanResult,
+  IPlanTaskModeResult,
   TCustomFieldType,
   TCustomFieldValueMap,
   TPlanConstraint,
+  TPlanTaskMode,
 } from "@plane/types";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // store
@@ -35,6 +37,8 @@ type TProjectPlanState = {
   outline: Record<string, string>;
   /** `sequence id -> "SNET"`：只有锁了开始日的工作项才在这张表里。 */
   constraints: Record<string, string>;
+  /** `sequence id -> "MANUAL"`：只有手动计划的行才在这张表里，缺省即自动。 */
+  modes: Record<string, string>;
   /** 最近一次写入产生的冲突：左栏红字与红色虚线都读这里。 */
   conflicts: IPlanConflict[];
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
@@ -54,6 +58,7 @@ const emptyState = (): TProjectPlanState => ({
   expressions: {},
   outline: {},
   constraints: {},
+  modes: {},
   conflicts: [],
   version: 0,
   fields: [],
@@ -86,6 +91,13 @@ export interface IPlanStore {
   getExpressions: (projectId: string) => Record<string, string>;
   getOutline: (projectId: string, sequenceId: number) => string;
   getConstraint: (projectId: string, sequenceId: number) => TPlanConstraint;
+  getTaskMode: (projectId: string, sequenceId: number) => TPlanTaskMode;
+  setTaskMode: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    taskMode: TPlanTaskMode
+  ) => Promise<IPlanTaskModeResult>;
   getConflicts: (projectId: string) => IPlanConflict[];
   getConflictForSequence: (projectId: string, sequenceId: number) => IPlanConflict | null;
   isDependencyConflicted: (projectId: string, dependencyId: string) => boolean;
@@ -204,6 +216,9 @@ export class ProjectPlanStore implements IPlanStore {
   getConstraint = (projectId: string, sequenceId: number): TPlanConstraint =>
     this.planByProject[projectId]?.constraints?.[String(sequenceId)] === "SNET" ? "SNET" : "ASAP";
 
+  getTaskMode = (projectId: string, sequenceId: number): TPlanTaskMode =>
+    this.planByProject[projectId]?.modes?.[String(sequenceId)] === "MANUAL" ? "MANUAL" : "AUTO";
+
   getConflicts = (projectId: string) => this.planByProject[projectId]?.conflicts ?? [];
 
   getConflictForSequence = (projectId: string, sequenceId: number) =>
@@ -232,6 +247,7 @@ export class ProjectPlanStore implements IPlanStore {
         state.expressions = response.expressions ?? {};
         state.outline = response.outline ?? {};
         state.constraints = response.constraints ?? {};
+        state.modes = response.modes ?? {};
         state.version = response.version ?? state.version;
         state.loaded = true;
         state.loading = false;
@@ -332,6 +348,19 @@ export class ProjectPlanStore implements IPlanStore {
     ).then((result) => {
       runInAction(() => {
         this.ensureState(projectId).constraints = result?.constraints ?? {};
+      });
+      return result;
+    });
+
+  /**
+   * 切一行的计划模式（AUTO｜MANUAL）：手动计划的行保留人填的日期，引擎只提示不推动。
+   */
+  setTaskMode = (workspaceSlug: string, projectId: string, issueId: string, taskMode: TPlanTaskMode) =>
+    this.write<IPlanTaskModeResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.updateTaskMode(workspaceSlug, projectId, issueId, taskMode, planVersion)
+    ).then((result) => {
+      runInAction(() => {
+        this.ensureState(projectId).modes = result?.modes ?? {};
       });
       return result;
     });

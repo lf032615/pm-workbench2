@@ -271,6 +271,30 @@ class TestCascade:
         assert result.violations[0].task_id == 2
         assert "汇总行" in result.violations[0].message
 
+    def test_manual_task_is_not_pushed(self):
+        # 手动计划的行日期是人填的：依赖只记录不推动，但要报冲突说明为什么没动。
+        tasks = [
+            PlanTask(id=1, start=date(2027, 1, 4), finish=date(2027, 1, 8)),
+            PlanTask(id=2, start=date(2027, 1, 11), finish=date(2027, 1, 12), manual=True),
+        ]
+        result = reschedule(tasks, [PlanLink(1, 2, "FS", 0)], allow_pull=True)
+
+        assert tasks[1].start == date(2027, 1, 11)
+        assert result.changes == []
+        assert len(result.violations) == 1
+        assert "手动计划" in result.violations[0].message
+
+    def test_manual_task_still_drives_its_successors(self):
+        # 手动行自己是固定锚点：它的日期不动，但后继照样按它算。
+        tasks = [
+            PlanTask(id=1, start=date(2027, 1, 4), finish=date(2027, 1, 8), manual=True),
+            PlanTask(id=2, start=date(2027, 1, 4), finish=date(2027, 1, 5)),
+        ]
+        reschedule(tasks, [PlanLink(1, 2, "FS", 0)])
+
+        assert tasks[0].start == date(2027, 1, 4)
+        assert tasks[1].start == date(2027, 1, 11)
+
 
 @pytest.mark.unit
 class TestSummaryPersistence:
@@ -326,3 +350,18 @@ class TestSummaryPersistence:
 
         assert parent.start == date(2027, 1, 11)
         assert parent.finish == date(2027, 1, 12)
+
+    def test_manual_parent_keeps_its_own_dates(self):
+        # 手动计划的父项不进汇总：MS Project 里手动摘要任务就是可以自己填日期。
+        parent = PlanTask(id=1, start=MON, finish=date(2027, 1, 2), manual=True)
+        child = PlanTask(id=2, parent_id=1, start=date(2027, 1, 11), finish=date(2027, 1, 20))
+        tasks = [parent, child]
+        before = {task.id: (task.start, task.finish) for task in tasks}
+
+        rollup_summaries(tasks)
+        changes = collect_summary_changes(tasks, before)
+
+        assert parent.summary is True
+        assert parent.start == MON
+        assert parent.finish == date(2027, 1, 2)
+        assert changes == []

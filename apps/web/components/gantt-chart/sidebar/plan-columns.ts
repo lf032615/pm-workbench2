@@ -30,6 +30,7 @@ export const PLAN_BUILTIN_COLUMNS: TPlanColumnMeta[] = [
   { key: "predecessors", labelKey: "gantt_column.predecessors", label: "前置任务", width: 96, align: "right" },
   { key: "duration", labelKey: "gantt_column.duration", label: "持续时间", width: 80, align: "right" },
   { key: "constraint", labelKey: "gantt_column.constraint", label: "开始约束", width: 88, align: "left" },
+  { key: "task_mode", labelKey: "gantt_column.task_mode", label: "计划模式", width: 76, align: "left" },
 ];
 
 export const PLAN_BUILTIN_COLUMN_MAP: Record<string, TPlanColumnMeta> = PLAN_BUILTIN_COLUMNS.reduce(
@@ -58,11 +59,7 @@ export const getPlanSidebarWidth = (columns: { width: number }[], minimum: numbe
       columns.reduce((total, column) => total + (column.width ?? 0), 0)
   );
 
-export const getPlanColumnLabel = (
-  key: string,
-  translate?: (key: string) => string,
-  fieldName?: string
-) => {
+export const getPlanColumnLabel = (key: string, translate?: (key: string) => string, fieldName?: string) => {
   const meta = PLAN_BUILTIN_COLUMN_MAP[key];
   if (!meta) return fieldName ?? "字段";
   if (!translate) return meta.label;

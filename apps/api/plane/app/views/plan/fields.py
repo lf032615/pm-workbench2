@@ -52,11 +52,13 @@ BUILTIN_COLUMN_KEYS = (
     "predecessors",
     "duration",
     "constraint",
+    "task_mode",
 )
 DEFAULT_COLUMNS = [
     {"key": "name", "width": 200, "visible": True},
     {"key": "predecessors", "width": 96, "visible": True},
     {"key": "duration", "width": 80, "visible": True},
+    {"key": "task_mode", "width": 76, "visible": True},
 ]
 
 

@@ -926,6 +926,7 @@
     "priority": "优先级",
     "predecessors": "前置任务",
     "duration": "持续时间",
-    "constraint": "开始约束"
+    "constraint": "开始约束",
+    "task_mode": "计划模式"
   }
 }

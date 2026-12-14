@@ -132,6 +132,9 @@ class PlanTask:
     # 里程碑只在明确标记时成立：Plane 里“开始=截止”是**一天**的任务，
     # 不是零工期里程碑（导出成 0 工期会让人在 Project 里看到错的任务类型）。
     milestone: bool = False
+    # 手动计划（MS Project 的 Task Mode = Manually Scheduled）：日期由人填，引擎不推不拉，
+    # 父项也不再由子项汇总。
+    manual: bool = False
     parent_id: int = None
     name: str = ""
 
@@ -256,9 +259,12 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
 
     # 指向汇总行的关系永远排不动它（汇总日期由子项回滚而来），但静默跳过会让人以为"SS 没生效"。
     # 这里先统一报一次冲突，让画布和 toast 能说清原因，而不是悄悄不动。
+    # 手动计划的行同理：日期是人填的，引擎只提示不动手。
     for link in links:
         target = by_id.get(link.target)
-        if target is not None and target.summary:
+        if target is None:
+            continue
+        if target.summary and not target.manual:
             violations.append(
                 PlanViolation(
                     task_id=target.id,
@@ -266,6 +272,17 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                     message=(
                         f"Task {target.id} 是汇总行，日期由子项汇总，{link.relation_type} 不会移动它；"
                         "请在子项上建关系，或直接拖动子项"
+                    ),
+                )
+            )
+        elif target.manual:
+            violations.append(
+                PlanViolation(
+                    task_id=target.id,
+                    link=link,
+                    message=(
+                        f"Task {target.id} 是手动计划，日期不会被自动调整，{link.relation_type} 只记录不推动；"
+                        "改成自动计划或手工挪它"
                     ),
                 )
             )
@@ -290,7 +307,7 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
         for link in links:
             source = by_id.get(link.source)
             target = by_id.get(link.target)
-            if not source or not target or target.summary:
+            if not source or not target or target.summary or target.manual:
                 continue
             if not source.start or not source.finish:
                 continue
@@ -310,12 +327,13 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                 and boundary < target.finish
                 and not can_pull(target.id)
             ):
-                if source.summary:
+                if source.summary or source.manual:
+                    reason = "汇总行" if source.summary else "手动计划"
                     violations.append(
                         PlanViolation(
                             task_id=source.id,
                             link=link,
-                            message=(f"Task {source.id} 是汇总行，日期由子项汇总，SF 无法把它的开始日往后顶"),
+                            message=f"Task {source.id} 是{reason}，日期不会被自动调整，SF 无法把它的开始日往后顶",
                         )
                     )
                     continue
@@ -423,7 +441,7 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
 
     changes = []
     for task in tasks:
-        if task.summary:
+        if task.summary or task.manual:
             continue
         old_start, old_finish = original.get(task.id, (None, None))
         if old_start == task.start and old_finish == task.finish:
@@ -454,7 +472,7 @@ def collect_summary_changes(tasks, before):
 
     changes = []
     for task in tasks:
-        if not task.summary:
+        if not task.summary or task.manual:
             continue
         old = before.get(task.id)
         if old is None or old == (task.start, task.finish):
@@ -493,6 +511,9 @@ def rollup_summaries(tasks):
             return
         for child in children:
             rollup(child, depth + 1)
+        if task.manual:
+            # 手动计划的父项保留自己填的日期（MS Project 里手动摘要任务就是这样）。
+            return
         starts = [child.start for child in children if child.start]
         finishes = [child.finish for child in children if child.finish]
         task.start = min(starts) if starts else None

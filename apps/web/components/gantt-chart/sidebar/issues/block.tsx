@@ -64,6 +64,8 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     getOutline,
     getConstraint,
     setConstraint,
+    getTaskMode,
+    setTaskMode,
     getConflictForSequence,
     savePredecessors,
     undoBatch,
@@ -92,6 +94,29 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const sequenceId = (block?.data as { sequence_id?: number } | undefined)?.sequence_id ?? 0;
   // 有子项 = 汇总行：日期由子项汇总、不能锁开始日（MS Project 自动计划口径）。
   const isSummaryRow = (childIdsByParent[block?.id ?? ""]?.length ?? 0) > 0;
+  const planTaskMode = projectId ? getTaskMode(projectId, sequenceId) : "AUTO";
+  // 手动计划的汇总行自己就有日期，日期格照旧可编辑。
+  const isDerivedSummary = isSummaryRow && planTaskMode === "AUTO";
+
+  const handleToggleTaskMode = async () => {
+    if (!projectId || !workspaceSlug) return;
+    const next = planTaskMode === "MANUAL" ? "AUTO" : "MANUAL";
+    try {
+      await setTaskMode(String(workspaceSlug), projectId, block.id, next);
+      setToast({
+        type: "success",
+        title: next === "MANUAL" ? "已改为手动计划" : "已改回自动计划",
+        message:
+          next === "MANUAL" ? "这行的日期不再被依赖推动，父项也不按子项汇总" : "这行重新交给引擎排期，父项按子项汇总",
+      });
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "计划模式未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    }
+  };
   const predecessorExpression = projectId ? getExpressionForSequence(projectId, sequenceId) : "";
   const planConstraint = projectId ? getConstraint(projectId, sequenceId) : "ASAP";
   const rowConflict = projectId ? getConflictForSequence(projectId, sequenceId) : null;
@@ -99,7 +124,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const handleToggleConstraint = async (event: React.MouseEvent) => {
     event.stopPropagation();
     if (!projectId || !workspaceSlug) return;
-    if (isSummaryRow) {
+    if (isDerivedSummary) {
       setToast({
         type: "warning",
         title: "汇总行不能锁定开始日",
@@ -296,8 +321,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             if (column.key === "start_date" || column.key === "target_date") {
               const raw = column.key === "start_date" ? issue.start_date : issue.target_date;
               const fieldLabel = column.key === "start_date" ? "开始日期" : "截止日期";
-              if (isSummaryRow) {
-                // 汇总行的日期是派生值：能看不能改，改子项它自己会跟着变。
+              if (isDerivedSummary) {
                 return (
                   <div key={column.key} className={cellClass} style={widthStyle}>
                     <span
@@ -477,10 +501,36 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
               );
             }
 
+            if (column.key === "task_mode") {
+              const manual = planTaskMode === "MANUAL";
+              return (
+                <div key={column.key} className={cellClass} style={widthStyle}>
+                  <button
+                    type="button"
+                    title={
+                      manual
+                        ? "手动计划：日期由人填，依赖只提示不推动；父项不按子项汇总。点击改回自动"
+                        : "自动计划：日期由引擎按依赖排，父项按子项汇总。点击改为手动"
+                    }
+                    className={cn(
+                      "max-w-full truncate rounded-xs px-1 py-0.5 text-body-xs-regular hover:bg-layer-transparent-hover",
+                      manual ? "text-warning-primary" : "text-tertiary"
+                    )}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void handleToggleTaskMode();
+                    }}
+                  >
+                    {manual ? "🖐 手动" : "⚙ 自动"}
+                  </button>
+                </div>
+              );
+            }
+
             if (column.key === "constraint") {
               const locked = planConstraint === "SNET";
-              if (isSummaryRow) {
-                // 汇总行的开始日由子项汇总，锁它没有锚点可锁，写进去也不会生效。
+              if (isDerivedSummary) {
+                // 自动计划汇总行的开始日由子项汇总，锁它没有锚点可锁，写进去也不会生效。
                 return (
                   <div key={column.key} className={cellClass} style={widthStyle}>
                     <span

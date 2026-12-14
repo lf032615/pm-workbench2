@@ -38,6 +38,7 @@ from plane.utils.plan_service import (
     plan_version,
     record_batch,
     save_expression,
+    task_mode_map,
     undo_batch,
     would_create_cycle,
 )
@@ -153,6 +154,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 "expressions": dependency_map(project_id),
                 "outline": outline_map(project_id),
                 "constraints": constraint_map(project_id),
+                "modes": task_mode_map(project_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
@@ -442,10 +444,15 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
         issue = self._get_issue(slug, project_id, issue_id)
         if constraint == "SNET" and not issue.start_date:
             return Response({"error": "先给这个工作项填上开始日期，再锁定"}, status=status.HTTP_400_BAD_REQUEST)
-        if constraint == "SNET" and Issue.objects.filter(parent=issue, archived_at__isnull=True).exists():
-            # 汇总行的起始日由子项汇总，锁它没有锚点可锁，写进去也永远不生效。
+        is_manual = (issue.plan_task_mode or "AUTO") == "MANUAL"
+        if (
+            constraint == "SNET"
+            and not is_manual
+            and Issue.objects.filter(parent=issue, archived_at__isnull=True).exists()
+        ):
+            # 自动计划的汇总行起始日由子项汇总，锁它没有锚点可锁，写进去也永远不生效。
             return Response(
-                {"error": "这是汇总行，开始日由子项汇总，不能锁定；请锁具体的子项"},
+                {"error": "这是汇总行，开始日由子项汇总，不能锁定；请锁具体的子项，或把它改成手动计划"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -459,6 +466,60 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
                 "constraint": constraint,
                 "anchor": issue.start_date.isoformat() if issue.start_date else None,
                 "constraints": constraint_map(project_id),
+                "version": version,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class IssuePlanTaskModeEndpoint(BaseAPIView):
+    """Read / write the AUTO｜MANUAL task mode of one work item.
+
+    MS Project 的 Task Mode：自动计划的行由引擎按依赖排；手动计划的行保留人填的日期，
+    依赖只提示不推动，父项也不再由子项汇总。
+    """
+
+    def _get_issue(self, slug, project_id, issue_id):
+        return get_object_or_404(
+            Issue,
+            pk=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=True,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id, issue_id):
+        issue = self._get_issue(slug, project_id, issue_id)
+        return Response(
+            {"task_mode": issue.plan_task_mode or "AUTO"},
+            status=status.HTTP_200_OK,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def patch(self, request, slug, project_id, issue_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
+        mode = str(request.data.get("task_mode") or "").upper()
+        if mode not in ("AUTO", "MANUAL"):
+            return Response({"error": "只支持 AUTO 或 MANUAL"}, status=status.HTTP_400_BAD_REQUEST)
+
+        issue = self._get_issue(slug, project_id, issue_id)
+        # 转成手动却没有日期的话，这一行会从甘特上消失；先挡住，让人把日期填上再切。
+        if mode == "MANUAL" and not (issue.start_date and issue.target_date):
+            return Response({"error": "先填上开始和截止日期，再改成手动计划"}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            issue.plan_task_mode = mode
+            issue.save(update_fields=["plan_task_mode", "updated_at"])
+            version = bump_plan_version(project_id)
+
+        return Response(
+            {
+                "task_mode": mode,
+                "modes": task_mode_map(project_id),
                 "version": version,
             },
             status=status.HTTP_200_OK,

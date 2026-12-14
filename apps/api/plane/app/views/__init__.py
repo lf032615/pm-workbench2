@@ -281,6 +281,7 @@ from .wiki.base import WorkspaceWikiPageEndpoint
 
 from .plan.base import (
     IssuePlanConstraintEndpoint,
+    IssuePlanTaskModeEndpoint,
     IssuePredecessorsEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,

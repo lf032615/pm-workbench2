@@ -152,6 +152,13 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         choices=(("ASAP", "As soon as possible"), ("SNET", "Start no earlier than")),
         default="ASAP",
     )
+    # MS Project 的 Task Mode：自动计划的行由引擎按依赖排，手动计划的行保留用户填的日期。
+    # 父项在手动模式下也可以有自己的日期，不再强制由子项汇总。
+    plan_task_mode = models.CharField(
+        max_length=8,
+        choices=(("AUTO", "Auto scheduled"), ("MANUAL", "Manually scheduled")),
+        default="AUTO",
+    )
     assignees = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

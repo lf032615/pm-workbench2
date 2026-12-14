@@ -145,7 +145,7 @@ def main():
     default_keys = [column["key"] for column in response.data.get("columns", [])]
     check(
         "GET columns default",
-        response.status_code == 200 and default_keys == ["name", "predecessors", "duration"],
+        response.status_code == 200 and default_keys == ["name", "predecessors", "duration", "task_mode"],
         f"{default_keys}",
     )
 
@@ -430,6 +430,81 @@ def main():
         "parent goes back to unscheduled when its last child is gone",
         parent_issue.start_date is None and parent_issue.target_date is None,
         f"{parent_issue.start_date}..{parent_issue.target_date}",
+    )
+
+    # --- task mode: manual rows keep their own dates ---------------------
+    manual_issue = Issue.objects.create(
+        name="手动目标",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        start_date=today + timedelta(days=20),
+        target_date=today + timedelta(days=22),
+    )
+    driver_issue = Issue.objects.create(
+        name="手动驱动",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        start_date=today + timedelta(days=30),
+        target_date=today + timedelta(days=34),
+    )
+    response = client.patch(
+        f"{base}/work-items/{manual_issue.id}/task-mode/",
+        {"task_mode": "MANUAL", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH task mode MANUAL",
+        response.status_code == 200 and response.data.get("modes", {}).get(str(manual_issue.sequence_id)) == "MANUAL",
+        f"{response.status_code} {response.content[:200]}",
+    )
+
+    response = client.get(f"{base}/dependencies/")
+    check(
+        "GET dependencies carries modes",
+        response.data.get("modes", {}).get(str(manual_issue.sequence_id)) == "MANUAL",
+        f"{response.data.get('modes')}",
+    )
+
+    response = client.get(f"{base}/export/")
+    check(
+        "export marks the manual row",
+        b"<Manual>1</Manual>" in response.content,
+        response.content[:200],
+    )
+
+    manual_start = Issue.objects.get(pk=manual_issue.id).start_date
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(driver_issue.id),
+            "target_issue_id": str(manual_issue.id),
+            "relation_type": "FS",
+            "lag_days": 0,
+            "plan_version": plan_version_now(client, base),
+        },
+        format="json",
+    )
+    conflicts = (response.data or {}).get("conflicts", [])
+    check(
+        "FS into a manual row reports a conflict instead of moving it",
+        response.status_code in (200, 201)
+        and any("手动计划" in (item.get("message") or "") for item in conflicts)
+        and Issue.objects.get(pk=manual_issue.id).start_date == manual_start,
+        f"{response.status_code} conflicts={conflicts}",
+    )
+
+    response = client.patch(
+        f"{base}/work-items/{manual_issue.id}/task-mode/",
+        {"task_mode": "AUTO", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH task mode back to AUTO",
+        response.status_code == 200
+        and str(manual_issue.sequence_id) not in (response.data.get("modes") or {}),
+        f"{response.status_code} {response.data.get('modes') if response.status_code == 200 else response.content[:200]}",
     )
 
     # --- teardown -------------------------------------------------------

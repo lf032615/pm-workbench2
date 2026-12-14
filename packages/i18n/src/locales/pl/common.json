@@ -926,6 +926,7 @@
     "priority": "Priority",
     "predecessors": "Predecessors",
     "duration": "Duration",
-    "constraint": "Start constraint"
+    "constraint": "Start constraint",
+    "task_mode": "Tryb zadania"
   }
 }

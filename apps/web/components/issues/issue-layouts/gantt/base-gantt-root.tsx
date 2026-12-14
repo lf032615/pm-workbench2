@@ -57,7 +57,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
   const { initGantt } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { version: planVersion, bumpVersion: bumpPlanVersion, recalculate } = useProjectPlan();
+  const { version: planVersion, bumpVersion: bumpPlanVersion, recalculate, getTaskMode } = useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -123,7 +123,14 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
       }[]
     ) => {
       // 父项（汇总行）没有自己的日期：拖它等于整组平移，位移写进叶子，父项交给服务端汇总。
-      const expandedUpdates = updates.flatMap((update) => expandSummaryUpdate(update, issueMap, childIdsByParent));
+      // 手动计划的父项例外，它自己的日期就是真的，拖它只挪自己。
+      const isManualRow = (issueId: string) => {
+        const sequenceId = issueMap[issueId]?.sequence_id;
+        return sequenceId ? getTaskMode(String(projectId), sequenceId) === "MANUAL" : false;
+      };
+      const expandedUpdates = updates.flatMap((update) =>
+        expandSummaryUpdate(update, issueMap, childIdsByParent, isManualRow)
+      );
       if (!expandedUpdates.length) return Promise.resolve();
       return issues
         .updateIssueDates(workspaceSlug.toString(), expandedUpdates, projectId.toString())

@@ -76,6 +76,7 @@ def load_plan(project_id):
             "target_date",
             "parent_id",
             "plan_constraint",
+            "plan_task_mode",
             "parent__sequence_id",
         )
     )
@@ -90,6 +91,7 @@ def load_plan(project_id):
             finish=issue.target_date,
             constraint=issue.plan_constraint or "ASAP",
             summary=issue.sequence_id in parent_sequences,
+            manual=(issue.plan_task_mode or "AUTO") == "MANUAL",
             parent_id=issue.parent.sequence_id if issue.parent_id else None,
             name=issue.name,
         )
@@ -165,6 +167,19 @@ def constraint_map(project_id):
         "sequence_id", "plan_constraint"
     )
     return {str(sequence_id): constraint for sequence_id, constraint in rows}
+
+
+def task_mode_map(project_id):
+    """``sequence id -> "MANUAL"``，只有手动计划的行才在这张表里。
+
+    与 ``constraint_map`` 同一个口径：前端默认按"自动"渲染，只有偏离默认的行才下行，
+    省得每个项目都把全量行传一遍。
+    """
+
+    rows = Issue.objects.filter(
+        project_id=project_id, archived_at__isnull=True, plan_task_mode="MANUAL"
+    ).values_list("sequence_id", flat=True)
+    return {str(sequence_id): "MANUAL" for sequence_id in rows}
 
 
 def outline_map(project_id):
@@ -316,21 +331,23 @@ def rollup_summary_from(parent, max_depth=32):
     for _ in range(max_depth):
         if not current:
             return
-        children = list(
-            Issue.objects.filter(
-                parent=current,
-                archived_at__isnull=True,
-            ).values_list("start_date", "target_date")
-        )
-        starts = [start for start, _ in children if start]
-        finishes = [finish for _, finish in children if finish]
-        new_start = min(starts) if starts else None
-        new_finish = max(finishes) if finishes else None
-        if current.start_date == new_start and current.target_date == new_finish:
-            # 这一层没变，祖先也不会有变化。
-            return
-        Issue.objects.filter(pk=current.pk).update(start_date=new_start, target_date=new_finish)
-        current.start_date, current.target_date = new_start, new_finish
+        if (current.plan_task_mode or "AUTO") != "MANUAL":
+            children = list(
+                Issue.objects.filter(
+                    parent=current,
+                    archived_at__isnull=True,
+                ).values_list("start_date", "target_date")
+            )
+            starts = [start for start, _ in children if start]
+            finishes = [finish for _, finish in children if finish]
+            new_start = min(starts) if starts else None
+            new_finish = max(finishes) if finishes else None
+            if current.start_date == new_start and current.target_date == new_finish:
+                # 这一层没变，祖先也不会有变化。
+                return
+            Issue.objects.filter(pk=current.pk).update(start_date=new_start, target_date=new_finish)
+            current.start_date, current.target_date = new_start, new_finish
+        # 手动计划的父项保留自己填的日期，但它自己的父项仍要按它现在的位置汇总。
         current = Issue.objects.filter(pk=current.parent_id).first() if current.parent_id else None
 
 

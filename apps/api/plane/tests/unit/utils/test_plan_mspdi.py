@@ -59,6 +59,23 @@ def test_outline_numbers_follow_the_parent_chain():
     assert "<Summary>1</Summary>" in document
 
 
+def test_manual_task_mode_is_exported_next_to_the_name():
+    # MSPDI 的 <Task> 是严格顺序：<Manual> 必须紧跟 <Name>、在 <Type> 之前，否则 Project 拒收。
+    document = build_mspdi(
+        [PlanTask(id=9, start=date(2027, 1, 11), finish=date(2027, 1, 12), name="手工", manual=True)],
+        [],
+    )
+
+    assert "<Manual>1</Manual>" in document
+    assert document.index("<Name>手工</Name>") < document.index("<Manual>1</Manual>") < document.index("<Type>")
+
+
+def test_auto_task_mode_is_exported_as_zero():
+    document = build_mspdi([PlanTask(id=9, start=date(2027, 1, 11), finish=date(2027, 1, 12), name="自动")], [])
+
+    assert "<Manual>0</Manual>" in document
+
+
 def test_one_day_task_is_not_a_milestone():
     # 开始=截止 在 Plane 里就是一天的任务：8 小时工期、Milestone=0。
     document = build_mspdi([PlanTask(id=9, start=date(2027, 1, 11), finish=date(2027, 1, 11), name="发布")], [])

@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.45 |
+| 版本 | v1.46 |
 | 日期 | 2026-12-14 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -3429,3 +3429,42 @@ MS Project 自动计划模式下，摘要任务的日期是**派生值**：开�
 **28.25.7 未纳入本批**
 
 `task_mode: auto | manual` 还没做——那是 MS Project 的 Task Mode，需要新字段、migration、左栏开关与导出 `<Manual>`，属于新增能力，等确认范围后再动。摘要条的视觉区分（MS Project 的黑色托架）也还没做。
+
+### 28.26 Task Mode 与摘要条视觉（v1.46）
+
+MS Project 的父任务逻辑有两根支柱：父项日期是派生值（§28.25 已对齐），以及每个任务可以选择**自动计划 / 手动计划**。这一节补上第二根，并给汇总条一个能一眼认出的样子。
+
+**28.26.1 数据模型**
+
+`Issue.plan_task_mode`：`AUTO`（默认）｜`MANUAL`，migration `0136_issue_plan_task_mode`。与 `plan_constraint` 同构——它描述的是"这行的日期归谁管"，不是又一份日期副本。
+
+**28.26.2 引擎语义**
+
+- `PlanTask.manual`；`reschedule` 遇到手动计划的目标行直接跳过，但**照旧报一条冲突**：「Task N 是手动计划，日期不会被自动调整，FS 只记录不推动；改成自动计划或手工挪它」。静默不动最难排查，所以宁可多说一句。
+- 手动计划的行仍然**可以作为前置驱动别人**：它是固定锚点，后继照它的日期算。SF 反向顶前置时，如果前置是手动行，同样只报冲突不移动。
+- `rollup_summaries` / `rollup_summary_from`：手动计划的父项**不进汇总**，保留人填的日期；但它自己的父项仍按它现在的位置汇总。
+- 写护栏按模式放行：自动计划的汇总行照旧拒绝 PATCH 日期与 SNET；手动计划的汇总行两者都允许。
+
+**28.26.3 接口**
+
+- `GET /plan/dependencies/` 增加 `modes: { sequenceId: "MANUAL" }`，只在偏离默认时下行，和 `constraints` 一个口径。
+- `PATCH /plan/work-items/{issue_id}/task-mode/` 切换模式，带 `plan_version` 锁；转成手动但没填日期时返回 400（否则这行会从甘特上消失）。
+
+**28.26.4 导出**
+
+MSPDI 增加 `<Manual>1</Manual>`。位置有讲究：MSPDI 的 `<Task>` 是严格顺序，`Manual` 必须紧跟 `<Name>`、在 `<Type>` 之前（用 MPXJ 写一份探针 XML 确认过），否则 Project 会拒收。
+
+**28.26.5 左栏与画布**
+
+- 新增内置列 `task_mode`（计划模式）：`⚙ 自动`／`🖐 手动`，点一下即切换并 toast 说明后果；后端 `BUILTIN_COLUMN_KEYS` 与前端 `PLAN_BUILTIN_COLUMNS` 两边都登记，默认可见。
+- 只读门控从"有子项"收紧成"有子项且自动"：手动计划的父项日期格重新可编辑，"开始约束"列也恢复可用。
+- 拖拽：拖自动汇总行仍是整组平移；拖手动父项只挪自己（它的日期是真的）。
+- 甘特条：汇总行改画 MS Project 式**托架**——一条横线加两端下垂的短竖，用 `bg-current` 跟随主题，名字贴在托架右侧；手动计划的父项后缀「（手动）」。
+
+**28.26.6 验证**
+
+`plan_api_smoke.py` 新增 5 条：切手动、`modes` 下行、导出带 `<Manual>1</Manual>`、FS 指向手动行报冲突且日期不变、切回自动后从 `modes` 消失（全绿，共 50 条）。单测 73 条通过，新增「手动行不被推」「手动行仍驱动后继」「手动父项不进汇总」「Manual 紧跟 Name」「自动行写 Manual=0」。`tsc --noEmit`、`react-router build` 通过；`@plane/i18n` 22 个 locale 同步补齐 `gantt_column.task_mode`（`sync:check` 全绿）。导出的 2222 项目 XML 用 MPXJ 回读正常（5 个任务、父项 12-01～12-25 汇总正确）。
+
+**28.26.7 还没做**
+
+手动计划行与子项日期不一致时，MS Project 会打红色波浪提示；我们暂时不做这个标记。摘要条托架的观感需要真实窗口确认。

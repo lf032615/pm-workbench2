@@ -175,8 +175,11 @@ class IssueCreateSerializer(BaseSerializer):
         # 有子项的行是汇总行：日期由子项汇总出来（MS Project 自动计划口径），
         # 直接写会立刻被重算覆盖，所以在这里就拒掉并说明原因。
         if self.instance is not None and {"start_date", "target_date"} & set(attrs.keys()):
-            if Issue.objects.filter(parent_id=self.instance.id, archived_at__isnull=True).exists():
-                raise serializers.ValidationError({"error": "这是汇总行，日期由子项汇总；请改子项的日期"})
+            is_manual = (getattr(self.instance, "plan_task_mode", None) or "AUTO") == "MANUAL"
+            if not is_manual and Issue.objects.filter(
+                parent_id=self.instance.id, archived_at__isnull=True
+            ).exists():
+                raise serializers.ValidationError({"error": "这是汇总行，日期由子项汇总；请改子项的日期，或把它改成手动计划"})
 
         # A milestone or release must belong to the same project as the work item (no cross-project IDs)
         project_id = self.context.get("project_id")

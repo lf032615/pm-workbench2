@@ -266,6 +266,7 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
         # 只认显式里程碑标记：开始=截止是一天任务，不是零工期里程碑。
         milestone = bool(getattr(task, "milestone", False))
         summary = any(other.parent_id == task.id for other in ordered)
+        manual = bool(getattr(task, "manual", False))
         uid = uid_by_id[task.id]
 
         lines.extend(
@@ -274,6 +275,9 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
                 f"      <UID>{uid}</UID>",
                 f"      <ID>{uid}</ID>",
                 f"      <Name>{escape(task.name or f'任务 {task.id}')}</Name>",
+                # Task Mode：手动计划的行在 Project 里打开后也不会被自动重排。
+                # 位置有讲究：MSPDI 的 <Task> 是严格顺序，Manual 紧跟 Name、在 Type 之前。
+                f"      <Manual>{1 if manual else 0}</Manual>",
                 "      <Type>1</Type>",
                 "      <IsNull>0</IsNull>",
                 f"      <CreateDate>{created}</CreateDate>",
@@ -292,6 +296,8 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
                 "      <Estimated>0</Estimated>",
                 f"      <Milestone>{1 if milestone else 0}</Milestone>",
                 f"      <Summary>{1 if summary else 0}</Summary>",
+                # Task Mode：手动计划的行在 Project 里打开后也不会被自动重排。
+                f"      <Manual>{1 if manual else 0}</Manual>",
                 "      <Critical>0</Critical>",
                 "      <IsSubproject>0</IsSubproject>",
                 "      <ExternalTask>0</ExternalTask>",
