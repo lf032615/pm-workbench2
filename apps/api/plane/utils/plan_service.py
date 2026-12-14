@@ -315,6 +315,9 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_id
         allowed = None
 
     calendar = build_working_calendar(project_id)
+    # 汇总行日期是派生值：先记下库里的旧值，不然「连到汇总行整组平移」之后
+    # 新旧一样，汇总行的新日期就写不回库了。
+    summary_before = {task.id: (task.start, task.finish) for task in tasks if task.summary}
     # 项目计划起点：允许 pull 把任务提前，但不能把整份计划拉到早于现有最早开始日，
     # 否则一次拖动就能把项目开工日改到历史里去。
     starts = [task.start for task in tasks if task.start]
@@ -331,7 +334,6 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_id
         # 引擎已把内存里的日期回滚到进入前，这里不再写库，交给视图转成冲突响应。
         raise PlanOscillationError(CYCLE_ERROR_MESSAGE)
 
-    summary_before = {task.id: (task.start, task.finish) for task in result.tasks if task.summary}
     rollup_summaries(result.tasks)
     result.changes.extend(collect_summary_changes(result.tasks, summary_before))
 
@@ -385,6 +387,21 @@ def schedule_metrics(issue):
         "total_slack_days": metrics.total_slack if metrics else None,
         "critical": metrics.critical if metrics else None,
         "reason": reason,
+    }
+
+
+def project_float_map(project_id):
+    """整份计划的浮动时间表：``sequence id -> {total_slack_days, critical}``。
+
+    甘特条要靠它把关键任务标红；一次算全项目，避免每行一个请求。
+    汇总行、手动计划行、没日期的行都不在表里（MS Project 同口径）。
+    """
+
+    tasks, links, _ = load_plan(project_id)
+    calendar = build_working_calendar(project_id)
+    return {
+        str(task_id): {"total_slack_days": value.total_slack, "critical": value.critical}
+        for task_id, value in compute_float(tasks, links, calendar).items()
     }
 
 
@@ -473,7 +490,11 @@ def promote_children_of(issues):
     doomed_ids = {issue.id for issue in doomed}
     parent_of = {issue.id: issue.parent_id for issue in doomed}
     # 批量删除里可能有子项也选了，但它们未必在同一个 QuerySet 上取过 parent_id，缺的补查一次。
-    missing = [issue_id for issue_id, parent in parent_of.items() if parent and parent in doomed_ids and parent not in parent_of]
+    missing = [
+        issue_id
+        for issue_id, parent in parent_of.items()
+        if parent and parent in doomed_ids and parent not in parent_of
+    ]
     if missing:
         parent_of.update(dict(Issue.objects.filter(pk__in=missing).values_list("id", "parent_id")))
 

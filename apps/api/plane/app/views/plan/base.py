@@ -23,7 +23,7 @@ from plane.app.serializers.plan import (
 from plane.db.models import Issue, IssueScheduleDependency, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
 from plane.utils.plan_mspdi import build_mspdi
-from plane.utils.plan_schedule import PlanOscillationError, rollup_summaries
+from plane.utils.plan_schedule import PlanChange, PlanOscillationError, rollup_summaries
 from plane.utils.plan_service import (
     apply_reschedule,
     build_batch_payload,
@@ -38,6 +38,7 @@ from plane.utils.plan_service import (
     milestone_map,
     outline_map,
     plan_version,
+    project_float_map,
     record_batch,
     rollup_parent_chain,
     schedule_metrics,
@@ -160,6 +161,8 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 "constraints": constraint_map(project_id),
                 "modes": task_mode_map(project_id),
                 "milestones": milestone_map(project_id),
+                # 关键路径标红：一次给全项目的浮动时间，前端不再逐行请求。
+                "metrics": project_float_map(project_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
@@ -639,6 +642,9 @@ class IssuePlanDurationEndpoint(BaseAPIView):
             return Response({"error": "先填开始日期，工期才有起点"}, status=status.HTTP_400_BAD_REQUEST)
 
         finish = self._calendar(project_id, issue).finish_from_start(issue.start_date, days)
+        # 这一行是自己改的：先记下旧完成日，撤销才收得回来。
+        # 因为下面直接 save 了 target_date，引擎读到的"改前值"已经是新值，不会出现在 result.changes 里。
+        previous_start, previous_finish = issue.start_date, issue.target_date
 
         try:
             with transaction.atomic():
@@ -646,6 +652,17 @@ class IssuePlanDurationEndpoint(BaseAPIView):
                 issue.save(update_fields=["target_date", "updated_at"])
                 rollup_parent_chain(issue)
                 result = apply_reschedule(project_id)
+                result.changes.insert(
+                    0,
+                    PlanChange(
+                        task_id=issue.sequence_id,
+                        old_start=previous_start,
+                        old_finish=previous_finish,
+                        new_start=issue.start_date,
+                        new_finish=finish,
+                        reason="工期变更",
+                    ),
+                )
                 batch_id = record_batch(
                     project_id,
                     "duration_update",

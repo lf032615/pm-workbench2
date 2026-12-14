@@ -53,7 +53,7 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { handleRedirection } = useIssuePeekOverviewRedirection(isEpic);
   const { sidebarWidth } = useTimeLineChartStore();
   const { childIdsByParent } = useIssueHierarchy();
-  const { getTaskMode, getMilestone } = useProjectPlan();
+  const { getTaskMode, getMilestone, isCritical, getTotalSlack } = useProjectPlan();
 
   // derived values
   const issueDetails = getIssueById(issueId);
@@ -70,6 +70,21 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
     issueDetails && getProjectStates(issueDetails?.project_id)?.find((state) => state?.id == issueDetails?.state_id);
 
   const { blockStyle } = getBlockViewDetails(issueDetails, stateDetails?.color ?? "");
+
+  // 关键路径：MS Project 把关键任务（浮动 0 天）的条整根画红。这里保留条本身的形状与文字，
+  // 只换填充色并加一圈红描边——状态色是 Plane 的既有语义，完全覆盖掉会让人认不出状态。
+  const critical =
+    !!issueDetails?.project_id && !!issueDetails.sequence_id && !isSummaryRow
+      ? isCritical(issueDetails.project_id, issueDetails.sequence_id)
+      : false;
+  const slackDays =
+    issueDetails?.project_id && issueDetails.sequence_id
+      ? getTotalSlack(issueDetails.project_id, issueDetails.sequence_id)
+      : null;
+  const barStyle = critical
+    ? { ...blockStyle, backgroundColor: "rgb(220 38 38)", boxShadow: "inset 0 0 0 1px rgb(153 27 27)" }
+    : blockStyle;
+  const criticalTitle = critical ? `关键任务${slackDays !== null ? `（浮动 ${slackDays} 天）` : ""}` : undefined;
 
   const handleIssuePeekOverview = () => handleRedirection(workspaceSlug, issueDetails, isMobile);
 
@@ -104,7 +119,11 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
         className="relative flex h-full w-full cursor-pointer items-center gap-1.5 overflow-hidden"
         onClick={handleIssuePeekOverview}
       >
-        <span className="size-3 shrink-0 rotate-45 rounded-[1px]" style={blockStyle} title={issueDetails?.name ?? ""} />
+        <span
+          className="size-3 shrink-0 rotate-45 rounded-[1px]"
+          style={barStyle}
+          title={criticalTitle ?? issueDetails?.name ?? ""}
+        />
         <span className="truncate text-body-xs-regular text-primary" title={issueDetails?.name ?? ""}>
           {issueDetails?.name}
         </span>
@@ -122,7 +141,8 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
           <div
             id={`issue-${issueId}`}
             className="space-between relative flex h-full w-full cursor-pointer items-center rounded-sm"
-            style={blockStyle}
+            style={barStyle}
+            title={criticalTitle}
             onClick={handleIssuePeekOverview}
           >
             <div className="absolute top-0 left-0 h-full w-full bg-surface-1/50" />

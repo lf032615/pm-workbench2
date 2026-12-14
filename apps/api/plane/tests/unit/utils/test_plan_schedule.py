@@ -488,3 +488,60 @@ class TestMilestone:
         reschedule(tasks, [PlanLink(1, 2, "FS", 0)], calendar=CAL, pull_ids=[2])
 
         assert tasks[1].start == date(2027, 1, 5)
+
+
+@pytest.mark.unit
+class TestSummaryLinkPush:
+    """连到汇总行 = 连整组：MS Project 会推整组的日期，只报冲突等于连线不生效。"""
+
+    def _tree(self):
+        # 1 是汇总，2/3 是它的两个子项（2 在先）；4 是无关的前置任务，压在 1/13–1/15。
+        parent = PlanTask(id=1, start=MON, finish=date(2027, 1, 6))
+        child_a = PlanTask(id=2, parent_id=1, start=MON, finish=date(2027, 1, 6))
+        child_b = PlanTask(id=3, parent_id=1, start=date(2027, 1, 6), finish=date(2027, 1, 6))
+        blocker = PlanTask(id=4, start=date(2027, 1, 13), finish=date(2027, 1, 15))
+        return [parent, child_a, child_b, blocker]
+
+    def test_fs_into_a_summary_shifts_the_whole_group(self):
+        tasks = self._tree()
+        result = reschedule(tasks, [PlanLink(4, 1, "FS", 0)], calendar=CAL)
+
+        parent, child_a, child_b, _ = tasks
+        # 前置 1/15 完成 → FS 边界是 1/18；整组从 1/4 挪到 1/18，共 10 个工作日。
+        assert child_a.start == date(2027, 1, 18)
+        assert child_b.start == date(2027, 1, 20)
+        assert parent.start == date(2027, 1, 18)
+        assert parent.finish == date(2027, 1, 20)
+        assert result.violations == []
+        assert sorted(change.task_id for change in result.changes) == [2, 3]
+
+    def test_lines_into_a_summary_no_longer_report_a_conflict(self):
+        tasks = self._tree()
+        result = reschedule(tasks, [PlanLink(4, 1, "FS", 0)], calendar=CAL)
+
+        assert not any("汇总行" in violation.message for violation in result.violations)
+
+    def test_manual_child_stays_put_while_the_rest_shifts(self):
+        tasks = self._tree()
+        tasks[2].manual = True  # child_b 是手动计划：人填的日期引擎不动
+        reschedule(tasks, [PlanLink(4, 1, "FS", 0)], calendar=CAL)
+
+        assert tasks[1].start == date(2027, 1, 18)
+        assert tasks[2].start == date(2027, 1, 6)
+
+    def test_empty_group_reports_why_nothing_moved(self):
+        parent = PlanTask(id=1, start=MON, finish=MON)
+        undated_child = PlanTask(id=2, parent_id=1)
+        blocker = PlanTask(id=4, start=date(2027, 1, 13), finish=date(2027, 1, 15))
+        result = reschedule([parent, undated_child, blocker], [PlanLink(4, 1, "FS", 0)], calendar=CAL)
+
+        assert result.violations
+        assert "没有可自动排期的子项" in result.violations[0].message
+
+    def test_pinned_child_blocks_the_group_and_says_why(self):
+        tasks = self._tree()
+        tasks[1].constraint = "SNET"  # child_a 锁了开始日
+        result = reschedule(tasks, [PlanLink(4, 1, "FS", 0)], calendar=CAL)
+
+        assert tasks[1].start == MON
+        assert any("锁定了开始日" in violation.message for violation in result.violations)

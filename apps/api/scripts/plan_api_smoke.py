@@ -651,11 +651,13 @@ def main():
         f"{response.status_code} {response.content[:200]}",
     )
 
+    driver_before = Issue.objects.get(pk=driver_issue.id)
     response = client.patch(
         f"{base}/work-items/{driver_issue.id}/duration/",
         {"duration_days": 5, "plan_version": plan_version_now(client, base)},
         format="json",
     )
+    driver_batch = response.data.get("batch_id")
     driver_after = Issue.objects.get(pk=driver_issue.id)
     check(
         "PATCH duration moves the finish date",
@@ -670,6 +672,19 @@ def main():
         "duration reads back as 5 working days",
         response.data.get("duration_days") == 5,
         f"{response.data}",
+    )
+
+    # 改工期自己也进撤销批次：不然"改完再撤销"会留下改过的工期。
+    response = client.post(
+        f"{base}/batches/{driver_batch}/undo/",
+        {"plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    undone = Issue.objects.get(pk=driver_issue.id)
+    check(
+        "undo restores the finish date changed by duration",
+        response.status_code == 200 and undone.target_date == driver_before.target_date,
+        f"{response.status_code} {undone.target_date} vs {driver_before.target_date}",
     )
 
     # --- 删摘要提子 -------------------------------------------------------
@@ -687,6 +702,60 @@ def main():
         "deleting a summary promotes its children one level",
         response.status_code == 204 and leaf_after is not None and leaf_after.parent_id == grand.id,
         f"{response.status_code} child_parent={getattr(leaf_after, 'parent_id', None)}",
+    )
+
+    # --- 关键路径标红：dependencies 回包带 metrics ------------------------
+    response = client.get(f"{base}/dependencies/")
+    metrics = response.data.get("metrics") or {}
+    check(
+        "GET dependencies carries float metrics",
+        response.status_code == 200 and len(metrics) > 0 and "critical" in next(iter(metrics.values())),
+        f"{list(metrics.items())[:3]}",
+    )
+
+    # --- 连摘要行 = 推整组 -----------------------------------------------
+    summary_parent = Issue.objects.create(
+        name="整组摘要",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        start_date=today + timedelta(days=20),
+        target_date=today + timedelta(days=24),
+    )
+    group_child = Issue.objects.create(
+        name="整组子项",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        parent=summary_parent,
+        start_date=today + timedelta(days=20),
+        target_date=today + timedelta(days=22),
+    )
+    blocker = Issue.objects.create(
+        name="阻塞前置",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        start_date=today + timedelta(days=40),
+        target_date=today + timedelta(days=44),
+    )
+
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(blocker.id),
+            "target_issue_id": str(summary_parent.id),
+            "relation_type": "FS",
+            "lag_days": 0,
+            "plan_version": plan_version_now(client, base),
+        },
+        format="json",
+    )
+    child_after = Issue.objects.get(pk=group_child.id)
+    check(
+        "FS into a summary pushes the whole group",
+        response.status_code in (200, 201) and child_after.start_date >= blocker.target_date,
+        f"{response.status_code} child_start={child_after.start_date} blocker_finish={blocker.target_date}",
     )
 
     # --- teardown -------------------------------------------------------

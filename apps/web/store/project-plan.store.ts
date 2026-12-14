@@ -24,6 +24,7 @@ import type {
   TCustomFieldType,
   TCustomFieldValueMap,
   TPlanConstraint,
+  TPlanFloatMap,
   TPlanTaskMode,
 } from "@plane/types";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
@@ -44,6 +45,8 @@ type TProjectPlanState = {
   modes: Record<string, string>;
   /** `sequence id -> true`：只有被标记成里程碑的行才在这张表里，缺省即普通任务。 */
   milestones: Record<string, boolean>;
+  /** `sequence id -> 浮动`：关键路径标红与属性面板共用同一份，随依赖接口一起下发。 */
+  metrics: TPlanFloatMap;
   /** 最近一次写入产生的冲突：左栏红字与红色虚线都读这里。 */
   conflicts: IPlanConflict[];
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
@@ -65,6 +68,7 @@ const emptyState = (): TProjectPlanState => ({
   constraints: {},
   modes: {},
   milestones: {},
+  metrics: {},
   conflicts: [],
   version: 0,
   fields: [],
@@ -99,6 +103,10 @@ export interface IPlanStore {
   getConstraint: (projectId: string, sequenceId: number) => TPlanConstraint;
   getTaskMode: (projectId: string, sequenceId: number) => TPlanTaskMode;
   getMilestone: (projectId: string, sequenceId: number) => boolean;
+  /** 关键任务（浮动 0 天），甘特条标红用。 */
+  isCritical: (projectId: string, sequenceId: number) => boolean;
+  /** 浮动天数；不适用（汇总/手动/无日期）时为 null。 */
+  getTotalSlack: (projectId: string, sequenceId: number) => number | null;
   setMilestone: (
     workspaceSlug: string,
     projectId: string,
@@ -241,6 +249,13 @@ export class ProjectPlanStore implements IPlanStore {
   getMilestone = (projectId: string, sequenceId: number): boolean =>
     this.planByProject[projectId]?.milestones?.[String(sequenceId)] === true;
 
+  /** 关键任务（浮动 0 天）：甘特条标红读这里；汇总行、手动行、无日期的行恒为 false。 */
+  isCritical = (projectId: string, sequenceId: number): boolean =>
+    this.planByProject[projectId]?.metrics?.[String(sequenceId)]?.critical === true;
+
+  getTotalSlack = (projectId: string, sequenceId: number): number | null =>
+    this.planByProject[projectId]?.metrics?.[String(sequenceId)]?.total_slack_days ?? null;
+
   setMilestone = (workspaceSlug: string, projectId: string, issueId: string, isMilestone: boolean) =>
     this.write<IPlanMilestoneResult>(workspaceSlug, projectId, (planVersion) =>
       planService.updateMilestone(workspaceSlug, projectId, issueId, isMilestone, planVersion)
@@ -287,6 +302,7 @@ export class ProjectPlanStore implements IPlanStore {
         state.constraints = response.constraints ?? {};
         state.modes = response.modes ?? {};
         state.milestones = response.milestones ?? {};
+        state.metrics = response.metrics ?? {};
         state.version = response.version ?? state.version;
         state.loaded = true;
         state.loading = false;

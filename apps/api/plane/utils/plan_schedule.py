@@ -250,6 +250,116 @@ def _boundary(link, source, calendar):
     raise ValueError(f"不支持的依赖类型：{link.relation_type}")
 
 
+def _children_index(tasks):
+    """``parent id -> [direct children]``；汇总行整组平移只在这里找子项。"""
+
+    index = {}
+    for task in tasks:
+        if task.parent_id:
+            index.setdefault(task.parent_id, []).append(task)
+    return index
+
+
+def _descendants(index, root_id):
+    """root 下所有层级的后代，深度优先；遇到环有 64 层保险。"""
+
+    out = []
+    stack = [(child, 1) for child in index.get(root_id, [])]
+    while stack:
+        node, depth = stack.pop()
+        if depth > 64:
+            continue
+        out.append(node)
+        stack.extend((child, depth + 1) for child in index.get(node.id, []))
+    return out
+
+
+def _working_days_forward(calendar, start, end):
+    """从 start 走到 end 要跨多少个工作日；end 不晚于 start 时为 0。"""
+
+    if not (start and end) or end <= start:
+        return 0
+    days = 0
+    cursor = start
+    while cursor < end and days < 4000:
+        cursor = calendar.shift(cursor, 1)
+        days += 1
+    return days
+
+
+def _push_summary_group(target, kind, boundary, index, calendar, violations, link):
+    """把一行汇总当整体任务推：整组后代沿工作日平移，让汇总边界满足依赖。
+
+    MS Project 里汇总任务的日期虽然由子项汇总而来，但给汇总建关系时它表现得像一行普通任务——
+    排程会把**整组**一起往后推。这里按同样口径做：只动自动计划的后代，手动计划的行原地不动
+    （那是人填的日期），整组平移量以汇总行的日历折算。
+    """
+
+    descendants = [
+        task for task in _descendants(index, target.id) if task.start and not task.summary and not task.manual
+    ]
+    if not descendants:
+        violations.append(
+            PlanViolation(
+                task_id=target.id,
+                link=link,
+                message=(
+                    f"Task {target.id} 是汇总行，但组内没有可自动排期的子项，{link.relation_type} 无法推动它；"
+                    "请先给子项排上日期"
+                ),
+            )
+        )
+        return False
+
+    group_calendar = target.calendar or calendar
+    if kind == "start":
+        current = target.start
+        wanted = group_calendar.next_working(boundary)
+    else:
+        current = target.finish
+        wanted = group_calendar.next_working(boundary)
+    if not current or wanted <= current:
+        return False
+
+    delta = _working_days_forward(group_calendar, current, wanted)
+    if delta <= 0:
+        return False
+
+    # 组内有锁了开始日（SNET）的子项时不能只推一半：那会把整组拉开、汇总又弹回原处。
+    # 宁可原地不动并说清原因。
+    pinned = [
+        task
+        for task in descendants
+        if task.constraint == CONSTRAINT_SNET and (task.finish if kind == "finish" else task.start) < wanted
+    ]
+    if pinned:
+        violations.append(
+            PlanViolation(
+                task_id=target.id,
+                link=link,
+                message=(
+                    f"Task {target.id} 组内的 Task {pinned[0].id} 锁定了开始日（{pinned[0].start.isoformat()}），"
+                    f"整组无法整体后移，{link.relation_type} 没有落地；先解锁那一行"
+                ),
+            )
+        )
+        return False
+
+    for task in descendants:
+        task_calendar = task.calendar or calendar
+        task.start = task_calendar.shift(task.start, delta)
+        task.finish = task_calendar.shift(task.finish, delta)
+
+    # 汇总行立即重算，后面的连线才能看到新的边界（最终仍由 rollup_summaries 统一收敛）。
+    if kind == "start":
+        target.start = group_calendar.shift(target.start, delta)
+        target.finish = group_calendar.shift(target.finish, delta) if target.finish else target.finish
+    else:
+        target.finish = group_calendar.shift(target.finish, delta)
+        target.start = group_calendar.shift(target.start, delta) if target.start else target.start
+    return True
+
+
 def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pull_ids=None):
     """Push (and optionally pull) successors until every link is satisfied.
 
@@ -263,6 +373,8 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
     calendar = calendar or WorkingCalendar()
     by_id = {task.id: task for task in tasks}
     allowed_to_pull = frozenset(pull_ids or ())
+    # 汇总行整组平移要按层级找后代，先建一次索引。
+    children_index = _children_index(tasks)
 
     def can_pull(task_id):
         return allow_pull or task_id in allowed_to_pull
@@ -270,27 +382,22 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
     for task in tasks:
         task.resolve(calendar)
 
+    # 汇总行的日期是派生值：入场先滚一遍，否则「连到汇总行」的边界会拿上一轮的旧区间。
+    rollup_summaries(tasks)
+
     original = {task.id: (task.start, task.finish) for task in tasks}
     violations = []
 
-    # 指向汇总行的关系永远排不动它（汇总日期由子项回滚而来），但静默跳过会让人以为"SS 没生效"。
-    # 这里先统一报一次冲突，让画布和 toast 能说清原因，而不是悄悄不动。
+    # 指向汇总行的关系：MS Project 把汇总当一行整体任务，边界不够就把**整组**推过去。
+    # 组内没有可自动排期的子项（全是手动计划或都没日期）时退化成一次冲突提示，
+    # 让人知道为什么画了线却纹丝不动。
     # 手动计划的行同理：日期是人填的，引擎只提示不动手。
     for link in links:
         target = by_id.get(link.target)
         if target is None:
             continue
         if target.summary and not target.manual:
-            violations.append(
-                PlanViolation(
-                    task_id=target.id,
-                    link=link,
-                    message=(
-                        f"Task {target.id} 是汇总行，日期由子项汇总，{link.relation_type} 不会移动它；"
-                        "请在子项上建关系，或直接拖动子项"
-                    ),
-                )
-            )
+            continue
         elif target.manual:
             violations.append(
                 PlanViolation(
@@ -323,7 +430,19 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
         for link in links:
             source = by_id.get(link.source)
             target = by_id.get(link.target)
-            if not source or not target or target.summary or target.manual:
+            if not source or not target:
+                continue
+            if target.manual:
+                continue
+            if target.summary:
+                # 汇总行：整组平移。平移后本组所有行的边界都变了，直接进下一轮重扫，
+                # 免得同一轮里还拿旧边界继续推。
+                if not (source.start and source.finish):
+                    continue
+                kind, boundary = _boundary(link, source, target.calendar or calendar)
+                if _push_summary_group(target, kind, boundary, children_index, calendar, violations, link):
+                    changed = True
+                    break
                 continue
             if not source.start or not source.finish:
                 continue

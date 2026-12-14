@@ -36,6 +36,8 @@ export interface IPlanDependencyListResponse {
   modes?: Record<string, string>;
   /** `sequence id -> true`，只有被标记成里程碑（零工期）的行才出现。 */
   milestones?: Record<string, boolean>;
+  /** `sequence id -> 浮动`，关键任务（浮动 0 天）在甘特条上标红。 */
+  metrics?: TPlanFloatMap;
 }
 
 export interface IPlanChange {
@@ -120,6 +122,15 @@ export interface IPlanMetrics {
   /** 不适用时的原因码，前端据此决定提示文案。 */
   reason: "not_scheduled" | "summary" | "manual" | "no_dates" | null;
 }
+
+/** 一行浮动时间的紧凑形态：甘特条标红只读这两个值。 */
+export interface IPlanFloatEntry {
+  total_slack_days: number;
+  critical: boolean;
+}
+
+/** `sequence id -> 浮动`，随 dependencies 一起下发，避免逐行请求。 */
+export type TPlanFloatMap = Record<string, IPlanFloatEntry>;
 
 export interface IPlanDependencyPayload {
   /** Optimistic-lock token; omitted for the first write of a session. */
