@@ -17,6 +17,7 @@ import type {
   IPlanDependencyPayload,
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
+  IPlanMetrics,
   IPlanPredecessorResult,
   IPlanResult,
   IPlanTaskModeResult,
@@ -121,6 +122,15 @@ export class ProjectPlanService extends APIService {
       constraint,
       plan_version: planVersion,
     })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** 属性面板用的只读派生值：WBS 编号与浮动时间（Total Slack）。 */
+  async getMetrics(workspaceSlug: string, projectId: string, issueId: string): Promise<IPlanMetrics> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/metrics/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

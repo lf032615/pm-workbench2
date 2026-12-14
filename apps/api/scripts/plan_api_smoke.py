@@ -553,6 +553,22 @@ def main():
         response.content[:200],
     )
 
+    response = client.get(f"{base}/work-items/{manual_issue.id}/metrics/")
+    check(
+        "GET metrics explains a manual row",
+        response.status_code == 200 and response.data.get("reason") == "manual",
+        f"{response.status_code} {response.content[:200]}",
+    )
+
+    response = client.get(f"{base}/work-items/{driver_issue.id}/metrics/")
+    check(
+        "GET metrics returns wbs and slack",
+        response.status_code == 200
+        and isinstance(response.data.get("wbs"), str)
+        and isinstance(response.data.get("total_slack_days"), int),
+        f"{response.status_code} {response.content[:200]}",
+    )
+
     manual_start = Issue.objects.get(pk=manual_issue.id).start_date
     response = client.post(
         f"{base}/dependencies/",

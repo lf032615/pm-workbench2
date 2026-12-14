@@ -37,6 +37,7 @@ from plane.utils.plan_service import (
     outline_map,
     plan_version,
     record_batch,
+    schedule_metrics,
     save_expression,
     task_mode_map,
     undo_batch,
@@ -517,6 +518,28 @@ class IssuePlanTaskModeEndpoint(BaseAPIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class IssuePlanMetricsEndpoint(BaseAPIView):
+    """工作项属性面板要的两个只读派生值：WBS 编号与浮动时间（Total Slack）。
+
+    浮动只用于显示，不改日期；汇总行、手动计划行按 MS Project 的口径不单独计浮动，
+    响应里的 ``reason`` 会说明为什么是空值。
+    """
+
+    def _get_issue(self, slug, project_id, issue_id):
+        return get_object_or_404(
+            Issue,
+            pk=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=True,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id, issue_id):
+        issue = self._get_issue(slug, project_id, issue_id)
+        return Response(schedule_metrics(issue), status=status.HTTP_200_OK)
 
 
 class ProjectPlanUndoEndpoint(BaseAPIView):

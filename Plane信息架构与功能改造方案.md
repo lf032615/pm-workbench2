@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.49 |
+| 版本 | v1.50 |
 | 日期 | 2026-12-14 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.50 | 2026-12-14 | ①任务级日历真正进排期（此前只写库、引擎与导出都按项目默认日历）：`PlanTask.calendar` + 依赖边用后置自己的日历、SF 反推用前置自己的日历；导出按任务拆多份 `<Calendar>` 并逐行写 `CalendarUID`，顺带修掉同一 `<Task>` 内 `<Manual>` 写两次。②新增浮动时间（Total Slack）只读派生：`compute_float` 以「尾部余量 → min(后继浮动＋边余量)」收敛，摘要行与手动计划行不计；③WBS 与浮动时间落到工作项属性面板（新增 `GET …/plan/work-items/<id>/metrics/`，前端 `IssuePlanMetricsRows` 两行，关键任务带红色标记，不适用时按原因码出中文说明）。范围裁剪登记：不做后推法作为排程方向、不做从完成日倒排、不做 MSO/MFO/FNLT/ALAP、不做前置任务图形化编辑 tab，工期只要工作日整数天。计划域单测 62 passed、冒烟新增 2 条 metrics 断言全绿、`tsc` 0 错、oxlint 0 error、`sync:check` 20 个语言全 100%。新增 §28.30。 |
 | v1.49 | 2026-12-14 | 甘特连线交互收敛（悬停只留 ×）、四种关系建链后即刻对齐（只对本边后置 pull）、SF 保护①放宽为不夹取；P1 三处 404 全修（dashboards 入口、`/invitations/`、裸 `settings/profile` 路由兜底）；P2 约 15 处汉化补漏，`TODO: Translate here` 清零；P3 删死 state 与裁剪残留变量、`ui-design-runs/` 出库。计划单测 73 passed、冒烟全绿、`tsc` 无错、oxlint 0 error。新增 §28.29。 |
 | v1.41 | 2026-12-13 | 按缺陷审计清单逐条闭环：P1-1（Wiki 项目页走 `ProjectPageService` 并按 `project_ids` 改跳转）、P1-2（撤销校验版本＋逐条比日期，409 带冲突清单不写库）、P1-3（SF 建链只允许本边后置拉早，无关行不再被拽走）、P1-4（调休日导出 `08:0:00` 改 `08:00:00`）；P2-1（日历搜索窗口按 Lag 放大）、P2-2（字段宽度／排序非法值 400）、P2-3（导入未知状态改行错误）、P2-4（父项汇总扩到 PATCH 与导出）、P2-5（`bool("false")` 与 GET 建日历）；P3-2/3/4/5/6/7/8/9。单测 65 条、`manage.py check`、`tsc`、`react-router build` 全过，冒烟新增 3 条撤销断言并全绿。新增 §28.21。 |
 | v1.40 | 2026-12-13 | 计划层接口回归：`plan_api_smoke.py` 断言由 27 条扩到 36 条，新增读模型（`outline`／`constraints`）、开始约束（SNET／ASAP／无开始日 400）、导出的 `<Calendars>` 7 天与 `<ExtendedAttributes>` 中文别名＋字段值；脚本改为跑完自删临时工作区，并清掉历史遗留的 7 个 `smoke-*` 空工作区。跨视图一致性补了数据侧核对（列表接口日期与甘特写库一致），视觉侧仍待真实窗口回归。新增 §28.20。 |
@@ -3611,3 +3612,48 @@ Plane 的 i18n 只覆盖了一部分组件，大量 toast、空状态、校验�
 - 计划接口冒烟 all smoke checks passed
 - `react-router typegen` + `tsc --noEmit` 通过
 - 全量 oxlint：0 errors（原 2 条是我用脚本批量替换时把 `packages/editor` 两个文件的 `n` 写成 `a` 造成的语法错误，已 `git checkout` 还原后改用逐处替换）
+
+### 28.30 任务日历进排期、浮动时间与 WBS 落到属性面板（v1.50）
+
+**28.30.1 任务级日历此前根本没生效**
+
+用户问"任务日历不是属性里加过吗，不起作用吗"，答案是确实不生效——只有甘特底纹按 `calendar_id` 取色块是对的，真正算日期的地方全走项目默认日历：`plan_service.load_plan()` 的 `.only()` 没有 `calendar_id`，`PlanTask` 也没有日历字段，导出每行 `<CalendarUID>` 恒为 1。
+
+修法是把日历跟着任务走：
+
+| 位置 | 改动 |
+| --- | --- |
+| `PlanTask` | 新增 `calendar` 字段 |
+| `reschedule` / `_boundary` | 依赖边一律用**后置自己的日历**算"跳非工作日、由工期反推"，SF 反推前置时用**前置自己的日历** |
+| `plan_service` | 新增 `build_calendar_map(project_id)`（默认日历 + `{calendar_id: WorkingCalendar}`），`load_plan` 逐行注入 `calendar=` |
+| `plan_mspdi` | `_calendar_block()` 参数化，按任务拆多份 `<Calendar>` 并逐行写 `CalendarUID` |
+| 同上 | 顺带修掉同一 `<Task>` 内 `<Manual>` 被写两次 |
+
+单测口径：后继在自己日历上算完成日、7 天日历忽略周末、任务日历覆盖项目日历；导出侧断言"任务拿到自己的 block 与 UID"、"`<Manual>` 每任务只出现一次"。
+
+**28.30.2 浮动时间（Total Slack）只读派生**
+
+用户明确"后推法作为排程方向不做，但浮动时间要显示"。因此排程仍然只前推，另算一次收敛：初始 `slack = max(0, wd(任务完成日 → 项目完成日) - 1)`，再按 `slack[前] = min(slack[前], slack[后] + 边余量)` 迭代到不动。边余量按四种关系分别取 `working_days_between(...) - 2 - lag`，`critical = slack <= 0`。摘要行与手动计划行不参与（MS Project 同口径）。
+
+**28.30.3 WBS 与浮动时间进属性面板**
+
+新增 `GET …/plan/work-items/<issue_id>/metrics/`，返回 `{wbs, wbs_level, total_slack_days, critical, reason}`；`reason` 是原因码（`not_scheduled` / `summary` / `manual` / `no_dates`），文案由前端按语言渲染，不在后端拼中文。前端在 `IssueDetailSidebarSections` 里加 `IssuePlanMetricsRows`：两行只读属性（WBS 编号 / 浮动时间），关键任务带红色「关键任务」标记，浮动为 0 时数字转红，不适用时显示对应的中文原因。取数依赖列了 `parent_id / start_date / target_date / calendar_id / updated_at`，所以改父项、改日期、换日历、换计划模式都会自动刷新。
+
+**28.30.4 范围裁剪登记（用户逐条确认）**
+
+| 项 | 结论 |
+| --- | --- |
+| 后推法作为排程方向 | 不做（只为算浮动做一次只读倒推） |
+| 从完成日倒排 | 不做 |
+| MSO / MFO / FNLT / ALAP 四种约束 | 不做，只保留 ASAP 与 SNET |
+| 前置任务图形化编辑 tab | 不做，改关系仍在左栏「前置任务」单元格 |
+| 工期写法 `2ed` / `1w` / `8h` / `30m` | 不做，只要工作日整数天 |
+| 浮动时间 | 做，显示在工作项属性里 |
+| WBS | 做，显示在工作项属性里 |
+
+**28.30.5 验证**
+
+- 计划域单测 62 passed（`test_plan_schedule.py` + `test_plan_mspdi.py`）
+- 冒烟新增 2 条断言（手动行返回 `reason=manual`、自动行返回字符串 WBS + 整数浮动），`all smoke checks passed`
+- `manage.py check` 无问题；本机真实项目「2222」抽查：汇总行 `reason=summary`、`111123` 浮动 2 天、`231` 浮动 0 天并标 critical，WBS 依次为 `1 / 1.1 / 1.2 / 2 / 3`
+- `tsc --noEmit` 0 错；oxlint 0 error；`sync:check` 20 个语言 100%（新增 10 个 `plan_metrics.*` 键同步补齐）

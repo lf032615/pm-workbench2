@@ -928,5 +928,17 @@
     "duration": "Duration",
     "constraint": "Start constraint",
     "task_mode": "Modo de tarea"
+  },
+  "plan_metrics": {
+    "wbs_label": "WBS",
+    "total_slack_label": "Total slack",
+    "days": "{days} days",
+    "critical_badge": "Critical",
+    "not_scheduled": "Not scheduled",
+    "summary": "Rolled up from children",
+    "manual": "Manually scheduled",
+    "no_dates": "No dates yet",
+    "wbs_hint": "Generated from the work item's position in the outline",
+    "slack_hint": "Working days this item can slip without moving the project finish date; 0 means it is on the critical path"
   }
 }

@@ -524,3 +524,81 @@ def rollup_summaries(tasks):
             rollup(task)
 
     return tasks
+
+
+@dataclass(frozen=True)
+class PlanFloat:
+    """浮动时间（MS Project 的 Total Slack）。
+
+    排程本身仍然只前推；这里再按「总浮动 = min(后继浮动 + 本条边余量)」倒着收敛一次，
+    纯读不改日期——MS Project 也是先排程再算 float，两者不是同一件事。
+    """
+
+    task_id: int
+    total_slack: int
+    critical: bool
+
+
+def _gap_days(link, source, target, calendar):
+    """source 沿这条边还能往后挪多少个工作日而不顶到 target（按各自日历折算）。"""
+
+    if not (source.start and source.finish and target.start and target.finish):
+        return None
+
+    if link.relation_type == "FS":
+        span = calendar.working_days_between(source.finish, target.start)
+    elif link.relation_type == "SS":
+        span = calendar.working_days_between(source.start, target.start)
+    elif link.relation_type == "FF":
+        span = calendar.working_days_between(source.finish, target.finish)
+    elif link.relation_type == "SF":
+        span = calendar.working_days_between(source.start, target.finish)
+    else:
+        return None
+
+    # working_days_between 是含端点的：两端都不算可用，再扣掉 Lag。
+    return span - 2 - int(link.lag_days or 0)
+
+
+def compute_float(tasks, links, calendar=None):
+    """``sequence id -> PlanFloat``；汇总行与手动计划的行不参与（MS Project 同口径）。"""
+
+    calendar = calendar or WorkingCalendar()
+    schedulable = {
+        task.id: task
+        for task in tasks
+        if not task.summary and not task.manual and task.start and task.finish
+    }
+    if not schedulable:
+        return {}
+
+    project_finish = max(task.finish for task in schedulable.values())
+
+    slack = {}
+    for task_id, task in schedulable.items():
+        task_calendar = task.calendar or calendar
+        # 尾部余量：这条链走完到项目完工日之间还剩多少工作日。
+        slack[task_id] = max(0, task_calendar.working_days_between(task.finish, project_finish) - 1)
+
+    # 反向收敛：源行的浮动不能超过「后继浮动 + 这条边的余量」。
+    for _ in range(MAX_ROUNDS):
+        changed = False
+        for link in links:
+            source = schedulable.get(link.source)
+            target = schedulable.get(link.target)
+            if source is None or target is None:
+                continue
+            gap = _gap_days(link, source, target, target.calendar or calendar)
+            if gap is None:
+                continue
+            candidate = slack[target.id] + gap
+            if candidate < slack[source.id]:
+                slack[source.id] = candidate
+                changed = True
+        if not changed:
+            break
+
+    return {
+        task_id: PlanFloat(task_id=task_id, total_slack=value, critical=value <= 0)
+        for task_id, value in slack.items()
+    }

@@ -15,6 +15,7 @@ from plane.utils.plan_schedule import (
     PlanTask,
     WorkingCalendar,
     collect_summary_changes,
+    compute_float,
     reschedule,
     rollup_summaries,
 )
@@ -400,3 +401,55 @@ class TestTaskCalendar:
         # FS 边界是周六（24h 日历的前置完成后紧邻日），后置就该排在周六。
         assert tasks[1].start == date(2027, 1, 9)
         assert len(result.changes) == 1
+
+@pytest.mark.unit
+class TestFloat:
+    """浮动时间（Total Slack）：只读分析，不改日期。"""
+
+    def test_every_row_of_a_single_chain_is_critical(self):
+        tasks = [
+            PlanTask(id=1, start=MON, finish=date(2027, 1, 5)),
+            PlanTask(id=2, start=date(2027, 1, 6), finish=FRI),
+        ]
+        links = [PlanLink(1, 2, "FS", 0)]
+        floats = compute_float(tasks, links)
+
+        assert floats[1].total_slack == 0
+        assert floats[2].total_slack == 0
+        assert floats[1].critical is True
+
+    def test_parallel_branch_carries_the_gap_as_float(self):
+        # 1→3 收在 1/8（项目完成日），2→4 收在 1/6：这条支线离完工日还有 2 个工作日。
+        tasks = [
+            PlanTask(id=1, start=MON, finish=date(2027, 1, 5)),
+            PlanTask(id=2, start=MON, finish=MON),
+            PlanTask(id=3, start=date(2027, 1, 6), finish=FRI),
+            PlanTask(id=4, start=date(2027, 1, 5), finish=date(2027, 1, 6)),
+        ]
+        links = [PlanLink(1, 3, "FS", 0), PlanLink(2, 4, "FS", 0)]
+        floats = compute_float(tasks, links)
+
+        assert floats[1].total_slack == 0
+        assert floats[3].total_slack == 0
+        # 2 的后继 4 自己有 2 天尾部余量，边余量 0，所以整条支线 2 天，不是 0。
+        assert floats[2].total_slack == 2
+        assert floats[4].total_slack == 2
+        assert floats[2].critical is False
+
+    def test_lag_eats_the_float(self):
+        tasks = [
+            PlanTask(id=1, start=MON, finish=MON),
+            PlanTask(id=2, start=date(2027, 1, 7), finish=FRI),
+        ]
+        floats = compute_float(tasks, [PlanLink(1, 2, "FS", 2)])
+
+        # 周一完成 → 隔 2 个工作日才是周四，正好顶到后置，浮动 0。
+        assert floats[1].total_slack == 0
+
+    def test_summary_and_manual_rows_are_not_computed(self):
+        tasks = [
+            PlanTask(id=1, start=MON, finish=FRI, summary=True),
+            PlanTask(id=2, start=MON, finish=FRI, manual=True),
+        ]
+
+        assert compute_float(tasks, []) == {}

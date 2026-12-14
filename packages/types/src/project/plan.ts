@@ -93,6 +93,20 @@ export interface IPlanTaskModeResult {
   version?: number;
 }
 
+/** 工作项属性面板的只读排程派生值：WBS 编号与浮动时间。 */
+export interface IPlanMetrics {
+  /** WBS 编号（如 "1.2.3"），不在计划里时为 null。 */
+  wbs: string | null;
+  /** 大纲层级，0 表示顶层。 */
+  wbs_level: number;
+  /** 浮动时间（工作日整数天），null 表示不适用（汇总行/手动行/无日期）。 */
+  total_slack_days: number | null;
+  /** 浮动时间是否为零（关键路径上）。 */
+  critical: boolean;
+  /** 不适用时的原因码，前端据此决定提示文案。 */
+  reason: "not_scheduled" | "summary" | "manual" | "no_dates" | null;
+}
+
 export interface IPlanDependencyPayload {
   /** Optimistic-lock token; omitted for the first write of a session. */
   plan_version?: number;

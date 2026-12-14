@@ -34,6 +34,7 @@ from plane.utils.plan_schedule import (
     PlanTask,
     WorkingCalendar,
     collect_summary_changes,
+    compute_float,
     reschedule,
     rollup_summaries,
 )
@@ -337,6 +338,40 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_id
             )
 
     return result
+
+
+def schedule_metrics(issue):
+    """浮动时间与 WBS：属性面板要的两个只读派生值。
+
+    浮动（Total Slack）按「总浮动 = min(后继浮动 + 本条边余量)」算，纯读、不改日期；
+    汇总行与手动计划的行不参与，MS Project 同口径。``reason`` 给的是原因码（不是文案），
+    文案由前端按语言渲染：``not_scheduled`` / ``summary`` / ``manual`` / ``no_dates``。
+    """
+
+    tasks, links, _ = load_plan(issue.project_id)
+    calendar = build_working_calendar(issue.project_id)
+    level, number = outline_numbers(tasks).get(issue.sequence_id, (None, None))
+    task = next((item for item in tasks if item.id == issue.sequence_id), None)
+    floats = compute_float(tasks, links, calendar)
+    metrics = floats.get(issue.sequence_id)
+
+    reason = None
+    if task is None:
+        reason = "not_scheduled"
+    elif task.summary:
+        reason = "summary"
+    elif task.manual:
+        reason = "manual"
+    elif metrics is None:
+        reason = "no_dates"
+
+    return {
+        "wbs": number,
+        "wbs_level": level,
+        "total_slack_days": metrics.total_slack if metrics else None,
+        "critical": metrics.critical if metrics else None,
+        "reason": reason,
+    }
 
 
 def plan_version(project_id):

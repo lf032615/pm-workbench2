@@ -4,15 +4,17 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import {
   CalendarOutline,
+  ClockOutline,
   CompletedAtOutline,
   CreatedAtOutline,
   CyclesOutline,
   EstimateOutline,
+  HierarchyOutline,
   LabelsOutline,
   MilestoneOutline,
   ModuleOutline,
@@ -25,7 +27,7 @@ import { Select } from "@plane/blocks/select";
 import type { SelectVariant } from "@plane/blocks/select";
 import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
-import type { IProjectCalendar } from "@plane/types";
+import type { IPlanMetrics, IProjectCalendar, TIssue } from "@plane/types";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
@@ -36,6 +38,8 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
+// services
+import { ProjectPlanService } from "@/services/project/project-plan.service";
 // local imports
 import { IssueCycleSelect } from "./cycle-select";
 import { IssueLabel } from "./label";
@@ -155,6 +159,87 @@ const IssueCalendarSelect = observer(function IssueCalendarSelect(props: TIssueC
   );
 });
 
+/** 浮动时间不适用时，用原因码换一句可读的说明。 */
+const SLACK_REASON_KEYS: Record<NonNullable<IPlanMetrics["reason"]>, string> = {
+  not_scheduled: "plan_metrics.not_scheduled",
+  summary: "plan_metrics.summary",
+  manual: "plan_metrics.manual",
+  no_dates: "plan_metrics.no_dates",
+};
+
+const planService = new ProjectPlanService();
+
+type TPlanMetricsRowsProps = {
+  workspaceSlug: string;
+  projectId: string;
+  issue: TIssue;
+};
+
+/**
+ * Read-only derived scheduling values: the outline WBS number and the total slack (float).
+ * Both are computed by the backend from the whole project plan, so they follow every change to
+ * dates, dependencies, parent links or the task mode — hence the dependency list below.
+ */
+const IssuePlanMetricsRows = observer(function IssuePlanMetricsRows(props: TPlanMetricsRowsProps) {
+  const { workspaceSlug, projectId, issue } = props;
+  const { t } = useTranslation();
+  const [metrics, setMetrics] = useState<IPlanMetrics | null>(null);
+
+  const { id: issueId, parent_id, start_date, target_date, calendar_id, updated_at } = issue;
+
+  useEffect(() => {
+    if (!workspaceSlug || !projectId || !issueId) return;
+    let cancelled = false;
+    void planService
+      .getMetrics(workspaceSlug, projectId, issueId)
+      .then((data) => {
+        if (!cancelled) setMetrics(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMetrics(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceSlug, projectId, issueId, parent_id, start_date, target_date, calendar_id, updated_at]);
+
+  const slackDays = metrics?.total_slack_days ?? null;
+  const slackText =
+    slackDays !== null
+      ? t("plan_metrics.days", { days: slackDays })
+      : metrics?.reason
+        ? t(SLACK_REASON_KEYS[metrics.reason])
+        : t("common.none");
+
+  return (
+    <>
+      <SidebarPropertyListItem icon={HierarchyOutline} label={t("plan_metrics.wbs_label")}>
+        <span className="truncate text-body-xs-regular text-secondary" title={t("plan_metrics.wbs_hint")}>
+          {metrics?.wbs ?? t("common.none")}
+        </span>
+      </SidebarPropertyListItem>
+
+      <SidebarPropertyListItem icon={ClockOutline} label={t("plan_metrics.total_slack_label")}>
+        <div className="flex min-w-0 items-center gap-1.5" title={t("plan_metrics.slack_hint")}>
+          <span
+            className={cn("truncate text-body-xs-regular", {
+              "text-secondary": slackDays === null || slackDays > 0,
+              "text-danger-primary": slackDays === 0,
+            })}
+          >
+            {slackText}
+          </span>
+          {metrics?.critical && (
+            <span className="shrink-0 rounded bg-danger-subtle px-1.5 py-0.5 text-caption-sm-medium text-danger-primary">
+              {t("plan_metrics.critical_badge")}
+            </span>
+          )}
+        </div>
+      </SidebarPropertyListItem>
+    </>
+  );
+});
+
 /**
  * Work item properties shared by the detail page sidebar and the peek overview: grouped into
  * collapsible "Details" and "Project structure" sections, followed by created/updated metadata.
@@ -246,6 +331,8 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
               />
             </SidebarPropertyListItem>
           )}
+
+          <IssuePlanMetricsRows workspaceSlug={workspaceSlug} projectId={projectId} issue={issue} />
 
           {projectId && areEstimateEnabledByProjectId(projectId) && (
             <SidebarPropertyListItem icon={EstimateOutline} label={t("common.estimate")}>

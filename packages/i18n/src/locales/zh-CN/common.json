@@ -928,5 +928,17 @@
     "duration": "持续时间",
     "constraint": "开始约束",
     "task_mode": "计划模式"
+  },
+  "plan_metrics": {
+    "wbs_label": "WBS 编号",
+    "total_slack_label": "浮动时间",
+    "days": "{days} 天",
+    "critical_badge": "关键任务",
+    "not_scheduled": "未纳入排程",
+    "summary": "由子项汇总",
+    "manual": "手动计划",
+    "no_dates": "尚未排期",
+    "wbs_hint": "由工作项在大纲中的层级自动生成的编号",
+    "slack_hint": "在不影响项目完工日的前提下，本工作项最多可以往后推迟的工作日天数；0 表示它在关键路径上"
   }
 }

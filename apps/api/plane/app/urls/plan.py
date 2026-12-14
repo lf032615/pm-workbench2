@@ -6,6 +6,7 @@ from django.urls import path
 
 from plane.app.views import (
     IssuePlanConstraintEndpoint,
+    IssuePlanMetricsEndpoint,
     IssuePlanTaskModeEndpoint,
     IssuePredecessorsEndpoint,
     ProjectCustomFieldDetailEndpoint,
@@ -44,6 +45,11 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/work-items/<uuid:issue_id>/task-mode/",
         IssuePlanTaskModeEndpoint.as_view(),
         name="project-plan-issue-task-mode",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/work-items/<uuid:issue_id>/metrics/",
+        IssuePlanMetricsEndpoint.as_view(),
+        name="project-plan-issue-metrics",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/recalculate/",
