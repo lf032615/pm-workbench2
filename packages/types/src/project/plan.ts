@@ -127,6 +127,8 @@ export interface IPlanMetrics {
 export interface IPlanFloatEntry {
   total_slack_days: number;
   critical: boolean;
+  /** 工作日工期：左栏输入框的初值与它同源，条宽折算的天数在假期场景会偏。 */
+  duration_days?: number | null;
 }
 
 /** `sequence id -> 浮动`，随 dependencies 一起下发，避免逐行请求。 */

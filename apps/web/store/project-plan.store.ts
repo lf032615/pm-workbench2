@@ -107,6 +107,8 @@ export interface IPlanStore {
   isCritical: (projectId: string, sequenceId: number) => boolean;
   /** 浮动天数；不适用（汇总/手动/无日期）时为 null。 */
   getTotalSlack: (projectId: string, sequenceId: number) => number | null;
+  /** 工作日工期；左栏输入框的初值，避免按条宽折算在有假期时对不上。 */
+  getDuration: (projectId: string, sequenceId: number) => number | null;
   setMilestone: (
     workspaceSlug: string,
     projectId: string,
@@ -255,6 +257,9 @@ export class ProjectPlanStore implements IPlanStore {
 
   getTotalSlack = (projectId: string, sequenceId: number): number | null =>
     this.planByProject[projectId]?.metrics?.[String(sequenceId)]?.total_slack_days ?? null;
+
+  getDuration = (projectId: string, sequenceId: number): number | null =>
+    this.planByProject[projectId]?.metrics?.[String(sequenceId)]?.duration_days ?? null;
 
   setMilestone = (workspaceSlug: string, projectId: string, issueId: string, isMilestone: boolean) =>
     this.write<IPlanMilestoneResult>(workspaceSlug, projectId, (planVersion) =>

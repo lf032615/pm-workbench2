@@ -69,6 +69,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     getTaskMode,
     setTaskMode,
     getMilestone,
+    getDuration,
     setDuration,
     getConflictForSequence,
     savePredecessors,
@@ -256,7 +257,12 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   };
 
   const isBlockComplete = !!block?.start_date && !!block?.target_date;
-  const duration = isBlockComplete ? getNumberOfDaysFromPosition(block?.position?.width) : undefined;
+  // 工期优先取服务端按这行日历算出的工作日数；条宽折算（24 小时一天）在有假期或任务日历时会偏，
+  // 输入框按它当前值改天数就会"多一天/少一天"。
+  const serverSequenceId = (block?.data as Partial<TIssue> | undefined)?.sequence_id;
+  const serverDuration = projectId && serverSequenceId ? getDuration(projectId, serverSequenceId) : null;
+  const widthDuration = isBlockComplete ? getNumberOfDaysFromPosition(block?.position?.width) : undefined;
+  const duration = serverDuration ?? widthDuration;
 
   const issue = { ...(block.data as Partial<TIssue> & { id: string }), ...draftOverride };
   const issueState = issue.state_id ? getStateById(issue.state_id) : undefined;

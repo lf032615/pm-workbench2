@@ -391,16 +391,25 @@ def schedule_metrics(issue):
 
 
 def project_float_map(project_id):
-    """整份计划的浮动时间表：``sequence id -> {total_slack_days, critical}``。
+    """整份计划的浮动时间表：``sequence id -> {total_slack_days, critical, duration_days}``。
 
-    甘特条要靠它把关键任务标红；一次算全项目，避免每行一个请求。
+    甘特条要靠它把关键任务标红；``duration_days`` 是**工作日**工期，与左栏输入框同源——
+    从条宽按 24 小时折算出来的天数在有假期／任务日历时会跟真实工作日不一致。
     汇总行、手动计划行、没日期的行都不在表里（MS Project 同口径）。
     """
 
     tasks, links, _ = load_plan(project_id)
     calendar = build_working_calendar(project_id)
+    # 只算不写：resolve 在内存里补出工期（load_plan 不填 duration），库里日期一个字都不动。
+    for task in tasks:
+        task.resolve(calendar)
+    durations = {task.id: task.duration for task in tasks if not task.summary}
     return {
-        str(task_id): {"total_slack_days": value.total_slack, "critical": value.critical}
+        str(task_id): {
+            "total_slack_days": value.total_slack,
+            "critical": value.critical,
+            "duration_days": durations.get(task_id),
+        }
         for task_id, value in compute_float(tasks, links, calendar).items()
     }
 

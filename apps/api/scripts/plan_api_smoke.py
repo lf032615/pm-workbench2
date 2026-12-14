@@ -712,6 +712,12 @@ def main():
         response.status_code == 200 and len(metrics) > 0 and "critical" in next(iter(metrics.values())),
         f"{list(metrics.items())[:3]}",
     )
+    first_metric = next(iter(metrics.values())) if metrics else {}
+    check(
+        "float metrics carry the working-day duration",
+        isinstance(first_metric.get("duration_days"), int) and first_metric["duration_days"] >= 1,
+        f"{first_metric}",
+    )
 
     # --- 连摘要行 = 推整组 -----------------------------------------------
     summary_parent = Issue.objects.create(

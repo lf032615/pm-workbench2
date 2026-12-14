@@ -3719,6 +3719,9 @@ Plane 的 i18n 只覆盖了一部分组件，大量 toast、空状态、校验�
   `{"12": {"total_slack_days": 0, "critical": true}}`，一次给全项目。算法仍是 `compute_float`，
   汇总行／手动计划行／无日期行不在表里（MS Project 同口径）。
 - 前端 `project-plan.store` 把这张表存成 `metrics`，提供 `isCritical()` 与 `getTotalSlack()`。
+- 同一张表顺带给出 `duration_days`（工作日工期）。左栏工期输入框原来按条宽 ÷ 24 小时折算天数，
+  遇到假期、补班或任务级日历时会跟真实工作日差一天，现在改用它做初值——与后端
+  `working_days_between` 同一口径。
 - 甘特条：关键任务整根改成危险色填充 + 深红描边，鼠标悬浮给「关键任务（浮动 N 天）」提示。
   保留条的形状与文字（状态色仍是 Plane 的既有语义，完全覆盖会让人认不出状态）。
 
