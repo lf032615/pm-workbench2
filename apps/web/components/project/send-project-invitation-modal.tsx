@@ -105,9 +105,9 @@ export const SendProjectInvitationModal = observer(function SendProjectInvitatio
         if (onSuccess) onSuccess();
         onClose();
         setToast({
-          title: "Success!",
+          title: "成功",
           type: "success",
-          message: "Members added successfully.",
+          message: "成员已添加。",
         });
       })
       .catch((error) => {

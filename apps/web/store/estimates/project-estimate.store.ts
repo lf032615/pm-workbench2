@@ -205,7 +205,7 @@ export class ProjectEstimateStore implements IProjectEstimateStore {
       this.loader = undefined;
       this.error = {
         status: "error",
-        message: "Error fetching estimates",
+        message: "估点加载失败",
       };
       throw error;
     }
@@ -245,7 +245,7 @@ export class ProjectEstimateStore implements IProjectEstimateStore {
       this.loader = undefined;
       this.error = {
         status: "error",
-        message: "Error fetching estimates",
+        message: "估点加载失败",
       };
       throw error;
     }
@@ -292,7 +292,7 @@ export class ProjectEstimateStore implements IProjectEstimateStore {
     } catch (error) {
       this.error = {
         status: "error",
-        message: "Error creating estimate",
+        message: "估点创建失败",
       };
       throw error;
     }
@@ -311,7 +311,7 @@ export class ProjectEstimateStore implements IProjectEstimateStore {
     } catch (error) {
       this.error = {
         status: "error",
-        message: "Error deleting estimate",
+        message: "估点删除失败",
       };
       throw error;
     }

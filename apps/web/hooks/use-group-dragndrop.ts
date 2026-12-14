@@ -64,8 +64,8 @@ export const useGroupIssuesDragNDrop = (
   ) => {
     const errorToastProps: SetToastProps = {
       type: "error",
-      title: "Error!",
-      message: "Error while updating work item",
+      title: "出错了",
+      message: "工作项更新失败",
     };
     const moduleKey = ISSUE_FILTER_DEFAULT_DATA["module"];
     const cycleKey = ISSUE_FILTER_DEFAULT_DATA["cycle"];
@@ -118,7 +118,7 @@ export const useGroupIssuesDragNDrop = (
       orderBy !== "sort_order"
     ).catch((err) => {
       setToast({
-        title: "Error!",
+        title: "出错了",
         type: "error",
         message: err?.detail ?? "Failed to perform this action",
       });

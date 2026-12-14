@@ -209,7 +209,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
       setToast({
         type: "error",
         title: t("toast.error"),
-        message: error instanceof Error ? error.message : "Failed to process cover image",
+        message: error instanceof Error ? error.message : "封面图处理失败",
       });
       setIsLoading(false);
       return;
@@ -308,7 +308,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             required: t("name_is_required"),
             maxLength: {
               value: 255,
-              message: "Project name should be less than 255 characters",
+              message: "项目名称不能超过 255 个字符",
             },
           }}
           render={({ field: { value, onChange, ref } }) => (

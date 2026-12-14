@@ -95,8 +95,8 @@ export const usePageOperations = (
         await copyUrlToClipboard(pageLink);
         setToast({
           type: "success",
-          title: "Link Copied!",
-          message: "Page link copied to clipboard.",
+          title: "链接已复制",
+          message: "页面链接已复制到剪贴板。",
         });
       },
       duplicate: async () => {
@@ -104,14 +104,14 @@ export const usePageOperations = (
           await duplicate();
           setToast({
             type: "success",
-            title: "Success!",
-            message: "Page duplicated successfully.",
+            title: "成功",
+            message: "页面已复制。",
           });
         } catch (_error) {
           setToast({
             type: "error",
-            title: "Error!",
-            message: "Page could not be duplicated. Please try again later.",
+            title: "出错了",
+            message: "页面复制失败，请稍后重试。",
           });
         }
       },
@@ -126,13 +126,13 @@ export const usePageOperations = (
           await revalidatePageDetails();
           setToast({
             type: "success",
-            title: "Success!",
+            title: "成功",
             message: `The page has been marked ${changedPageType} and moved to the ${changedPageType} section.`,
           });
         } catch (_error) {
           setToast({
             type: "error",
-            title: "Error!",
+            title: "出错了",
             message: `The page couldn't be marked ${changedPageType}. Please try again.`,
           });
         }
@@ -145,14 +145,14 @@ export const usePageOperations = (
             await revalidatePageLists();
             setToast({
               type: "success",
-              title: "Success!",
+              title: "成功",
               message: "Page restored successfully.",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be restored. Please try again later.",
+              title: "出错了",
+              message: "页面恢复失败，请稍后重试。",
             });
           }
         } else {
@@ -162,14 +162,14 @@ export const usePageOperations = (
             await revalidatePageLists();
             setToast({
               type: "success",
-              title: "Success!",
-              message: "Page archived successfully.",
+              title: "成功",
+              message: "页面已归档。",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be archived. Please try again later.",
+              title: "出错了",
+              message: "页面归档失败，请稍后重试。",
             });
           }
         }
@@ -181,14 +181,14 @@ export const usePageOperations = (
             await revalidatePageLists();
             setToast({
               type: "success",
-              title: "Success!",
+              title: "成功",
               message: "Page removed from favorites.",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be removed from favorites. Please try again later.",
+              title: "出错了",
+              message: "取消收藏失败，请稍后重试。",
             });
           }
         } else {
@@ -198,14 +198,14 @@ export const usePageOperations = (
             if (!isFavoriteMenuOpen) toggleFavoriteMenu(true);
             setToast({
               type: "success",
-              title: "Success!",
-              message: "Page added to favorites.",
+              title: "成功",
+              message: "页面已加入收藏。",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be added to favorites. Please try again later.",
+              title: "出错了",
+              message: "页面收藏失败，请稍后重试。",
             });
           }
         }
@@ -217,14 +217,14 @@ export const usePageOperations = (
             await revalidatePageDetails();
             setToast({
               type: "success",
-              title: "Success!",
+              title: "成功",
               message: "Page unlocked successfully.",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be unlocked. Please try again later.",
+              title: "出错了",
+              message: "页面解锁失败，请稍后重试。",
             });
           }
         } else {
@@ -233,14 +233,14 @@ export const usePageOperations = (
             await revalidatePageDetails();
             setToast({
               type: "success",
-              title: "Success!",
+              title: "成功",
               message: "Page locked successfully.",
             });
           } catch (_error) {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "Page could not be locked. Please try again later.",
+              title: "出错了",
+              message: "页面锁定失败，请稍后重试。",
             });
           }
         }

@@ -73,11 +73,11 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
     setPromiseToast(addToFavoritePromise, {
       loading: "Adding module to favorites...",
       success: {
-        title: "Success!",
+        title: "成功",
         message: () => "Module added to favorites.",
       },
       error: {
-        title: "Error!",
+        title: "出错了",
         message: () => "Couldn't add the module to favorites. Please try again.",
       },
     });
@@ -97,11 +97,11 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
     setPromiseToast(removeFromFavoritePromise, {
       loading: "Removing module from favorites...",
       success: {
-        title: "Success!",
+        title: "成功",
         message: () => "Module removed from favorites.",
       },
       error: {
-        title: "Error!",
+        title: "出错了",
         message: () => "Couldn't remove the module from favorites. Please try again.",
       },
     });
@@ -114,15 +114,15 @@ export const ModuleListItemAction = observer(function ModuleListItemAction(props
       .then(() => {
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Module updated successfully.",
+          title: "成功",
+          message: "模块已更新。",
         });
       })
       .catch((err) => {
         setToast({
           type: "error",
-          title: "Error!",
-          message: err?.detail ?? "Module could not be updated. Please try again.",
+          title: "出错了",
+          message: err?.detail ?? "模块更新失败，请重试。",
         });
       });
   };

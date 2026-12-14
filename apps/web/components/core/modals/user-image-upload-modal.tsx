@@ -76,8 +76,8 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
     } catch (error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: error?.toString() ?? "Something went wrong. Please try again.",
+        title: "出错了",
+        message: error?.toString() ?? "出错了，请重试。",
       });
       throw new Error("Error in uploading file.", { cause: error });
     } finally {
@@ -135,7 +135,7 @@ export const UserImageUploadModal = observer(function UserImageUploadModal(props
                           type="button"
                           className="absolute top-0 right-0 z-40 translate-x-1/2 -translate-y-1/2 rounded-sm bg-surface-2 px-2 py-0.5 text-caption-sm-medium text-secondary"
                         >
-                          Edit
+                          编辑
                         </button>
                         <img
                           src={image ? URL.createObjectURL(image) : value ? getFileURL(value) : ""}

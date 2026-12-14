@@ -46,8 +46,8 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
         () => {
           setToast({
             type: "error",
-            title: "Error!",
-            message: "Module could not be updated. Please try again.",
+            title: "出错了",
+            message: "模块更新失败，请重试。",
           });
         }
       );
@@ -76,7 +76,7 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
     } catch {
       setToast({
         type: "error",
-        title: "Some error occurred",
+        title: "出错了",
       });
     }
   }, [addModuleToFavorites, removeModuleFromFavorites, workspaceSlug, moduleDetails, isFavorite]);

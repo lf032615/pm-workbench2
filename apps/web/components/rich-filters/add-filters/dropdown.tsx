@@ -67,8 +67,8 @@ export const AddFilterDropdown = observer(function AddFilterDropdown<
       props.handleFilterSelect(property, operator, isNegation);
     } else {
       setToast({
-        title: "Filter configuration error",
-        message: "This filter is not properly configured and cannot be applied",
+        title: "筛选配置有误",
+        message: "这个筛选配置不完整，无法应用",
         type: "error",
       });
     }

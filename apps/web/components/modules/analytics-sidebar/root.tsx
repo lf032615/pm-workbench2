@@ -180,14 +180,14 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
         await deleteModuleLink(workspaceSlug.toString(), projectId.toString(), moduleId.toString(), linkId);
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Module link deleted successfully.",
+          title: "成功",
+          message: "模块链接已删除。",
         });
       } catch (_error) {
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Some error occurred",
+          title: "出错了",
+          message: "出错了",
         });
       }
     },
@@ -201,8 +201,8 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
     });
     setToast({
       type: "success",
-      title: "Success!",
-      message: "Module updated successfully.",
+      title: "成功",
+      message: "模块已更新。",
     });
   };
 

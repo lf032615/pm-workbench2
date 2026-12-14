@@ -106,9 +106,9 @@ export const GanttDnDHOC = observer(function GanttDnDHOC(props: Props) {
       onDragStart={() => {
         if (!isDragEnabled) {
           setToast({
-            title: "Warning!",
+            title: "无法拖动",
             type: "warning",
-            message: "Drag and drop is only enabled when sorted by manual",
+            message: "只有按「手动排序」排列时才能拖动调整顺序",
           });
         }
       }}

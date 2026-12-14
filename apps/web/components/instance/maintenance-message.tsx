@@ -8,7 +8,7 @@ export function MaintenanceMessage() {
   const linkMap = [
     {
       key: "mail_to",
-      label: "Contact Support",
+      label: "联系支持",
       value: "mailto:support@plane.so",
     },
   ];

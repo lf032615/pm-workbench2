@@ -98,7 +98,7 @@ export class UserSettingsStore implements IUserSettingsStore {
         this.isLoading = false;
         this.error = {
           status: "error",
-          message: "Failed to fetch user settings",
+          message: "用户设置加载失败",
         };
       });
       throw error;

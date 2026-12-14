@@ -101,8 +101,8 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
     } else {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Editor is still processing changes. Please wait before proceeding.",
+        title: "出错了",
+        message: "编辑器还在处理改动，稍等一下再操作。",
       });
       event.preventDefault(); // Prevent default action if editor is not ready to discard
     }
@@ -131,9 +131,9 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
         if (res.response === "")
           setToast({
             type: "error",
-            title: "Error!",
+            title: "出错了",
             message:
-              "Work item title isn't informative enough to generate the description. Please try with a different title.",
+              "标题信息太少，无法据此生成描述，换个更具体的标题吧。",
           });
         else handleAiAssistance(res.response_html);
       })
@@ -143,13 +143,13 @@ export const IssueDescriptionEditor = observer(function IssueDescriptionEditor(p
         if (err.status === 429)
           setToast({
             type: "error",
-            title: "Error!",
+            title: "出错了",
             message: error || "You have reached the maximum number of requests of 50 requests per month per user.",
           });
         else
           setToast({
             type: "error",
-            title: "Error!",
+            title: "出错了",
             message: error || "Some error occurred. Please try again.",
           });
       })

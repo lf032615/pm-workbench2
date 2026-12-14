@@ -37,7 +37,7 @@ function ProjectSettingsPage() {
           stretch="auto"
           render={<Link href="https://plane.so/" target="_blank" />}
         >
-          Learn more about projects
+          了解项目
         </ButtonElement>
         <Button
           variant="primary"

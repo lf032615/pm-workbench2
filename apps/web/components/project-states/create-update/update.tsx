@@ -34,8 +34,8 @@ export const StateUpdate = observer(function StateUpdate(props: TStateUpdate) {
       await updateStateCallback(state.id, formData);
       setToast({
         type: "success",
-        title: "Success!",
-        message: "State updated successfully.",
+        title: "成功",
+        message: "状态已更新。",
       });
       handleClose();
       return { status: "success" };
@@ -44,15 +44,15 @@ export const StateUpdate = observer(function StateUpdate(props: TStateUpdate) {
       if (errorStatus?.status === 400) {
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Another state exists with the same name. Please try again with another name.",
+          title: "出错了",
+          message: "已有同名状态，请换一个名称。",
         });
         return { status: "already_exists" };
       } else {
         setToast({
           type: "error",
-          title: "Error!",
-          message: "State could not be updated. Please try again.",
+          title: "出错了",
+          message: "状态更新失败，请重试。",
         });
         return { status: "error" };
       }

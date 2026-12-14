@@ -334,13 +334,13 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                         size="md"
                         value="ACCORDION"
                         label={t("accordion_navigation_control")}
-                        description="Feature tabs will appear as nested items under project and acts as accordion."
+                        description="功能页会作为项目下的折叠项显示。"
                       />
                       <RadioGroupFieldOption
                         size="md"
                         value="TABBED"
                         label={t("horizontal_navigation_bar")}
-                        description="Feature tabs will appear as horizontal tabs inside a project."
+                        description="功能页会以横向标签形式出现在项目内。"
                       />
                     </RadioGroup>
                   </Field>
@@ -388,7 +388,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
                           </InputGroup>
                           {parseInt(projectCountInput) < 1 && projectCountInput !== "" && (
                             <InputFieldError id={`${projectCountId}-error`} size="md">
-                              Minimum value is 1
+                              最小值为 1
                             </InputFieldError>
                           )}
                         </InputField>

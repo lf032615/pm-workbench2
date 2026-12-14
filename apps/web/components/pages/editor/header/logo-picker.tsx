@@ -65,7 +65,7 @@ export const PageEditorHeaderLogoPicker = observer(function PageEditorHeaderLogo
               )}
             >
               <ReactionOutline className="size-4 flex-shrink-0" />
-              Icon
+              图标
             </button>
           )
         }

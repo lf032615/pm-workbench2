@@ -43,16 +43,16 @@ export function ArchiveModuleModal(props: Props) {
       await archiveModule(workspaceSlug, projectId, moduleId);
       setToast({
         type: "success",
-        title: "Archive success",
-        message: "Your archives can be found in project archives.",
+        title: "归档成功",
+        message: "归档内容可在项目归档中查看。",
       });
       onClose();
       router.push(`/${workspaceSlug}/projects/${projectId}/modules`);
     } catch {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Module could not be archived. Please try again.",
+        title: "出错了",
+        message: "模块归档失败，请重试。",
       });
     } finally {
       setIsArchiving(false);

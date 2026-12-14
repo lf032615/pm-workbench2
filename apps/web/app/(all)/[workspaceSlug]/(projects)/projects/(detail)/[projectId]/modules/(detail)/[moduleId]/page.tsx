@@ -57,7 +57,7 @@ function ModuleIssuesPage({ params }: Route.ComponentProps) {
           description="你查找的模块不存在或已被删除。"
           actions={[
             {
-              label: "View other modules",
+              label: "查看其他模块",
               variant: "primary",
               onClick: () => router.push(`/${workspaceSlug}/projects/${projectId}/modules`),
             },

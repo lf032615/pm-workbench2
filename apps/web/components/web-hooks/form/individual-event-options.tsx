@@ -16,28 +16,28 @@ export const INDIVIDUAL_WEBHOOK_OPTIONS: {
 }[] = [
   {
     key: "project",
-    label: "Projects",
-    description: "Project created, updated, or deleted",
+    label: "项目",
+    description: "项目创建、更新或删除时",
   },
   {
     key: "cycle",
-    label: "Cycles",
-    description: "Cycle created, updated, or deleted",
+    label: "周期",
+    description: "周期创建、更新或删除时",
   },
   {
     key: "issue",
-    label: "Work items",
-    description: "Work item created, updated, deleted, added to a cycle or module",
+    label: "工作项",
+    description: "工作项创建、更新、删除、加入周期或模块时",
   },
   {
     key: "module",
-    label: "Modules",
-    description: "Module created, updated, or deleted",
+    label: "模块",
+    description: "模块创建、更新或删除时",
   },
   {
     key: "issue_comment",
-    label: "Work item comments",
-    description: "Comment posted, updated, or deleted",
+    label: "工作项评论",
+    description: "评论发布、更新或删除时",
   },
 ];
 

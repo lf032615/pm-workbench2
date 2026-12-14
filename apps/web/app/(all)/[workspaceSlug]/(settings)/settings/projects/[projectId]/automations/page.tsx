@@ -42,8 +42,8 @@ function AutomationSettingsPage({ params }: Route.ComponentProps) {
     } catch {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Something went wrong. Please try again.",
+        title: "出错了",
+        message: "出错了，请重试。",
       });
     }
   };

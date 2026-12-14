@@ -14,12 +14,12 @@ import DefaultLayout from "@/layouts/default-layout";
 const linkMap = [
   {
     key: "mail_to",
-    label: "Contact Support",
+    label: "联系支持",
     value: "mailto:support@plane.so",
   },
   {
     key: "status",
-    label: "Status Page",
+    label: "状态页",
     value: "https://status.plane.so/",
   },
   {

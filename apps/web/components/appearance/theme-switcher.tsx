@@ -63,11 +63,11 @@ export const ThemeSwitcher = observer(function ThemeSwitcher(props: {
         setPromiseToast(updatePromise, {
           loading: "Updating theme...",
           success: {
-            title: "Theme updated",
-            message: () => "Reloading to apply changes...",
+            title: "主题已更新",
+            message: () => "正在重新加载以应用改动…",
           },
           error: {
-            title: "Error!",
+            title: "出错了",
             message: () => "Failed to update theme. Please try again.",
           },
         });

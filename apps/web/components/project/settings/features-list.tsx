@@ -31,8 +31,8 @@ const PROJECT_FEATURES_LIST = {
   cycles: {
     key: "cycles",
     property: "cycle_view",
-    title: "Cycles",
-    description: "Timebox work as you see fit per project and change frequency from one period to the next.",
+    title: "周期",
+    description: "按项目设定周期长度，每个周期的频率可以不同。",
     icon: <CyclesOutline className="h-5 w-5 flex-shrink-0 rotate-180 text-tertiary" />,
     isPro: false,
     isEnabled: true,
@@ -40,8 +40,8 @@ const PROJECT_FEATURES_LIST = {
   modules: {
     key: "modules",
     property: "module_view",
-    title: "Modules",
-    description: "Group work into sub-project-like set-ups with their own leads and assignees.",
+    title: "模块",
+    description: "把工作拆成带负责人和指派人的子项目式分组。",
     icon: <ModuleOutline width={20} height={20} className="flex-shrink-0 text-tertiary" />,
     isPro: false,
     isEnabled: true,
@@ -49,8 +49,8 @@ const PROJECT_FEATURES_LIST = {
   views: {
     key: "views",
     property: "issue_views_view",
-    title: "Views",
-    description: "Save sorts, filters, and display options for later or share them.",
+    title: "视图",
+    description: "保存排序、筛选与显示方式，方便下次使用或分享。",
     icon: <ViewsOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
     isPro: false,
     isEnabled: true,
@@ -58,8 +58,8 @@ const PROJECT_FEATURES_LIST = {
   pages: {
     key: "pages",
     property: "page_view",
-    title: "Pages",
-    description: "Write anything like you write anything.",
+    title: "页面",
+    description: "像写文档一样随手记录。",
     icon: <PagesOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
     isPro: false,
     isEnabled: true,
@@ -67,8 +67,8 @@ const PROJECT_FEATURES_LIST = {
   calendars: {
     key: "calendars",
     property: "calendar_view",
-    title: "Calendars",
-    description: "Manage project working days, holidays, and make-up days.",
+    title: "日历",
+    description: "管理项目工作日、节假日与调休日。",
     icon: <CalendarOutline className="h-5 w-5 flex-shrink-0 text-tertiary" />,
     isPro: false,
     isEnabled: true,
@@ -95,11 +95,11 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
     setPromiseToast(updateProjectPromise, {
       loading: "Updating project feature...",
       success: {
-        title: "Success!",
+        title: "成功",
         message: () => "Project feature updated successfully.",
       },
       error: {
-        title: "Error!",
+        title: "出错了",
         message: () => "Something went wrong while updating project feature. Please try again.",
       },
     });

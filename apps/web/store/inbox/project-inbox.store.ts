@@ -365,7 +365,7 @@ export class ProjectInboxStore implements IProjectInboxStore {
       console.error("Error fetching the intake issues", error);
       this.loader = undefined;
       this.error = {
-        message: "Error fetching the intake work items please try again later.",
+        message: "收件箱工作项加载失败，请稍后重试。",
         status: "init-error",
       };
       throw error;
@@ -405,7 +405,7 @@ export class ProjectInboxStore implements IProjectInboxStore {
     } catch (error) {
       console.error("Error fetching the intake issues", error);
       this.error = {
-        message: "Error fetching the paginated intake work items please try again later.",
+        message: "收件箱工作项分页加载失败，请稍后重试。",
         status: "pagination-error",
       };
       throw error;

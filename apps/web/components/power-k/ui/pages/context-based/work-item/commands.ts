@@ -95,8 +95,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
       await updateEntity(workspaceSlug.toString(), entityDetails.project_id, entityDetails.id, formData).catch(() => {
         setToast({
           type: "error",
-          title: "Error!",
-          message: `${isEpic ? "Epic" : "Work item"} could not be updated. Please try again.`,
+          title: "出错了",
+          message: `${isEpic ? "史诗" : "工作项"}更新失败，请重试。`,
         });
       });
     },
@@ -325,8 +325,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
         } catch {
           setToast({
             type: "error",
-            title: "Error!",
-            message: `${entityDetails.is_epic ? "Epic" : "Work item"} could not be updated. Please try again.`,
+            title: "出错了",
+            message: `${entityDetails.is_epic ? "史诗" : "工作项"}更新失败，请重试。`,
           });
         }
       },
@@ -357,8 +357,8 @@ export const usePowerKWorkItemContextBasedCommands = (): TPowerKCommandConfig[] 
         } catch {
           setToast({
             type: "error",
-            title: "Error!",
-            message: `${entityDetails.is_epic ? "Epic" : "Work item"} could not be updated. Please try again.`,
+            title: "出错了",
+            message: `${entityDetails.is_epic ? "史诗" : "工作项"}更新失败，请重试。`,
           });
         }
       },

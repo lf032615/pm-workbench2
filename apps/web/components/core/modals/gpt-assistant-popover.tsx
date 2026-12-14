@@ -95,7 +95,7 @@ export function GptAssistantPopover(props: Props) {
 
     setToast({
       type: "error",
-      title: "Error!",
+      title: "出错了",
       message: errorMessage,
     });
 
@@ -121,8 +121,8 @@ export function GptAssistantPopover(props: Props) {
   const handleInvalidTask = () => {
     setToast({
       type: "error",
-      title: "Error!",
-      message: "Please enter some task to get AI assistance.",
+      title: "出错了",
+      message: "先输入你想让 AI 做的事。",
     });
   };
 

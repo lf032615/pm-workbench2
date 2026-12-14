@@ -91,7 +91,7 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
 
         setToast({
           type: "success",
-          title: "Deleted successfully!",
+          title: "删除成功",
           message: `${integration.title} integration deleted successfully.`,
         });
       })
@@ -100,7 +100,7 @@ export const SingleIntegrationCard = observer(function SingleIntegrationCard({ i
 
         setToast({
           type: "error",
-          title: "Error!",
+          title: "出错了",
           message: `${integration.title} integration could not be deleted. Please try again.`,
         });
       });

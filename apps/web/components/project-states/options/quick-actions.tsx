@@ -61,11 +61,11 @@ export const StateQuickActions = observer(function StateQuickActions(props: TSta
       const errorStatus = error as { status: number; data: { error: string } };
       setToast({
         type: "error",
-        title: "Error!",
+        title: "出错了",
         message:
           errorStatus.status === 400
             ? "This state contains some work items within it, please move them to some other state to delete this state."
-            : "State could not be deleted. Please try again.",
+            : "状态删除失败，请重试。",
       });
     } finally {
       setIsDeleting(false);
@@ -82,7 +82,7 @@ export const StateQuickActions = observer(function StateQuickActions(props: TSta
         title="删除状态"
         content={
           <>
-            Are you sure you want to delete state- <span className="font-medium text-primary">{state?.name}</span>? All
+            确定要删除状态 <span className="font-medium text-primary">{state?.name}</span>? All
             of the data related to the state will be permanently removed. This action cannot be undone.
           </>
         }

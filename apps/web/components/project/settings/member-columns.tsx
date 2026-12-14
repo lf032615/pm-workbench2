@@ -173,7 +173,7 @@ export const AccountTypeColumn = observer(function AccountTypeColumn(props: Acco
 
                       setToast({
                         type: "error",
-                        title: "You can’t change this role yet.",
+                        title: "暂时还不能修改这个角色。",
                         message: errorString ?? "An error occurred while updating member role. Please try again.",
                       });
                     });

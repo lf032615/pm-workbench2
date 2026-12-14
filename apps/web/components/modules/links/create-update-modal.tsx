@@ -63,22 +63,22 @@ export function CreateUpdateModuleLinkModal(props: Props) {
         await createLink(payload);
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Module link created successfully.",
+          title: "成功",
+          message: "模块链接已创建。",
         });
       } else {
         await updateLink(payload, data.id);
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Module link updated successfully.",
+          title: "成功",
+          message: "模块链接已更新。",
         });
       }
       onClose();
     } catch (error: any) {
       setToast({
         type: "error",
-        title: "Error!",
+        title: "出错了",
         message: error?.data?.error ?? "Some error occurred. Please try again.",
       });
     }
@@ -125,7 +125,7 @@ export function CreateUpdateModuleLinkModal(props: Props) {
                       onChange={onChange}
                       ref={ref}
                       error={errors.url?.message}
-                      placeholder="Type or paste a URL"
+                      placeholder="输入或粘贴链接"
                     />
                   )}
                 />

@@ -58,7 +58,7 @@ export function ConfirmIssueDiscard(props: Props) {
             <DialogHeading>
               <DialogTitle>保存此草稿？</DialogTitle>
               <DialogDescription>
-                You can save this work item to Drafts so you can come back to it later.
+                可以把这条工作项存为草稿，之后再回来继续。
               </DialogDescription>
             </DialogHeading>
           </DialogHeader>

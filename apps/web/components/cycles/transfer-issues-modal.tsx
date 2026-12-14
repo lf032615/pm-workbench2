@@ -54,16 +54,16 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
       .then(async () => {
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Work items have been transferred successfully",
+          title: "成功",
+          message: "工作项已转移",
         });
         await getCycleDetails(payload.new_cycle_id);
       })
       .catch(() => {
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Unable to transfer work items. Please try again.",
+          title: "出错了",
+          message: "工作项转移失败，请重试。",
         });
       });
   };

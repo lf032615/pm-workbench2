@@ -53,8 +53,8 @@ export function IssueLinkDetail(props: TIssueLinkDetail) {
             copyTextToClipboard(linkDetail.url);
             setToast({
               type: "success",
-              title: "Link copied!",
-              message: "Link copied to clipboard",
+              title: "链接已复制",
+              message: "链接已复制到剪贴板",
             });
           }}
         >

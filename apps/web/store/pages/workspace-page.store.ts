@@ -132,8 +132,8 @@ export class WorkspacePageStore implements IWorkspacePageStore {
       runInAction(() => {
         this.loader = undefined;
         this.error = {
-          title: "Failed",
-          description: "Failed to fetch the page, Please try again later.",
+          title: "失败",
+          description: "页面加载失败，请稍后重试。",
         };
       });
       throw error;
@@ -182,8 +182,8 @@ export class WorkspacePageStore implements IWorkspacePageStore {
       runInAction(() => {
         this.loader = undefined;
         this.error = {
-          title: "Failed",
-          description: "Failed to fetch the page, Please try again later.",
+          title: "失败",
+          description: "页面加载失败，请稍后重试。",
         };
       });
       throw error;
@@ -223,8 +223,8 @@ export class WorkspacePageStore implements IWorkspacePageStore {
       runInAction(() => {
         this.loader = undefined;
         this.error = {
-          title: "Failed",
-          description: "Failed to create a page, Please try again later.",
+          title: "失败",
+          description: "页面创建失败，请稍后重试。",
         };
       });
       throw error;
@@ -250,8 +250,8 @@ export class WorkspacePageStore implements IWorkspacePageStore {
       runInAction(() => {
         this.loader = undefined;
         this.error = {
-          title: "Failed",
-          description: "Failed to delete a page, Please try again later.",
+          title: "失败",
+          description: "页面删除失败，请稍后重试。",
         };
       });
       throw error;

@@ -55,8 +55,8 @@ export const IssueRelationSelect = observer(function IssueRelationSelect(props: 
     if (data.length === 0) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Please select at least one work item.",
+        title: "出错了",
+        message: "请至少选择一条工作项。",
       });
       return;
     }

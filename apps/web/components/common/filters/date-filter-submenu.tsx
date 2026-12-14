@@ -35,7 +35,7 @@ type Props = {
 export const isCustomDateFilterValue = (value: string) => isInDateFormat(value.split(";")[0]);
 
 /**
- * A date property of a filters menu: its relative presets as checkable rows, plus a "Custom" row
+ * A date property of a filters menu: its relative presets as checkable rows, plus a "自定义" row
  * that opens the custom-range modal through the surrounding `DateFilterModalHost`.
  */
 export const DateFilterSubmenu = observer(function DateFilterSubmenu(props: Props) {

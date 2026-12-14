@@ -45,14 +45,14 @@ export const CustomThemeDownloadConfigButton = observer(function CustomThemeDown
       setToast({
         type: "success",
         title: t("success"),
-        message: "Theme configuration downloaded successfully.",
+        message: "主题配置已下载。",
       });
     } catch (error) {
       console.error("Failed to download config:", error);
       setToast({
         type: "error",
         title: t("error"),
-        message: "Failed to download theme configuration.",
+        message: "主题配置下载失败。",
       });
     }
   };

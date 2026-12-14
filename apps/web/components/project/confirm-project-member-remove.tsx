@@ -86,12 +86,12 @@ export const ConfirmProjectMemberRemove = observer(function ConfirmProjectMember
             <p className="text-body-xs-regular text-secondary">
               {isCurrentUser ? (
                 <>
-                  Are you sure you want to leave the <span className="font-bold">{currentProjectDetails?.name}</span>{" "}
+                  确定要离开 <span className="font-bold">{currentProjectDetails?.name}</span>{" "}
                   project? You will be able to join the project if invited again or if it{"'"}s public.
                 </>
               ) : (
                 <>
-                  Are you sure you want to remove member- <span className="font-bold">{data?.display_name}</span>? They
+                  确定要移除成员 <span className="font-bold">{data?.display_name}</span>? They
                   will no longer have access to this project. This action cannot be undone.
                 </>
               )}

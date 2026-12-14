@@ -70,9 +70,9 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
     try {
       await updateWorkspace(currentWorkspace.slug, payload);
       setToast({
-        title: "Success!",
+        title: "成功",
         type: "success",
-        message: "Workspace updated successfully",
+        message: "工作区已更新",
       });
     } catch (err: unknown) {
       console.error(err);
@@ -92,14 +92,14 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
       });
       setToast({
         type: "success",
-        title: "Success!",
-        message: "Workspace picture removed successfully.",
+        title: "成功",
+        message: "工作区头像已移除。",
       });
     } catch {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "There was some error in deleting your profile picture. Please try again.",
+        title: "出错了",
+        message: "头像删除失败，请重试。",
       });
     }
   };
@@ -111,7 +111,7 @@ export const WorkspaceDetails = observer(function WorkspaceDetails() {
       .then(() => {
         setToast({
           type: "success",
-          title: "Workspace URL copied to the clipboard.",
+          title: "工作区链接已复制到剪贴板。",
         });
         return undefined;
       })

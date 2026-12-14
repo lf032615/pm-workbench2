@@ -96,7 +96,7 @@ const PriorityChart = observer(function PriorityChart(props: Props) {
       parsedBars = [
         {
           key: "count",
-          label: "Count",
+          label: "数量",
           stackId: "bar-one",
           fill: (payload) => generateBarColor(payload.key, { x_axis, y_axis, group_by }, baseColors, workspaceStates),
           textClassName: "",
@@ -168,9 +168,9 @@ const PriorityChart = observer(function PriorityChart(props: Props) {
         cell: ({ row }) => <div className="text-right">{row.original.count}</div>,
         meta: {
           export: {
-            key: "Count",
+            key: "数量",
             value: (row) => row.original.count,
-            label: "Count",
+            label: "数量",
           },
         },
       },

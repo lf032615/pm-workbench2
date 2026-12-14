@@ -180,7 +180,7 @@ const errorCodeMessages: {
           className="font-medium underline underline-offset-4 transition-all hover:font-bold"
           href={withNextPath(`/sign-in${email ? `?email=${encodeURIComponent(email)}` : ``}`)}
         >
-          Sign In
+          登录
         </Link>
         &nbsp;now.
       </div>
@@ -216,7 +216,7 @@ const errorCodeMessages: {
           className="font-medium underline underline-offset-4 transition-all hover:font-bold"
           href={withNextPath(`/${email ? `?email=${encodeURIComponent(email)}` : ``}`)}
         >
-          Create one
+          创建一个
         </Link>
         &nbsp;to get started.
       </div>
@@ -360,7 +360,7 @@ const errorCodeMessages: {
       <div>
         Admin user already exists.&nbsp;
         <Link className="font-medium underline underline-offset-4 transition-all hover:font-bold" href={`/admin`}>
-          Sign In
+          登录
         </Link>
         &nbsp;now.
       </div>
@@ -372,7 +372,7 @@ const errorCodeMessages: {
       <div>
         Admin user does not exist.&nbsp;
         <Link className="font-medium underline underline-offset-4 transition-all hover:font-bold" href={`/admin`}>
-          Sign In
+          登录
         </Link>
         &nbsp;now.
       </div>
@@ -380,7 +380,7 @@ const errorCodeMessages: {
   },
   [EAuthenticationErrorCodes.ADMIN_USER_DEACTIVATED]: {
     title: `Admin user deactivated`,
-    message: () => <div>Your account is deactivated</div>,
+    message: () => <div>你的账号已停用</div>,
   },
   [EAuthenticationErrorCodes.RATE_LIMIT_EXCEEDED]: {
     title: "",
@@ -449,7 +449,7 @@ export const authErrorHandler = (errorCode: EAuthenticationErrorCodes, email?: s
       type: EErrorAlertType.BANNER_ALERT,
       code: errorCode,
       title: errorCodeMessages[errorCode]?.title || "Error",
-      message: errorCodeMessages[errorCode]?.message(email) || "Something went wrong. Please try again.",
+      message: errorCodeMessages[errorCode]?.message(email) || "出错了，请重试。",
     };
 
   return undefined;

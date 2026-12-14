@@ -60,7 +60,7 @@ export const SidebarWrapper = observer(function SidebarWrapper(props: TSidebarWr
           <div className="flex items-center justify-between gap-2 px-1">
             <span className="text-body-md-medium text-primary">{title}</span>
             <div className="flex items-center gap-2">
-              {title === "Projects" && (
+              {title === "项目" && (
                 <IconButton
                   size="md"
                   variant="ghost"

@@ -80,7 +80,7 @@ export const CustomThemeSelector = observer(function CustomThemeSelector() {
       setToast({
         type: "success",
         title: t("success"),
-        message: "Reloading to apply changes...",
+        message: "正在重新加载以应用改动…",
       });
       // reload the page after showing the toast
       setTimeout(() => {

@@ -82,14 +82,14 @@ export const HeaderGroupByCard = observer(function HeaderGroupByCard(props: IHea
 
       setToast({
         type: "success",
-        title: "Success!",
-        message: "Work items added to the cycle successfully.",
+        title: "成功",
+        message: "工作项已加入周期。",
       });
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Selected work items could not be added to the cycle. Please try again.",
+        title: "出错了",
+        message: "所选工作项加入周期失败，请重试。",
       });
     }
   };

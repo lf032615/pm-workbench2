@@ -140,8 +140,8 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
       ]);
       setToast({
         type: "success",
-        title: "Success",
-        message: "Profile setup completed!",
+        title: "成功",
+        message: "资料设置已完成！",
       });
       // For Invited Users, they will skip all other steps and finish onboarding.
       if (totalSteps <= 2) {
@@ -151,7 +151,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
       setToast({
         type: "error",
         title: "Error",
-        message: "Profile setup failed. Please try again!",
+        message: "资料设置失败，请重试！",
       });
     }
   };
@@ -176,7 +176,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
       setToast({
         type: "error",
         title: "Error",
-        message: "User details update failed. Please try again!",
+        message: "资料更新失败，请重试！",
       });
     }
   };
@@ -193,8 +193,8 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
       ]);
       setToast({
         type: "success",
-        title: "Success",
-        message: "Profile setup completed!",
+        title: "成功",
+        message: "资料设置已完成！",
       });
       // For Invited Users, they will skip all other steps and finish onboarding.
       if (totalSteps <= 2) {
@@ -204,7 +204,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
       setToast({
         type: "error",
         title: "Error",
-        message: "Profile setup failed. Please try again!",
+        message: "资料设置失败，请重试！",
       });
     }
   };
@@ -278,7 +278,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                         </div>
                       </div>
                       <div className="pt-1 text-body-xs-medium text-accent-secondary hover:text-tertiary">
-                        Choose image
+                        选择图片
                       </div>
                     </div>
                   ) : (
@@ -299,7 +299,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                     className="text-body-xs-medium text-tertiary after:ml-0.5 after:text-danger-primary after:content-['*']"
                     htmlFor="first_name"
                   >
-                    First name
+                    名
                   </label>
                   <Controller
                     control={control}
@@ -309,7 +309,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                       validate: validatePersonName,
                       maxLength: {
                         value: 50,
-                        message: "First name must be within 50 characters.",
+                        message: "名字不能超过 50 个字符。",
                       },
                     }}
                     render={({ field: { value, onChange, ref } }) => (
@@ -324,7 +324,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                             autoFocus
                             onChange={onChange}
                             ref={ref}
-                            placeholder="Wilbur"
+                            placeholder="小明"
                             autoComplete="on"
                           />
                         </InputGroup>
@@ -340,7 +340,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                     className="text-body-xs-medium text-tertiary after:ml-0.5 after:text-danger-primary after:content-['*']"
                     htmlFor="last_name"
                   >
-                    Last name
+                    姓
                   </label>
                   <Controller
                     control={control}
@@ -350,7 +350,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                       validate: validatePersonName,
                       maxLength: {
                         value: 50,
-                        message: "Last name must be within 50 characters.",
+                        message: "姓氏不能超过 50 个字符。",
                       },
                     }}
                     render={({ field: { value, onChange, ref } }) => (
@@ -364,7 +364,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                             value={value}
                             onChange={onChange}
                             ref={ref}
-                            placeholder="Wright"
+                            placeholder="小刚"
                             autoComplete="on"
                           />
                         </InputGroup>
@@ -483,7 +483,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                   className="text-body-xs-medium text-tertiary after:ml-0.5 after:text-danger-primary after:content-['*']"
                   htmlFor="role"
                 >
-                  What role are you working on? Choose one.
+                  你担任什么角色？选一个。
                 </label>
                 <Controller
                   control={control}
@@ -518,7 +518,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
                   className="text-body-xs-medium text-tertiary after:ml-0.5 after:text-danger-primary after:content-['*']"
                   htmlFor="use_case"
                 >
-                  What is your domain expertise? Choose one or more.
+                  你的领域专长是什么？可多选。
                 </label>
                 <Controller
                   control={control}

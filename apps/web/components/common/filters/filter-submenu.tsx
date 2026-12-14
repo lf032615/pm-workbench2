@@ -34,7 +34,7 @@ type Props<V extends string | number> = {
   onToggle: (value: V) => void;
   /** Pins a search field above the options; meant for lists that can grow long (members, labels…). */
   searchable?: boolean;
-  /** Extra rows rendered after the options, e.g. a date filter's "Custom" row. */
+  /** Extra rows rendered after the options, e.g. a date filter's "自定义" row. */
   children?: ReactNode;
   onOpenChange?: (open: boolean) => void;
 };

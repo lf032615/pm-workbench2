@@ -76,12 +76,12 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
       },
       {
         key: "images",
-        title: "Images",
+        title: "图片",
         isEnabled: true,
       },
       {
         key: "upload",
-        title: "Upload",
+        title: "上传",
         isEnabled: true,
       },
     ],
@@ -143,7 +143,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
           setToast({
             message: error?.error ?? "The image could not be uploaded",
             type: "error",
-            title: "Image not uploaded",
+            title: "图片未上传",
           });
         });
     } else {
@@ -164,7 +164,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
           setToast({
             message: error?.error ?? "The image could not be uploaded",
             type: "error",
-            title: "Image not uploaded",
+            title: "图片未上传",
           });
         });
     }
@@ -353,7 +353,7 @@ function ImagePickerPopoverComponent<TFieldValues extends FieldValues = FieldVal
 
                       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
                         <p className="min-w-0 truncate text-body-xs-regular text-secondary">
-                          File formats supported- .jpeg, .jpg, .png, .webp
+                          支持格式：.jpeg .jpg .png .webp
                         </p>
                         <div className="flex flex-shrink-0 items-center gap-2">
                           <Button

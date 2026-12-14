@@ -54,7 +54,7 @@ export function ArchiveRestoreProjectModal(props: Props) {
       .then(() => {
         setToast({
           type: "success",
-          title: "Archive success",
+          title: "归档成功",
           message: `${projectDetails.name} has been archived successfully`,
         });
         onClose();
@@ -64,8 +64,8 @@ export function ArchiveRestoreProjectModal(props: Props) {
       .catch(() =>
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Project could not be archived. Please try again.",
+          title: "出错了",
+          message: "项目归档失败，请重试。",
         })
       )
       .finally(() => setIsLoading(false));
@@ -77,7 +77,7 @@ export function ArchiveRestoreProjectModal(props: Props) {
       .then(() => {
         setToast({
           type: "success",
-          title: "Restore success",
+          title: "恢复成功",
           message: `You can find ${projectDetails.name} in your projects.`,
         });
         onClose();
@@ -87,8 +87,8 @@ export function ArchiveRestoreProjectModal(props: Props) {
       .catch(() =>
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Project could not be restored. Please try again.",
+          title: "出错了",
+          message: "项目恢复失败，请重试。",
         })
       )
       .finally(() => setIsLoading(false));

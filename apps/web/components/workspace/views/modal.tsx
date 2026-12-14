@@ -55,16 +55,16 @@ export const CreateUpdateWorkspaceViewModal = observer(function CreateUpdateWork
       const res = await createGlobalView(workspaceSlug, payloadData);
       setToast({
         type: "success",
-        title: "Success!",
-        message: "View created successfully.",
+        title: "成功",
+        message: "视图已创建。",
       });
       router.push(`/${workspaceSlug}/workspace-views/${res.id}`);
       handleClose();
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "View could not be created. Please try again.",
+        title: "出错了",
+        message: "视图创建失败，请重试。",
       });
     }
   };
@@ -84,16 +84,16 @@ export const CreateUpdateWorkspaceViewModal = observer(function CreateUpdateWork
         resetExpression(EIssuesStoreType.GLOBAL, data.id, res.rich_filters);
         setToast({
           type: "success",
-          title: "Success!",
-          message: "View updated successfully.",
+          title: "成功",
+          message: "视图已更新。",
         });
         handleClose();
       }
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "View could not be updated. Please try again.",
+        title: "出错了",
+        message: "视图更新失败，请重试。",
       });
     }
   };

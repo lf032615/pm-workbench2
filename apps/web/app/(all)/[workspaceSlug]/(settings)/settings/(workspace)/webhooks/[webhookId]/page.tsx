@@ -64,15 +64,15 @@ function WebhookDetailsPage({ params }: Route.ComponentProps) {
       await updateWebhook(workspaceSlug, formData.id, payload);
       setToast({
         type: "success",
-        title: "Success!",
-        message: "Webhook updated successfully.",
+        title: "成功",
+        message: "回调通知已更新。",
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: error?.error ?? "Something went wrong. Please try again.",
+        title: "出错了",
+        message: error?.error ?? "出错了，请重试。",
       });
     }
   };

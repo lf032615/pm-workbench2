@@ -131,8 +131,8 @@ export const useGanttResizable = (
       } catch {
         setToast({
           type: "error",
-          title: "Error",
-          message: "Something went wrong while updating block dates",
+          title: "更新失败",
+          message: "调整任务日期时出错了，请重试",
         });
       }
 

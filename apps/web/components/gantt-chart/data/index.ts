@@ -7,68 +7,144 @@
 // types
 import type { WeekMonthDataType, ChartDataType, TGanttViews } from "@plane/types";
 import { EStartOfTheWeek } from "@plane/types";
+// i18n
+import { i18nInstance } from "@plane/i18n";
 
-// constants
+// 时间轴的月份 / 星期 / 季度文案不写死英文，一律按当前界面语言用 Intl 生成，
+// 这样切到中文后表头显示「2026年12月」「周一」「第一季度」，而不是「December 2026」「Sun」「Jan - Mar」。
+
+type TWeekLabel = { short: string; long: string; narrow: string };
+type TMonthLabel = { short: string; long: string };
+type TLabelSet = {
+  weeks: TWeekLabel[];
+  months: TMonthLabel[];
+  quarters: TQuarterLabel[];
+};
+type TQuarterLabel = { short: string; long: string };
+
+const currentLanguage = () => {
+  const language = (i18nInstance as { language?: string } | undefined)?.language;
+  return language && language.length > 0 ? language : "en";
+};
+
+const isChinese = (language: string) => language.toLowerCase().startsWith("zh");
+
+const CHINESE_NUMERALS = ["一", "二", "三", "四"];
+
+const buildLabels = (): TLabelSet => {
+  const language = currentLanguage();
+  // 2024-01-07 是周日，往后七天正好覆盖周日到周六
+  const weekdays = Array.from({ length: 7 }, (_, index) => new Date(2024, 0, 7 + index));
+  const monthsOfYear = Array.from({ length: 12 }, (_, index) => new Date(2024, index, 1));
+
+  const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(language, options).format(date);
+
+  return {
+    weeks: weekdays.map((date) => ({
+      // 中文的 weekday short 是「周日」，塞进 20px 的月视图格里太挤，用窄体「日」
+      short: isChinese(language) ? format(date, { weekday: "narrow" }) : format(date, { weekday: "short" }),
+      long: format(date, { weekday: "long" }),
+      narrow: format(date, { weekday: "narrow" }),
+    })),
+    months: monthsOfYear.map((date) => ({
+      short: format(date, { month: "short" }),
+      long: format(date, { month: "long" }),
+    })),
+    quarters: Array.from({ length: 4 }, (_, index) => {
+      const first = monthsOfYear[index * 3];
+      const last = monthsOfYear[index * 3 + 2];
+      return {
+        short: `Q${index + 1}`,
+        long: isChinese(language)
+          ? `第${CHINESE_NUMERALS[index]}季度`
+          : `${format(first, { month: "short" })} - ${format(last, { month: "short" })}`,
+      };
+    }),
+  };
+};
+
+let cachedLanguage = "";
+let cachedLabels: TLabelSet = buildLabels();
+
+const labels = (): TLabelSet => {
+  const language = currentLanguage();
+  if (language !== cachedLanguage) {
+    cachedLanguage = language;
+    cachedLabels = buildLabels();
+  }
+  return cachedLabels;
+};
+
+/** 月份标题，中文形如「2026年12月」，英文形如「December 2026」 */
+export const formatMonthTitle = (month: number, year: number) =>
+  new Intl.DateTimeFormat(currentLanguage(), { year: "numeric", month: "long" }).format(new Date(year, month, 1));
+
+const weekEntry = (key: number) => ({
+  key,
+  get shortTitle() {
+    return labels().weeks[key].short;
+  },
+  get title() {
+    return labels().weeks[key].long;
+  },
+  get abbreviation() {
+    return labels().weeks[key].narrow;
+  },
+});
+
+const monthEntry = (key: number) => ({
+  key,
+  get shortTitle() {
+    return labels().months[key].short;
+  },
+  get title() {
+    return labels().months[key].long;
+  },
+  get abbreviation() {
+    return labels().months[key].short;
+  },
+});
+
+const quarterEntry = (key: number) => ({
+  key,
+  get shortTitle() {
+    return labels().quarters[key].short;
+  },
+  get title() {
+    return labels().quarters[key].long;
+  },
+  get abbreviation() {
+    return labels().quarters[key].short;
+  },
+});
+
+export const weeks: WeekMonthDataType[] = Array.from({ length: 7 }, (_, index) => weekEntry(index));
+
+export const months: WeekMonthDataType[] = Array.from({ length: 12 }, (_, index) => monthEntry(index));
+
+export const quarters: WeekMonthDataType[] = Array.from({ length: 4 }, (_, index) => quarterEntry(index));
+
 export const generateWeeks = (startOfWeek: EStartOfTheWeek = EStartOfTheWeek.SUNDAY): WeekMonthDataType[] => [
   ...weeks.slice(startOfWeek),
   ...weeks.slice(0, startOfWeek),
-];
-
-export const weeks: WeekMonthDataType[] = [
-  { key: 0, shortTitle: "sun", title: "sunday", abbreviation: "Su" },
-  { key: 1, shortTitle: "mon", title: "monday", abbreviation: "M" },
-  { key: 2, shortTitle: "tue", title: "tuesday", abbreviation: "T" },
-  { key: 3, shortTitle: "wed", title: "wednesday", abbreviation: "W" },
-  { key: 4, shortTitle: "thurs", title: "thursday", abbreviation: "Th" },
-  { key: 5, shortTitle: "fri", title: "friday", abbreviation: "F" },
-  { key: 6, shortTitle: "sat", title: "saturday", abbreviation: "Sa" },
-];
-
-export const months: WeekMonthDataType[] = [
-  { key: 0, shortTitle: "jan", title: "january", abbreviation: "Jan" },
-  { key: 1, shortTitle: "feb", title: "february", abbreviation: "Feb" },
-  { key: 2, shortTitle: "mar", title: "march", abbreviation: "Mar" },
-  { key: 3, shortTitle: "apr", title: "april", abbreviation: "Apr" },
-  { key: 4, shortTitle: "may", title: "may", abbreviation: "May" },
-  { key: 5, shortTitle: "jun", title: "june", abbreviation: "Jun" },
-  { key: 6, shortTitle: "jul", title: "july", abbreviation: "Jul" },
-  { key: 7, shortTitle: "aug", title: "august", abbreviation: "Aug" },
-  { key: 8, shortTitle: "sept", title: "september", abbreviation: "Sept" },
-  { key: 9, shortTitle: "oct", title: "october", abbreviation: "Oct" },
-  { key: 10, shortTitle: "nov", title: "november", abbreviation: "Nov" },
-  { key: 11, shortTitle: "dec", title: "december", abbreviation: "Dec" },
-];
-
-export const quarters: WeekMonthDataType[] = [
-  { key: 0, shortTitle: "Q1", title: "Jan - Mar", abbreviation: "Q1" },
-  { key: 1, shortTitle: "Q2", title: "Apr - Jun", abbreviation: "Q2" },
-  { key: 2, shortTitle: "Q3", title: "Jul - Sept", abbreviation: "Q3" },
-  { key: 3, shortTitle: "Q4", title: "Oct - Dec", abbreviation: "Q4" },
 ];
 
 export const charCapitalize = (word: string) => `${word.charAt(0).toUpperCase()}${word.substring(1)}`;
 
 export const bindZero = (value: number) => (value > 9 ? `${value}` : `0${value}`);
 
-export const timePreview = (date: Date) => {
-  let hours = date.getHours();
-  const amPm = hours >= 12 ? "PM" : "AM";
-  hours = hours % 12;
-  hours = hours ? hours : 12;
-
-  let minutes: number | string = date.getMinutes();
-  minutes = bindZero(minutes);
-
-  return `${bindZero(hours)}:${minutes} ${amPm}`;
-};
+export const timePreview = (date: Date) =>
+  new Intl.DateTimeFormat(currentLanguage(), { hour: "2-digit", minute: "2-digit" }).format(date);
 
 export const datePreview = (date: Date, includeTime: boolean = false) => {
-  const day = date.getDate();
-  let month: number | WeekMonthDataType = date.getMonth();
-  month = months[month];
-  const year = date.getFullYear();
+  const formatted = new Intl.DateTimeFormat(currentLanguage(), {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
 
-  return `${charCapitalize(month?.shortTitle)} ${day}, ${year}${includeTime ? `, ${timePreview(date)}` : ``}`;
+  return includeTime ? `${formatted} ${timePreview(date)}` : formatted;
 };
 
 // context data

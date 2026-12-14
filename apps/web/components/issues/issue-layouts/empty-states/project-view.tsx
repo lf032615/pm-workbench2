@@ -32,7 +32,7 @@ export const ProjectViewEmptyState = observer(function ProjectViewEmptyState() {
       description="工作项帮助你跟踪各项具体工作。通过工作项，可以了解进展、负责人和完成情况。"
       actions={[
         {
-          label: "New work item",
+          label: "新建工作项",
           onClick: () => {
             toggleCreateIssueModal(true, EIssuesStoreType.PROJECT_VIEW);
           },

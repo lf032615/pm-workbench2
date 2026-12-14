@@ -41,8 +41,8 @@ export const DeleteGlobalViewModal = observer(function DeleteGlobalViewModal(pro
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Failed to delete the view. Please try again.",
+        title: "出错了",
+        message: "视图删除失败，请重试。",
       });
     }
 

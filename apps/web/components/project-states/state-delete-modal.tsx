@@ -45,15 +45,15 @@ export const StateDeleteModal = observer(function StateDeleteModal(props: TState
       if ((err as { status?: number })?.status === 400)
         setToast({
           type: "error",
-          title: "Error!",
+          title: "出错了",
           message:
             "This state contains some work items within it, please move them to some other state to delete this state.",
         });
       else
         setToast({
           type: "error",
-          title: "Error!",
-          message: "State could not be deleted. Please try again.",
+          title: "出错了",
+          message: "状态删除失败，请重试。",
         });
     } finally {
       setIsDeleteLoading(false);
@@ -69,7 +69,7 @@ export const StateDeleteModal = observer(function StateDeleteModal(props: TState
       title="删除状态"
       content={
         <>
-          Are you sure you want to delete state- <span className="font-medium text-primary">{data?.name}</span>? All of
+          确定要删除状态 <span className="font-medium text-primary">{data?.name}</span>? All of
           the data related to the state will be permanently removed. This action cannot be undone.
         </>
       }

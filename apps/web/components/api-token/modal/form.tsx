@@ -50,7 +50,7 @@ const EXPIRY_DATE_OPTIONS = [
   },
   {
     key: "3_months",
-    label: "3 months",
+    label: "3 个月",
     value: { months: 3 },
   },
   {
@@ -60,10 +60,10 @@ const EXPIRY_DATE_OPTIONS = [
   },
 ];
 
-/** The expiry picker's rows: the presets plus the "Custom" row that reveals the date picker. */
+/** The expiry picker's rows: the presets plus the "自定义" row that reveals the date picker. */
 const EXPIRY_SELECT_OPTIONS = [
   ...EXPIRY_DATE_OPTIONS.map(({ key, label }) => ({ value: key, label })),
-  { value: "custom", label: "Custom" },
+  { value: "custom", label: "自定义" },
 ];
 
 const defaultValues: Partial<IApiToken> = {
@@ -109,8 +109,8 @@ export function CreateApiTokenForm(props: Props) {
     if (!neverExpires && (!data.expired_at || (data.expired_at === "custom" && !customDate)))
       return setToast({
         type: "error",
-        title: "Error!",
-        message: "Please select an expiration date.",
+        title: "出错了",
+        message: "请选择过期时间。",
       });
 
     const payload: Partial<IApiToken> = {

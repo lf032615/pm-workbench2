@@ -66,8 +66,8 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
           .catch(() => {
             setToast({
               type: "error",
-              title: "Error!",
-              message: "File could not be attached. Try uploading again.",
+              title: "出错了",
+              message: "附件上传失败，请重试。",
             });
           })
           .finally(() => {
@@ -80,7 +80,7 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
 
       setToast({
         type: "error",
-        title: "Error!",
+        title: "出错了",
         message:
           totalAttachedFiles > 1
             ? "Only one file can be uploaded at a time."

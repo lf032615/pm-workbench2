@@ -99,8 +99,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
       .then(() => {
         setToast({
           type: "success",
-          title: "Success!",
-          message: "Profile picture deleted successfully.",
+          title: "成功",
+          message: "头像已删除。",
         });
         setValue("avatar_url", "");
         return;
@@ -108,8 +108,8 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
       .catch(() => {
         setToast({
           type: "error",
-          title: "Error!",
-          message: "There was some error in deleting your profile picture. Please try again.",
+          title: "出错了",
+          message: "头像删除失败，请重试。",
         });
       })
       .finally(() => {
@@ -141,7 +141,7 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
       setToast({
         type: "error",
         title: t("toast.error"),
-        message: error instanceof Error ? error.message : "Failed to process cover image",
+        message: error instanceof Error ? error.message : "封面图处理失败",
       });
       setIsLoading(false);
       return;
@@ -179,11 +179,11 @@ export const GeneralProfileSettingsForm = observer(function GeneralProfileSettin
     setPromiseToast(updatePromise, {
       loading: "Updating...",
       success: {
-        title: "Success!",
+        title: "成功",
         message: () => `Profile updated successfully.`,
       },
       error: {
-        title: "Error!",
+        title: "出错了",
         message: () => `There was some error in updating your profile. Please try again.`,
       },
     });

@@ -26,11 +26,11 @@ type Props = {
 const integrationDetails: { [key: string]: any } = {
   github: {
     logo: GithubLogo,
-    description: "Select GitHub repository to enable sync.",
+    description: "选择要同步的 GitHub 仓库。",
   },
   slack: {
     logo: SlackLogo,
-    description: "Get regular updates and control which notification you want to receive.",
+    description: "定期接收更新，并自己决定收哪些通知。",
   },
 };
 
@@ -68,7 +68,7 @@ export function IntegrationCard({ integration }: Props) {
 
         setToast({
           type: "success",
-          title: "Success!",
+          title: "成功",
           message: `${login}/${name} repository synced with the project successfully.`,
         });
       })
@@ -76,8 +76,8 @@ export function IntegrationCard({ integration }: Props) {
         console.error(err);
         setToast({
           type: "error",
-          title: "Error!",
-          message: "Repository could not be synced with the project. Please try again.",
+          title: "出错了",
+          message: "仓库同步失败，请重试。",
         });
       });
   };

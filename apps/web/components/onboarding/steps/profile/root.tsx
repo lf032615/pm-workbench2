@@ -103,7 +103,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
       setToast({
         type: "error",
         title: "Error",
-        message: "User details update failed. Please try again!",
+        message: "资料更新失败，请重试！",
       });
     }
   };
@@ -206,7 +206,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
               validate: validatePersonName,
               maxLength: {
                 value: 50,
-                message: "Name must be within 50 characters.",
+                message: "名称不能超过 50 个字符。",
               },
             }}
             render={({ field: { value, onChange, ref } }) => (

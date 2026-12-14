@@ -53,14 +53,14 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
       [await updateUserProfile(profileUpdatePayload)];
       setToast({
         type: "success",
-        title: "Success",
-        message: "Profile setup completed!",
+        title: "成功",
+        message: "资料设置已完成！",
       });
     } catch {
       setToast({
         type: "error",
         title: "Error",
-        message: "Profile setup failed. Please try again!",
+        message: "资料设置失败，请重试！",
       });
     }
   };

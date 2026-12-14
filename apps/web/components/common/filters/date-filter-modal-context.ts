@@ -21,6 +21,6 @@ export const DateFilterModalContext = createContext<TDateFilterModalContext | nu
 
 /**
  * The custom-range opener of the nearest `DateFilterModalHost`, or `null` when the menu has none — a
- * date submenu then simply offers no "Custom" row.
+ * date submenu then simply offers no "自定义" row.
  */
 export const useDateFilterModal = () => useContext(DateFilterModalContext);

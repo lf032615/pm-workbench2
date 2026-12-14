@@ -95,7 +95,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
       return {
         message: (
           <>
-            set the priority to <span className="font-medium text-primary">{newValue || "none"}</span>
+            将优先级改为 <span className="font-medium text-primary">{newValue || "none"}</span>
           </>
         ),
       };
@@ -108,7 +108,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
       return {
         message: (
           <>
-            renamed the project to <span className="font-medium text-primary">{newValue}</span>
+            将项目重命名为 <span className="font-medium text-primary">{newValue}</span>
           </>
         ),
       };
@@ -122,7 +122,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
           <>
             {newValue ? (
               <>
-                set the start date to <span className="font-medium text-primary">{newValue}</span>
+                将开始日期改为 <span className="font-medium text-primary">{newValue}</span>
               </>
             ) : (
               "removed the start date"
@@ -136,7 +136,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
           <>
             {newValue ? (
               <>
-                set the target date to <span className="font-medium text-primary">{newValue}</span>
+                将截止日期改为 <span className="font-medium text-primary">{newValue}</span>
               </>
             ) : (
               "removed the target date"
@@ -148,7 +148,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
       return {
         message: (
           <>
-            set the state to <span className="font-medium text-primary">{newValue || "none"}</span>
+            将状态改为 <span className="font-medium text-primary">{newValue || "none"}</span>
           </>
         ),
       };
@@ -158,7 +158,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
           <>
             {newValue ? (
               <>
-                set the estimate point to <span className="font-medium text-primary">{newValue}</span>
+                将估点改为 <span className="font-medium text-primary">{newValue}</span>
               </>
             ) : (
               <>
@@ -238,7 +238,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
       return {
         message: (
           <>
-            updated project identifier to <span className="font-medium text-primary">{newValue || "none"}</span>
+            将项目标识更新为 <span className="font-medium text-primary">{newValue || "none"}</span>
           </>
         ),
       };
@@ -246,7 +246,7 @@ export const messages = (activity: TProjectActivity): { message: string | ReactN
       return {
         message: (
           <>
-            changed project timezone to <span className="font-medium text-primary">{newValue || "default"}</span>
+            将项目时区改为 <span className="font-medium text-primary">{newValue || "default"}</span>
           </>
         ),
       };

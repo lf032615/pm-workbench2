@@ -53,16 +53,16 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
       setButtonLoader(false);
       setToast({
         type: "success",
-        title: "Estimate deleted",
-        message: "Estimate has been removed from your project.",
+        title: "估点已删除",
+        message: "估点已从项目中移除。",
       });
       handleClose();
     } catch (_error) {
       setButtonLoader(false);
       setToast({
         type: "error",
-        title: "Estimate creation failed",
-        message: "We were unable to delete the estimate, please try again.",
+        title: "估点创建失败",
+        message: "估点删除失败，请重试。",
       });
     }
   };
@@ -90,7 +90,7 @@ export const DeleteEstimateModal = observer(function DeleteEstimateModal(props: 
           {/* estimate steps */}
           <DialogBody tabIndex={0}>
             <div className="text-body-sm-regular text-secondary">
-              Deleting the estimate <span className="font-bold text-primary">{estimate?.name}</span>
+              正在删除估点 <span className="font-bold text-primary">{estimate?.name}</span>
               &nbsp;system will remove it from all work items permanently. This action cannot be undone. If you add
               estimates again, you will need to update all the work items.
             </div>

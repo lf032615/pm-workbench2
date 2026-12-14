@@ -156,7 +156,7 @@ const activityDetails: {
       if (activity.old_value === "")
         return (
           <>
-            added a new assignee <UserLink activity={activity} />
+            新增了指派人 <UserLink activity={activity} />
             {showIssue && (
               <>
                 {" "}
@@ -168,7 +168,7 @@ const activityDetails: {
       else
         return (
           <>
-            removed the assignee <UserLink activity={activity} />
+            移除了指派人 <UserLink activity={activity} />
             {showIssue && (
               <>
                 {" "}
@@ -280,7 +280,7 @@ const activityDetails: {
       else if (activity.verb === "converted")
         return (
           <>
-            converted <IssueLink activity={activity} /> to an epic
+            将 <IssueLink activity={activity} /> 转为史诗
           </>
         );
       else
@@ -303,7 +303,7 @@ const activityDetails: {
       else if (activity.verb === "converted")
         return (
           <>
-            converted <IssueLink activity={activity} /> to a work item
+            将 <IssueLink activity={activity} /> 转为工作项
           </>
         );
       else
@@ -517,7 +517,7 @@ const activityDetails: {
   name: {
     message: (activity, showIssue) => (
       <>
-        set the title to <span className="break-all">{activity.new_value}</span>
+        将标题改为 <span className="break-all">{activity.new_value}</span>
         {showIssue && (
           <>
             {" "}
@@ -533,7 +533,7 @@ const activityDetails: {
       if (!activity.new_value)
         return (
           <>
-            removed the parent <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>
+            移除了父项 <span className="font-medium whitespace-nowrap text-primary">{activity.old_value}</span>
             {showIssue && (
               <>
                 {" "}
@@ -545,7 +545,7 @@ const activityDetails: {
       else
         return (
           <>
-            set the parent to <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>
+            将父项设为 <span className="font-medium whitespace-nowrap text-primary">{activity.new_value}</span>
             {showIssue && (
               <>
                 {" "}
@@ -653,7 +653,7 @@ const activityDetails: {
   state: {
     message: (activity, showIssue) => (
       <>
-        set the state to <span className="font-medium break-all text-primary">{activity.new_value}</span>
+        将状态改为 <span className="font-medium break-all text-primary">{activity.new_value}</span>
         {showIssue && (
           <>
             {" "}

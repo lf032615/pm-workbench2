@@ -12,7 +12,7 @@ import { EmptyStateDetailed } from "@plane/blocks/empty-state";
 import type { Route } from "./+types/not-found";
 
 export const meta: Route.MetaFunction = () => [
-  { title: "404 - Page Not Found" },
+  { title: "404 页面不存在" },
   { name: "robots", content: "noindex, nofollow" },
 ];
 

@@ -66,7 +66,7 @@ export const MonthChartView = observer(function MonthChartView(_props: any) {
                       <span
                         className={cn("ml-2 rounded-sm bg-accent-primary px-1 text-caption-2xs-medium text-on-color")}
                       >
-                        Current
+                        本期
                       </span>
                     )}
                   </div>

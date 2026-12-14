@@ -45,11 +45,11 @@ export const useAttachmentOperations = (
         setPromiseToast(attachmentUploadPromise, {
           loading: "Uploading attachment...",
           success: {
-            title: "Attachment uploaded",
+            title: "附件已上传",
             message: () => "The attachment has been successfully uploaded",
           },
           error: {
-            title: "Attachment not uploaded",
+            title: "附件上传失败",
             message: () => "The attachment could not be uploaded",
           },
         });
@@ -61,15 +61,15 @@ export const useAttachmentOperations = (
           if (!workspaceSlug || !projectId || !issueId) throw new Error("Missing required fields");
           await removeAttachment(workspaceSlug, projectId, issueId, attachmentId);
           setToast({
-            message: "The attachment has been successfully removed",
+            message: "附件已移除",
             type: "success",
-            title: "Attachment removed",
+            title: "附件已移除",
           });
         } catch (_error) {
           setToast({
-            message: "The Attachment could not be removed",
+            message: "附件移除失败",
             type: "error",
-            title: "Attachment not removed",
+            title: "附件移除失败",
           });
         }
       },

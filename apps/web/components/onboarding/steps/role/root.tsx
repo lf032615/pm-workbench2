@@ -32,13 +32,13 @@ type Props = {
 };
 
 const ROLES = [
-  { id: "product-manager", label: "Product Manager", icon: CubeOutline },
-  { id: "engineering-manager", label: "Engineering Manager", icon: ViewsOutline },
-  { id: "designer", label: "Designer", icon: PenToolOutline },
-  { id: "developer", label: "Developer", icon: MonitorOutline },
+  { id: "product-manager", label: "产品经理", icon: CubeOutline },
+  { id: "engineering-manager", label: "研发经理", icon: ViewsOutline },
+  { id: "designer", label: "设计", icon: PenToolOutline },
+  { id: "developer", label: "开发", icon: MonitorOutline },
   { id: "founder-executive", label: "Founder/Executive", icon: RocketOutline },
-  { id: "operations-manager", label: "Operations Manager", icon: RefreshOutline },
-  { id: "others", label: "Others", icon: CubeOutline },
+  { id: "operations-manager", label: "运营经理", icon: RefreshOutline },
+  { id: "others", label: "其他", icon: CubeOutline },
 ];
 
 const defaultValues = {
@@ -70,14 +70,14 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
       [await updateUserProfile(profileUpdatePayload)];
       setToast({
         type: "success",
-        title: "Success",
-        message: "Profile setup completed!",
+        title: "成功",
+        message: "资料设置已完成！",
       });
     } catch {
       setToast({
         type: "error",
         title: "Error",
-        message: "Profile setup failed. Please try again!",
+        message: "资料设置失败，请重试！",
       });
     }
   };

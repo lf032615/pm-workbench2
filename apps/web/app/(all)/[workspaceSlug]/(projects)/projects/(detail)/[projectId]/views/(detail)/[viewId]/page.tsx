@@ -41,7 +41,7 @@ function ProjectViewIssuesPage({ params }: Route.ComponentProps) {
         description="你查找的视图不存在，或你没有查看权限。"
         actions={[
           {
-            label: "View other views",
+            label: "查看其他视图",
             variant: "primary",
             onClick: () => router.push(`/${workspaceSlug}/projects/${projectId}/views`),
           },

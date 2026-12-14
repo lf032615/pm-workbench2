@@ -45,7 +45,7 @@ export const ViewMobileHeader = observer(function ViewMobileHeader() {
             isFiltersApplied={false}
             menuButton={
               <Row className="flex items-center text-body-xs-regular text-secondary">
-                Filters
+                筛选
                 <ChevronDownOutline className="ml-2 h-4 w-4 text-secondary" />
               </Row>
             }

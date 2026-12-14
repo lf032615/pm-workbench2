@@ -45,14 +45,14 @@ export function DeleteWebhookModal(props: IDeleteWebhook) {
       router.replace(`/${workspaceSlug}/settings/webhooks/`);
       setToast({
         type: "success",
-        title: "Success!",
-        message: "Webhook deleted successfully.",
+        title: "成功",
+        message: "回调通知已删除。",
       });
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Error!",
-        message: "Webhook could not be deleted. Please try again.",
+        title: "出错了",
+        message: "回调通知删除失败，请重试。",
       });
     }
     setIsDeleting(false);

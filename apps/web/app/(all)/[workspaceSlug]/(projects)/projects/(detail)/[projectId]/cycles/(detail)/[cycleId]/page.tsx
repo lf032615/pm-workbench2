@@ -60,7 +60,7 @@ function CycleDetailPage({ params }: Route.ComponentProps) {
           description="你查找的周期不存在或已被删除。"
           actions={[
             {
-              label: "View other cycles",
+              label: "查看其他周期",
               variant: "primary",
               onClick: () => router.push(`/${workspaceSlug}/projects/${projectId}/cycles`),
             },

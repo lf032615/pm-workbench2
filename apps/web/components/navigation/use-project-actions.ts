@@ -29,14 +29,14 @@ export const useProjectActions = ({ workspaceSlug, projectId, activeItem }: UseP
       await copyUrlToClipboard(pathToCopy);
       setToast({
         type: "info",
-        title: "Link copied!",
-        message: "Project link copied to clipboard.",
+        title: "链接已复制",
+        message: "项目链接已复制到剪贴板。",
       });
     } catch (_error) {
       setToast({
         type: "error",
-        title: "Copy failed",
-        message: "We couldn't copy the link. Please try again.",
+        title: "复制失败",
+        message: "链接复制失败，请重试。",
       });
     }
   }, [activeItem, projectId, workspaceSlug]);

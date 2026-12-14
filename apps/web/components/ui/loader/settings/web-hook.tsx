@@ -9,7 +9,7 @@ export function WebhookSettingsLoader() {
     <div className="h-full w-full overflow-hidden py-8 pr-9">
       <div className="flex h-full w-full flex-col">
         <div className="flex items-center justify-between gap-4 border-b border-subtle pb-3.5">
-          <div className="text-h5-medium">Webhook</div>
+          <div className="text-h5-medium">回调通知</div>
           <span className="h-8 w-28 rounded-sm bg-layer-1" />
         </div>
         <div className="h-full w-full overflow-y-auto">
