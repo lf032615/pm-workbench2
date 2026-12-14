@@ -458,6 +458,45 @@ def rollup_after_child_change(parent_ids, max_depth=32):
         rollup_summary_from(Issue.objects.filter(pk=parent_id).first(), max_depth)
 
 
+def promote_children_of(issues):
+    """删摘要行不带走子项：把子项提升到被删行的上一级（MS Project 同口径）。
+
+    ``Issue.parent`` 是 CASCADE，直接删父项会把整棵子树一起删掉。这里在删之前把子项
+    挂到「最近的没被一起删掉的祖先」上，返回值就是要重算摘要的那些父项 id。
+    批量删除里父子同选也能收敛：沿删除集往外爬，直到遇到一个不会被删的父项。
+    """
+
+    doomed = [issue for issue in issues if issue is not None]
+    if not doomed:
+        return []
+
+    doomed_ids = {issue.id for issue in doomed}
+    parent_of = {issue.id: issue.parent_id for issue in doomed}
+    # 批量删除里可能有子项也选了，但它们未必在同一个 QuerySet 上取过 parent_id，缺的补查一次。
+    missing = [issue_id for issue_id, parent in parent_of.items() if parent and parent in doomed_ids and parent not in parent_of]
+    if missing:
+        parent_of.update(dict(Issue.objects.filter(pk__in=missing).values_list("id", "parent_id")))
+
+    moved_parents = set()
+    for issue in doomed:
+        target_parent_id = issue.parent_id
+        guard = 0
+        while target_parent_id in doomed_ids and guard < 128:
+            target_parent_id = parent_of.get(target_parent_id)
+            guard += 1
+        children = Issue.objects.filter(parent_id=issue.id)
+        if not children.exists():
+            continue
+        children.update(parent_id=target_parent_id)
+        if target_parent_id:
+            moved_parents.add(target_parent_id)
+        # 被删行的父项少了这一支，摘要也要收紧。
+        if issue.parent_id:
+            moved_parents.add(issue.parent_id)
+
+    return [parent_id for parent_id in moved_parents if parent_id not in doomed_ids]
+
+
 def bump_plan_version(project_id):
     """Monotonic increment; returns the new value."""
 

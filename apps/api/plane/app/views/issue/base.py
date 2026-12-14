@@ -9,6 +9,7 @@ import json
 # Django imports
 from django.core.serializers.json import DjangoJSONEncoder
 from plane.db.aggregates import JSONGroupArray
+from django.db import transaction
 from django.db.models import (
     JSONField,
     IntegerField,
@@ -74,7 +75,7 @@ from plane.utils.serializers import writable_data
 from plane.utils.issue_filters import issue_filters
 from plane.utils.order_queryset import order_issue_queryset
 from plane.utils.paginator import GroupedOffsetPaginator, SubGroupedOffsetPaginator
-from plane.utils.plan_service import rollup_after_child_change
+from plane.utils.plan_service import promote_children_of, rollup_after_child_change
 from plane.utils.timezone_converter import user_timezone_converter
 
 from .. import BaseAPIView, BaseViewSet
@@ -724,9 +725,12 @@ class IssueViewSet(BaseViewSet):
         issue = Issue.objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
         parent_id = issue.parent_id
 
-        issue.delete()
-        # 少了一个子项，父项的摘要区间要跟着收紧。
-        rollup_after_child_change([parent_id])
+        with transaction.atomic():
+            # 删摘要行不带走子项：子项提升到被删行的上一级，再删这一行。
+            touched_parent_ids = promote_children_of([issue])
+            issue.delete()
+        # 少了一个子项／一支子树，父项的摘要区间要跟着收紧。
+        rollup_after_child_change([parent_id, *touched_parent_ids])
         # delete the issue from recent visits
         UserRecentVisit.objects.filter(
             project_id=project_id,
@@ -794,16 +798,21 @@ class BulkDeleteIssuesEndpoint(BaseAPIView):
         # 先记下父项：删完之后 Issue.objects 查不到这些行，父项的摘要就没法重算了。
         touched_parent_ids = list(issues.values_list("parent_id", flat=True))
 
+        # 先记下要删的行本身：删摘要不能连子项一起删，它们要被提升一级。
+        doomed = list(issues)
+
         # First, delete all related cycle issues
         CycleIssue.objects.filter(issue__in=issues).delete()
 
         # Then, delete all related module issues
         ModuleIssue.objects.filter(issue__in=issues).delete()
 
-        # Finally, delete the issues themselves
-        issues.delete()
+        with transaction.atomic():
+            promoted_parent_ids = promote_children_of(doomed)
+            # Finally, delete the issues themselves
+            issues.delete()
 
-        rollup_after_child_change(touched_parent_ids)
+        rollup_after_child_change([*touched_parent_ids, *promoted_parent_ids])
 
         return Response(
             {"message": f"{total_issues} issues were deleted"},

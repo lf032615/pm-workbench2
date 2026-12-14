@@ -643,6 +643,23 @@ def main():
         f"{response.status_code} {response.content[:200]}",
     )
 
+    # --- 删摘要提子 -------------------------------------------------------
+    grand = Issue.objects.create(name="上级任务", project=project, workspace=workspace, created_by=user)
+    middle = Issue.objects.create(
+        name="中间摘要", project=project, workspace=workspace, created_by=user, parent=grand
+    )
+    leaf = Issue.objects.create(name="子项", project=project, workspace=workspace, created_by=user, parent=middle)
+
+    response = client.delete(
+        f"/api/workspaces/{workspace.slug}/projects/{project.id}/issues/{middle.id}/"
+    )
+    leaf_after = Issue.objects.filter(pk=leaf.id).first()
+    check(
+        "deleting a summary promotes its children one level",
+        response.status_code == 204 and leaf_after is not None and leaf_after.parent_id == grand.id,
+        f"{response.status_code} child_parent={getattr(leaf_after, 'parent_id', None)}",
+    )
+
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
     workspace.delete(soft=False)
