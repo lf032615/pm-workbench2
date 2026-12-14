@@ -27,6 +27,7 @@ from plane.utils.plan_schedule import PlanOscillationError, rollup_summaries
 from plane.utils.plan_service import (
     apply_reschedule,
     build_batch_payload,
+    build_calendar_map,
     build_working_calendar,
     bump_plan_version,
     constraint_map,
@@ -578,6 +579,89 @@ class IssuePlanMilestoneEndpoint(BaseAPIView):
                 "is_milestone": raw,
                 "milestones": milestone_map(project_id),
                 "version": version,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class IssuePlanDurationEndpoint(BaseAPIView):
+    """改工期（工作日整数天）：保持开始日不动，重算完成日，再按依赖把后置顺延。
+
+    MS Project 里「Duration」就是这层语义——改它等于挪完成日，不是改一个数字；
+    工作日换算走这一行自己的日历，所以跨周末、跨假期、跨任务日历都对。
+    """
+
+    def _get_issue(self, slug, project_id, issue_id):
+        return get_object_or_404(
+            Issue,
+            pk=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=True,
+        )
+
+    def _calendar(self, project_id, issue):
+        _, by_id = build_calendar_map(project_id)
+        return by_id.get(issue.calendar_id) or build_working_calendar(project_id)
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id, issue_id):
+        issue = self._get_issue(slug, project_id, issue_id)
+        calendar = self._calendar(project_id, issue)
+        days = (
+            calendar.working_days_between(issue.start_date, issue.target_date)
+            if issue.start_date and issue.target_date
+            else None
+        )
+        return Response({"duration_days": days}, status=status.HTTP_200_OK)
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def patch(self, request, slug, project_id, issue_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
+        try:
+            days = int(request.data.get("duration_days"))
+        except (TypeError, ValueError):
+            return Response({"error": "duration_days 必须是整数天"}, status=status.HTTP_400_BAD_REQUEST)
+        if days < 1 or days > 3650:
+            return Response({"error": "工期要在 1 到 3650 个工作日之间"}, status=status.HTTP_400_BAD_REQUEST)
+
+        issue = self._get_issue(slug, project_id, issue_id)
+        if issue.is_milestone:
+            return Response({"error": "里程碑是零工期，先取消里程碑再改工期"}, status=status.HTTP_400_BAD_REQUEST)
+        if issue.plan_task_mode != "MANUAL" and Issue.objects.filter(
+            parent_id=issue.id, archived_at__isnull=True
+        ).exists():
+            return Response({"error": "汇总行的工期由子项汇总，请改子项的工期"}, status=status.HTTP_400_BAD_REQUEST)
+        if not issue.start_date:
+            return Response({"error": "先填开始日期，工期才有起点"}, status=status.HTTP_400_BAD_REQUEST)
+
+        finish = self._calendar(project_id, issue).finish_from_start(issue.start_date, days)
+
+        try:
+            with transaction.atomic():
+                issue.target_date = finish
+                issue.save(update_fields=["target_date", "updated_at"])
+                rollup_parent_chain(issue)
+                result = apply_reschedule(project_id)
+                batch_id = record_batch(
+                    project_id,
+                    "duration_update",
+                    build_batch_payload(result, _issue_map(project_id)),
+                    user=request.user,
+                )
+                version = bump_plan_version(project_id)
+        except PlanOscillationError:
+            return _oscillation_response(project_id)
+
+        return Response(
+            {
+                "duration_days": days,
+                "batch_id": str(batch_id),
+                "version": version,
+                **_serialise_result(result),
             },
             status=status.HTTP_200_OK,
         )

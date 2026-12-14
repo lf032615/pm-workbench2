@@ -17,6 +17,7 @@ import type {
   IPlanDependencyPayload,
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
+  IPlanDurationResult,
   IPlanMetrics,
   IPlanMilestoneResult,
   IPlanPredecessorResult,
@@ -132,6 +133,24 @@ export class ProjectPlanService extends APIService {
   /** 属性面板用的只读派生值：WBS 编号与浮动时间（Total Slack）。 */
   async getMetrics(workspaceSlug: string, projectId: string, issueId: string): Promise<IPlanMetrics> {
     return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/metrics/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** 改工期（工作日整数天）：保持开始日，重算完成日并顺延后置。 */
+  async updateDuration(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    durationDays: number,
+    planVersion?: number
+  ): Promise<IPlanDurationResult> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/duration/`, {
+      duration_days: durationDays,
+      plan_version: planVersion,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

@@ -24,7 +24,7 @@ import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
-import { useTimeLineChart } from "@/hooks/use-timeline-chart";
+import { useTimeLineChart, useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 // local imports
 import { IssueLayoutHOC } from "../issue-layout-HOC";
@@ -56,8 +56,10 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const { issues, issuesFilter } = useIssues(storeType);
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
   const { initGantt } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
+  // 悬停即高亮那一行，大纲快捷键以它为目标
+  const { activeBlockId } = useTimeLineChartStore();
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { recalculate, getTaskMode } = useProjectPlan();
+  const { createDependency, recalculate, getTaskMode } = useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -102,9 +104,91 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
 
   const { enableIssueCreation } = issues?.viewFlags || {};
 
+  /**
+   * 新建行自动接上一条 FS 依赖（MS Project 的「自动链接相邻任务」）。
+   * 新行永远追加在末尾，所以"上一行"就是当前可见列表的最后一行；建链失败不回滚新建，
+   * 用户仍然可以在左栏「前置任务」里手动补。
+   */
+  const handleQuickAddWithLink = useCallback(
+    async (targetProjectId: string | null | undefined, data: TIssue) => {
+      const previousId = visibleIssueIds[visibleIssueIds.length - 1];
+      if (!quickAddIssue) return;
+      const created = await quickAddIssue(targetProjectId, data);
+      const resolvedProjectId = targetProjectId ?? created?.project_id ?? projectId;
+      if (!created?.id || !previousId || previousId === created.id || !workspaceSlug || !resolvedProjectId)
+        return created;
+      try {
+        await createDependency(workspaceSlug, resolvedProjectId, {
+          source_issue_id: previousId,
+          target_issue_id: created.id,
+          relation_type: "FS",
+          lag_days: 0,
+        });
+      } catch {
+        // 版本过期或成环时只丢这条自动依赖，不打断新建流程。
+      }
+      return created;
+    },
+    [visibleIssueIds, quickAddIssue, createDependency, workspaceSlug, projectId]
+  );
+
   const loadMoreIssues = useCallback(() => {
     fetchNextIssues();
   }, [fetchNextIssues]);
+
+  /**
+   * 大纲缩进 / 升级（MS Project 的 Alt+Shift+→ / ←）。
+   * 作用对象是当前鼠标所在行（甘特左栏或时间轴上悬停即高亮，activeBlockId 就是它）；
+   * 缩进 = 挂到上一行下面，升级 = 挂回父项的父项。落在输入框里时不抢快捷键。
+   */
+  const handleOutlineShortcut = useCallback(
+    async (event: KeyboardEvent) => {
+      if (!event.altKey || !event.shiftKey) return;
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
+
+      const currentId = activeBlockId;
+      const currentIssue = currentId ? issueMap[currentId] : undefined;
+      if (!currentId || !currentIssue || !workspaceSlug || !updateIssue) return;
+      event.preventDefault();
+
+      if (event.key === "ArrowRight") {
+        const index = visibleIssueIds.indexOf(currentId);
+        const previousId = index > 0 ? visibleIssueIds[index - 1] : undefined;
+        if (!previousId) {
+          setToast({ type: "warning", title: "不能缩进", message: "下面没有可以挂靠的上一行" });
+          return;
+        }
+        if (currentIssue.parent_id === previousId) return;
+        try {
+          await updateIssue(currentIssue.project_id, currentId, { parent_id: previousId });
+        } catch {
+          setToast({ type: "error", title: "缩进失败", message: "父项没有改成上一行，请刷新后重试" });
+        }
+        return;
+      }
+
+      if (!currentIssue.parent_id) {
+        setToast({ type: "warning", title: "已是顶层", message: "顶层任务没有可升级的层级" });
+        return;
+      }
+      const parent = issueMap[currentIssue.parent_id];
+      try {
+        await updateIssue(currentIssue.project_id, currentId, { parent_id: parent?.parent_id ?? null });
+      } catch {
+        setToast({ type: "error", title: "升级失败", message: "父项没有改回上一级，请刷新后重试" });
+      }
+    },
+    [activeBlockId, issueMap, visibleIssueIds, workspaceSlug, updateIssue]
+  );
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => void handleOutlineShortcut(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [handleOutlineShortcut]);
 
   const updateIssueBlockStructure = async (issue: TIssue, data: IBlockUpdateData) => {
     if (!workspaceSlug) return;
@@ -195,7 +279,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
           start_date: renderFormattedPayloadDate(new Date()),
           target_date: renderFormattedPayloadDate(targetDate),
         }}
-        quickAddCallback={quickAddIssue}
+        quickAddCallback={handleQuickAddWithLink}
         isEpic={isEpic}
       />
     ) : undefined;

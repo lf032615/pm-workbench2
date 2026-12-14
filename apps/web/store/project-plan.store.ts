@@ -16,6 +16,7 @@ import type {
   IPlanDependencyPayload,
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
+  IPlanDurationResult,
   IPlanMilestoneResult,
   IPlanPredecessorResult,
   IPlanResult,
@@ -104,6 +105,12 @@ export interface IPlanStore {
     issueId: string,
     isMilestone: boolean
   ) => Promise<IPlanMilestoneResult>;
+  setDuration: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    durationDays: number
+  ) => Promise<IPlanDurationResult>;
   setTaskMode: (
     workspaceSlug: string,
     projectId: string,
@@ -243,6 +250,12 @@ export class ProjectPlanStore implements IPlanStore {
       });
       return result;
     });
+
+  /** 改工期：服务端保持开始日、重算完成日并顺延后置，返回的 changes 由 write 通道写回缓存。 */
+  setDuration = (workspaceSlug: string, projectId: string, issueId: string, durationDays: number) =>
+    this.write<IPlanDurationResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.updateDuration(workspaceSlug, projectId, issueId, durationDays, planVersion)
+    );
 
   getConflicts = (projectId: string) => this.planByProject[projectId]?.conflicts ?? [];
 

@@ -8,6 +8,7 @@ from plane.app.views import (
     IssuePlanConstraintEndpoint,
     IssuePlanMetricsEndpoint,
     IssuePlanMilestoneEndpoint,
+    IssuePlanDurationEndpoint,
     IssuePlanTaskModeEndpoint,
     IssuePredecessorsEndpoint,
     ProjectCustomFieldDetailEndpoint,
@@ -46,6 +47,11 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/work-items/<uuid:issue_id>/task-mode/",
         IssuePlanTaskModeEndpoint.as_view(),
         name="project-plan-issue-task-mode",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/work-items/<uuid:issue_id>/duration/",
+        IssuePlanDurationEndpoint.as_view(),
+        name="project-plan-issue-duration",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/work-items/<uuid:issue_id>/milestone/",

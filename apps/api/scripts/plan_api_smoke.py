@@ -643,6 +643,35 @@ def main():
         f"{response.status_code} {response.content[:200]}",
     )
 
+    # --- 工期（工作日整数天） ---------------------------------------------
+    response = client.get(f"{base}/work-items/{driver_issue.id}/duration/")
+    check(
+        "GET duration",
+        response.status_code == 200 and isinstance(response.data.get("duration_days"), int),
+        f"{response.status_code} {response.content[:200]}",
+    )
+
+    response = client.patch(
+        f"{base}/work-items/{driver_issue.id}/duration/",
+        {"duration_days": 5, "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    driver_after = Issue.objects.get(pk=driver_issue.id)
+    check(
+        "PATCH duration moves the finish date",
+        response.status_code == 200
+        and response.data.get("duration_days") == 5
+        and driver_after.target_date > driver_after.start_date,
+        f"{response.status_code} {driver_after.start_date}..{driver_after.target_date}",
+    )
+
+    response = client.get(f"{base}/work-items/{driver_issue.id}/duration/")
+    check(
+        "duration reads back as 5 working days",
+        response.data.get("duration_days") == 5,
+        f"{response.data}",
+    )
+
     # --- 删摘要提子 -------------------------------------------------------
     grand = Issue.objects.create(name="上级任务", project=project, workspace=workspace, created_by=user)
     middle = Issue.objects.create(

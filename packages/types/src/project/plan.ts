@@ -102,6 +102,11 @@ export interface IPlanMilestoneResult {
   version?: number;
 }
 
+/** PATCH 工期（工作日整数天）的回包：改工期等于挪完成日，再按依赖顺延。 */
+export interface IPlanDurationResult extends IPlanResult {
+  duration_days: number;
+}
+
 /** 工作项属性面板的只读排程派生值：WBS 编号与浮动时间。 */
 export interface IPlanMetrics {
   /** WBS 编号（如 "1.2.3"），不在计划里时为 null。 */

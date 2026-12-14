@@ -69,6 +69,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     getTaskMode,
     setTaskMode,
     getMilestone,
+    setDuration,
     getConflictForSequence,
     savePredecessors,
     undoBatch,
@@ -84,6 +85,8 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const [predecessorDraft, setPredecessorDraft] = useState("");
   // 内联编辑先本地生效，等接口回来再以服务端数据为准，避免下拉框闪回旧值
   const [draftOverride, setDraftOverride] = useState<Partial<TIssue>>({});
+  // 工期单元格：正在输入的天数，null 表示不在编辑态
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
   const predecessorInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -121,6 +124,38 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   };
   const predecessorExpression = projectId ? getExpressionForSequence(projectId, sequenceId) : "";
   const planConstraint = projectId ? getConstraint(projectId, sequenceId) : "ASAP";
+
+  /** 工期单元格提交：开始日不动，完成日与后置由服务端按日历重算。 */
+  const commitDuration = async () => {
+    const next = durationDraft;
+    setDurationDraft(null);
+    if (!next || !projectId || !workspaceSlug) return;
+    const days = Number.parseInt(next, 10);
+    if (!Number.isFinite(days) || days < 1) {
+      setToast({ type: "warning", title: "工期要是正整数天", message: "例如 3 表示 3 个工作日" });
+      return;
+    }
+    if (days === duration) return;
+    try {
+      const result = await setDuration(String(workspaceSlug), projectId, block.id, days);
+      const moved = new Set((result?.changes ?? []).map((change: { task_id: number }) => change.task_id));
+      if (result?.conflicts?.length) {
+        setToast({
+          type: "warning",
+          title: `${result.conflicts.length} 处依赖冲突`,
+          message: result.conflicts[0]?.message,
+        });
+      } else if (moved.size > 1) {
+        setToast({ type: "success", title: `已改为 ${days} 个工作日`, message: `连带调整了 ${moved.size - 1} 行日期` });
+      }
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "工期未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    }
+  };
   const rowConflict = projectId ? getConflictForSequence(projectId, sequenceId) : null;
 
   const handleToggleConstraint = async (event: React.MouseEvent) => {
@@ -565,9 +600,37 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             if (column.key === "duration") {
               // 里程碑是零工期，写 0 天比按"一天宽的条"算 1 天更贴近 MS Project。
               const isMilestone = projectId ? getMilestone(projectId, sequenceId) : false;
+              // 汇总行（自动计划）的工期由子项汇总，不接受输入；手动汇总行可以改。
+              const durationEditable = !isMilestone && !isDerivedSummary && !!projectId && !!issue.start_date;
               return (
                 <div key={column.key} className={cn(cellClass, "justify-end text-secondary")} style={widthStyle}>
-                  {isMilestone ? <span>0 天</span> : duration ? <span>{duration} 天</span> : null}
+                  {isMilestone ? (
+                    <span>0 天</span>
+                  ) : durationEditable ? (
+                    <input
+                      value={durationDraft ?? String(duration ?? "")}
+                      onFocus={() => setDurationDraft(String(duration ?? ""))}
+                      onChange={(event) => setDurationDraft(event.target.value.replace(/[^\d]/g, ""))}
+                      onBlur={() => void commitDuration()}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void commitDuration();
+                        }
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          setDurationDraft(null);
+                        }
+                      }}
+                      onClick={(event) => event.stopPropagation()}
+                      className="w-10 rounded-sm bg-transparent text-right tabular-nums outline-none hover:bg-layer-2 focus:bg-layer-2 focus:outline-none"
+                      inputMode="numeric"
+                      title="输入工作日天数后回车：开始日不动，完成日按日历重算"
+                      aria-label="工期（工作日）"
+                    />
+                  ) : duration ? (
+                    <span>{duration} 天</span>
+                  ) : null}
                 </div>
               );
             }

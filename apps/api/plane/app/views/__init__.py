@@ -283,6 +283,7 @@ from .plan.base import (
     IssuePlanConstraintEndpoint,
     IssuePlanMetricsEndpoint,
     IssuePlanMilestoneEndpoint,
+    IssuePlanDurationEndpoint,
     IssuePlanTaskModeEndpoint,
     IssuePredecessorsEndpoint,
     ProjectPlanDependenciesEndpoint,
