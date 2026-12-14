@@ -565,9 +565,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
               return (
                 <div key={column.key} className={cn(cellClass, "justify-end text-secondary")} style={widthStyle}>
                   {duration ? (
-                    <span>
-                      {duration} day{duration > 1 ? "s" : ""}
-                    </span>
+                    <span>{duration} 天</span>
                   ) : null}
                 </div>
               );

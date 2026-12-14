@@ -14,6 +14,7 @@ import {
   Menu,
   MenuCheckboxItem,
   MenuContent,
+  MenuGroup,
   MenuLabel,
   MenuSeparator,
   MenuTrigger,
@@ -229,63 +230,68 @@ export const PlanColumnsMenu = observer(function PlanColumnsMenu() {
         }
       />
       <MenuContent side="bottom" align="end" positionMethod="fixed" sizing="auto" footer={footer}>
-        <MenuLabel>内置字段</MenuLabel>
-        {TOGGLEABLE_BUILTIN_COLUMNS.map((column) => (
-          <MenuCheckboxItem
-            key={column.key}
-            label={column.label}
-            checked={columns.some((item) => item.key === column.key)}
-            closeOnClick={false}
-            onCheckedChange={() => void toggleKey(column.key, column.width)}
-          />
-        ))}
-        <MenuSeparator />
-        <MenuLabel>自定义字段</MenuLabel>
-        {fields.length === 0 && <MenuLabel>还没有自定义字段</MenuLabel>}
-        {fields.map((field) => {
-          const isSelect = field.field_type === "select";
-          return (
+        {/* Plane 的 MenuLabel 是 Base UI 的 GroupLabel，必须待在 MenuGroup 里，否则打开菜单直接抛错。 */}
+        <MenuGroup>
+          <MenuLabel>内置字段</MenuLabel>
+          {TOGGLEABLE_BUILTIN_COLUMNS.map((column) => (
             <MenuCheckboxItem
-              key={field.id}
-              label={field.name}
-              checked={columns.some((item) => item.key === `field:${field.id}`)}
+              key={column.key}
+              label={column.label}
+              checked={columns.some((item) => item.key === column.key)}
               closeOnClick={false}
-              onCheckedChange={() => void toggleKey(`field:${field.id}`, field.width)}
-              trailing={
-                <span className="flex items-center gap-1">
-                  {isSelect && (
+              onCheckedChange={() => void toggleKey(column.key, column.width)}
+            />
+          ))}
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuLabel>自定义字段</MenuLabel>
+          {fields.length === 0 && <MenuLabel>还没有自定义字段</MenuLabel>}
+          {fields.map((field) => {
+            const isSelect = field.field_type === "select";
+            return (
+              <MenuCheckboxItem
+                key={field.id}
+                label={field.name}
+                checked={columns.some((item) => item.key === `field:${field.id}`)}
+                closeOnClick={false}
+                onCheckedChange={() => void toggleKey(`field:${field.id}`, field.width)}
+                trailing={
+                  <span className="flex items-center gap-1">
+                    {isSelect && (
+                      <button
+                        type="button"
+                        title="编辑下拉选项"
+                        className="rounded-xs px-1 text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOptionsTarget({
+                            id: field.id,
+                            name: field.name,
+                            draft: (field.options ?? []).join("，"),
+                          });
+                        }}
+                      >
+                        选项
+                      </button>
+                    )}
                     <button
                       type="button"
-                      title="编辑下拉选项"
-                      className="rounded-xs px-1 text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
+                      title="删除字段"
+                      className="grid size-4 place-items-center rounded-xs text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-danger-primary"
                       onClick={(event) => {
                         event.stopPropagation();
-                        setOptionsTarget({
-                          id: field.id,
-                          name: field.name,
-                          draft: (field.options ?? []).join("，"),
-                        });
+                        void handleDeleteField(field.id, field.name);
                       }}
                     >
-                      选项
+                      ×
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    title="删除字段"
-                    className="grid size-4 place-items-center rounded-xs text-caption-xs-regular text-tertiary hover:bg-layer-transparent-hover hover:text-danger-primary"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void handleDeleteField(field.id, field.name);
-                    }}
-                  >
-                    ×
-                  </button>
-                </span>
-              }
-            />
-          );
-        })}
+                  </span>
+                }
+              />
+            );
+          })}
+        </MenuGroup>
       </MenuContent>
     </Menu>
   );
