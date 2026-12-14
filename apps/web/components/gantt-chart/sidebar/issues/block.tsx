@@ -68,6 +68,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     setConstraint,
     getTaskMode,
     setTaskMode,
+    getMilestone,
     getConflictForSequence,
     savePredecessors,
     undoBatch,
@@ -562,11 +563,11 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             }
 
             if (column.key === "duration") {
+              // 里程碑是零工期，写 0 天比按"一天宽的条"算 1 天更贴近 MS Project。
+              const isMilestone = projectId ? getMilestone(projectId, sequenceId) : false;
               return (
                 <div key={column.key} className={cn(cellClass, "justify-end text-secondary")} style={widthStyle}>
-                  {duration ? (
-                    <span>{duration} 天</span>
-                  ) : null}
+                  {isMilestone ? <span>0 天</span> : duration ? <span>{duration} 天</span> : null}
                 </div>
               );
             }

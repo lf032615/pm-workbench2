@@ -100,6 +100,7 @@ def load_plan(project_id):
             "parent_id",
             "plan_constraint",
             "plan_task_mode",
+            "is_milestone",
             "calendar_id",
             "parent__sequence_id",
         )
@@ -117,6 +118,7 @@ def load_plan(project_id):
             constraint=issue.plan_constraint or "ASAP",
             summary=issue.sequence_id in parent_sequences,
             manual=(issue.plan_task_mode or "AUTO") == "MANUAL",
+            milestone=bool(issue.is_milestone),
             parent_id=issue.parent.sequence_id if issue.parent_id else None,
             name=issue.name,
             calendar=calendar_by_id.get(issue.calendar_id),
@@ -206,6 +208,18 @@ def task_mode_map(project_id):
         project_id=project_id, archived_at__isnull=True, plan_task_mode="MANUAL"
     ).values_list("sequence_id", flat=True)
     return {str(sequence_id): "MANUAL" for sequence_id in rows}
+
+
+def milestone_map(project_id):
+    """``sequence id -> True``，只有被标记成里程碑的行才在这张表里。
+
+    与 ``task_mode_map`` 同一个口径：默认不是里程碑，只有命中的行才下行，前端据此画菱形。
+    """
+
+    rows = Issue.objects.filter(project_id=project_id, archived_at__isnull=True, is_milestone=True).values_list(
+        "sequence_id", flat=True
+    )
+    return {str(sequence_id): True for sequence_id in rows}
 
 
 def outline_map(project_id):

@@ -14,6 +14,7 @@ import {
   CreatedAtOutline,
   CyclesOutline,
   EstimateOutline,
+  FlagOutline,
   HierarchyOutline,
   LabelsOutline,
   MilestoneOutline,
@@ -25,6 +26,8 @@ import {
 } from "@makeplane/propel/icons";
 import { Select } from "@plane/blocks/select";
 import type { SelectVariant } from "@plane/blocks/select";
+import { Switch } from "@makeplane/propel/components/switch";
+import { setToast } from "@plane/blocks/toast";
 import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
 import type { IPlanMetrics, IProjectCalendar, TIssue } from "@plane/types";
@@ -38,6 +41,7 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // services
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // local imports
@@ -168,6 +172,63 @@ const SLACK_REASON_KEYS: Record<NonNullable<IPlanMetrics["reason"]>, string> = {
 };
 
 const planService = new ProjectPlanService();
+
+type TIssueMilestoneRowProps = {
+  workspaceSlug: string;
+  projectId: string;
+  issue: TIssue;
+  disabled?: boolean;
+};
+
+/**
+ * MS Project 的里程碑开关：零工期、开始日即完成日，甘特画菱形。
+ * 与"交付里程碑"（milestone_id 分组）是两件事，这里只改任务类型。
+ */
+const IssueMilestoneRow = observer(function IssueMilestoneRow(props: TIssueMilestoneRowProps) {
+  const { workspaceSlug, projectId, issue, disabled = false } = props;
+  const { t } = useTranslation();
+  const { getMilestone, setMilestone } = useProjectPlan();
+  const [busy, setBusy] = useState(false);
+
+  const isMilestone = issue.sequence_id ? getMilestone(projectId, issue.sequence_id) : false;
+
+  const handleChange = async (checked: boolean) => {
+    if (!workspaceSlug || !projectId || busy) return;
+    setBusy(true);
+    try {
+      await setMilestone(workspaceSlug, projectId, issue.id, checked);
+      setToast({
+        type: "success",
+        title: checked ? "已标记为里程碑" : "已改回普通任务",
+        message: checked ? "零工期，开始日即完成日" : "工期回到按日期计算",
+      });
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "里程碑未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SidebarPropertyListItem icon={FlagOutline} label={t("plan_metrics.milestone_label")}>
+      <div className="flex min-w-0 items-center gap-2">
+        <Switch
+          size="sm"
+          checked={isMilestone}
+          disabled={disabled || busy}
+          onCheckedChange={(checked) => void handleChange(!!checked)}
+        />
+        <span className="truncate text-body-xs-regular text-tertiary">
+          {isMilestone ? t("plan_metrics.milestone_on") : t("plan_metrics.milestone_off")}
+        </span>
+      </div>
+    </SidebarPropertyListItem>
+  );
+});
 
 type TPlanMetricsRowsProps = {
   workspaceSlug: string;
@@ -331,6 +392,8 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
               />
             </SidebarPropertyListItem>
           )}
+
+          <IssueMilestoneRow workspaceSlug={workspaceSlug} projectId={projectId} issue={issue} disabled={disabled} />
 
           <IssuePlanMetricsRows workspaceSlug={workspaceSlug} projectId={projectId} issue={issue} />
 

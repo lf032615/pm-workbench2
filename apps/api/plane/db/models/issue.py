@@ -159,6 +159,9 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         choices=(("AUTO", "Auto scheduled"), ("MANUAL", "Manually scheduled")),
         default="AUTO",
     )
+    # MS Project 的 Milestone 任务类型：零工期，开始日即完成日，甘特画菱形。
+    # 与上面那个 Milestone 外键（交付里程碑分组）是两件事，不要混用。
+    is_milestone = models.BooleanField(default=False)
     assignees = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

@@ -327,7 +327,7 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
                 f"      <OutlineNumber>{number}</OutlineNumber>",
                 f"      <OutlineLevel>{level}</OutlineLevel>",
                 f"      <Start>{_stamp(start, START_TIME) if start else ''}</Start>",
-                f"      <Finish>{_stamp(finish, FINISH_TIME) if finish else ''}</Finish>",
+                f"      <Finish>{_stamp(finish, START_TIME if milestone else FINISH_TIME) if finish else ''}</Finish>",
                 f"      <Duration>{'PT0H0M0S' if milestone else _duration(days)}</Duration>",
                 f"      <DurationFormat>{DURATION_FORMAT_DAYS}</DurationFormat>",
                 f"      <Work>{'PT0H0M0S' if milestone else _duration(days)}</Work>",

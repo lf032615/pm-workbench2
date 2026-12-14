@@ -67,6 +67,8 @@ export type TBaseIssue = {
   calendar_id?: string | null;
   /** Project milestone this work item belongs to; null means unassigned */
   milestone_id?: string | null;
+  /** MS Project milestone task type (zero duration, drawn as a diamond); not the milestone_id grouping */
+  is_milestone?: boolean;
   /** Release (shippable version) this work item is planned into; null means unassigned */
   release_id?: string | null;
 

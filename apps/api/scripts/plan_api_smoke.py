@@ -602,6 +602,47 @@ def main():
         f"{response.status_code} {response.data.get('modes') if response.status_code == 200 else response.content[:200]}",
     )
 
+    # --- milestone ------------------------------------------------------
+    response = client.patch(
+        f"{base}/work-items/{driver_issue.id}/milestone/",
+        {"is_milestone": True, "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    driver_now = Issue.objects.get(pk=driver_issue.id)
+    check(
+        "PATCH milestone collapses the finish onto the start",
+        response.status_code == 200
+        and response.data.get("is_milestone") is True
+        and driver_now.is_milestone is True
+        and driver_now.target_date == driver_now.start_date,
+        f"{response.status_code} {driver_now.start_date}..{driver_now.target_date}",
+    )
+
+    response = client.get(f"{base}/export/")
+    check(
+        "export flags the milestone row",
+        b"<Milestone>1</Milestone>" in response.content,
+        response.content[:200],
+    )
+
+    response = client.get(f"{base}/dependencies/")
+    check(
+        "GET dependencies carries milestones",
+        str(driver_issue.sequence_id) in (response.data.get("milestones") or {}),
+        f"{response.data.get('milestones')}",
+    )
+
+    response = client.patch(
+        f"{base}/work-items/{driver_issue.id}/milestone/",
+        {"is_milestone": False, "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check(
+        "PATCH milestone off",
+        response.status_code == 200 and response.data.get("is_milestone") is False,
+        f"{response.status_code} {response.content[:200]}",
+    )
+
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
     workspace.delete(soft=False)

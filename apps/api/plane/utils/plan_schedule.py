@@ -157,6 +157,17 @@ class PlanTask:
 
         calendar = self.calendar or calendar
 
+        if self.milestone:
+            # 零工期：开始日即完成日。两端都有但不等时以开始日为准（拖动的就是左缘），
+            # 落在非工作日则顺延到下一个工作日。
+            self.duration = 1
+            anchor = self.start or self.finish
+            if anchor is None:
+                return
+            self.start = calendar.next_working(anchor)
+            self.finish = self.start
+            return
+
         if self.duration is None:
             if self.start and self.finish:
                 self.duration = max(1, calendar.working_days_between(self.start, self.finish))

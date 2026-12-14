@@ -453,3 +453,38 @@ class TestFloat:
         ]
 
         assert compute_float(tasks, []) == {}
+
+
+@pytest.mark.unit
+class TestMilestone:
+    """里程碑 = 零工期：开始日即完成日，不接受一段跨度。"""
+
+    def test_start_only_collapses_finish_onto_it(self):
+        tasks = [PlanTask(id=1, start=MON, milestone=True)]
+        reschedule(tasks, [], calendar=CAL)
+
+        assert tasks[0].start == MON
+        assert tasks[0].finish == MON
+        assert tasks[0].duration == 1
+
+    def test_a_span_collapses_back_to_the_start(self):
+        tasks = [PlanTask(id=1, start=MON, finish=FRI, milestone=True)]
+        reschedule(tasks, [], calendar=CAL)
+
+        assert tasks[0].finish == MON
+
+    def test_weekend_start_snaps_to_the_next_working_day(self):
+        tasks = [PlanTask(id=1, start=date(2027, 1, 9), milestone=True)]
+        reschedule(tasks, [], calendar=CAL)
+
+        assert tasks[0].start == NEXT_MON
+        assert tasks[0].finish == NEXT_MON
+
+    def test_fs_from_a_milestone_starts_the_next_working_day(self):
+        tasks = [
+            PlanTask(id=1, start=MON, milestone=True),
+            PlanTask(id=2, start=MON, finish=MON),
+        ]
+        reschedule(tasks, [PlanLink(1, 2, "FS", 0)], calendar=CAL, pull_ids=[2])
+
+        assert tasks[1].start == date(2027, 1, 5)

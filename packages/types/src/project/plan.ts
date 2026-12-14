@@ -34,6 +34,8 @@ export interface IPlanDependencyListResponse {
   constraints?: Record<string, string>;
   /** `sequence id -> "MANUAL"`，只有手动计划的行才出现，未出现即 AUTO。 */
   modes?: Record<string, string>;
+  /** `sequence id -> true`，只有被标记成里程碑（零工期）的行才出现。 */
+  milestones?: Record<string, boolean>;
 }
 
 export interface IPlanChange {
@@ -90,6 +92,13 @@ export interface IPlanConstraintResult {
 export interface IPlanTaskModeResult {
   task_mode: TPlanTaskMode;
   modes: Record<string, string>;
+  version?: number;
+}
+
+/** PATCH 里程碑标记的回包：返回整张表，前端直接替换。 */
+export interface IPlanMilestoneResult {
+  is_milestone: boolean;
+  milestones: Record<string, boolean>;
   version?: number;
 }
 

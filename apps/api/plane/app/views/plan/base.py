@@ -34,9 +34,11 @@ from plane.utils.plan_service import (
     dependency_map,
     dependency_snapshot,
     load_plan,
+    milestone_map,
     outline_map,
     plan_version,
     record_batch,
+    rollup_parent_chain,
     schedule_metrics,
     save_expression,
     task_mode_map,
@@ -156,6 +158,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 "outline": outline_map(project_id),
                 "constraints": constraint_map(project_id),
                 "modes": task_mode_map(project_id),
+                "milestones": milestone_map(project_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
@@ -514,6 +517,66 @@ class IssuePlanTaskModeEndpoint(BaseAPIView):
             {
                 "task_mode": mode,
                 "modes": task_mode_map(project_id),
+                "version": version,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class IssuePlanMilestoneEndpoint(BaseAPIView):
+    """把工作项标记成 MS Project 的里程碑（零工期），或取消标记。
+
+    里程碑是「一个时间点」而不是「一段时间」：开始日即完成日，甘特画菱形，导出写
+    ``<Milestone>1</Milestone>`` 与 ``PT0H0M0S``。取消标记时保留日期，只是恢复成普通任务，
+    这样不会因为一次误点把工期吃掉。
+    """
+
+    def _get_issue(self, slug, project_id, issue_id):
+        return get_object_or_404(
+            Issue,
+            pk=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+            archived_at__isnull=True,
+        )
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id, issue_id):
+        issue = self._get_issue(slug, project_id, issue_id)
+        return Response({"is_milestone": bool(issue.is_milestone)}, status=status.HTTP_200_OK)
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def patch(self, request, slug, project_id, issue_id):
+        stale = _guard_version(request, project_id)
+        if stale:
+            return stale
+
+        raw = request.data.get("is_milestone")
+        if not isinstance(raw, bool):
+            return Response({"error": "is_milestone 必须是 true 或 false"}, status=status.HTTP_400_BAD_REQUEST)
+
+        issue = self._get_issue(slug, project_id, issue_id)
+        # 汇总行的日期由子项汇总，不可能是一个时间点。
+        if raw and issue.plan_task_mode != "MANUAL" and Issue.objects.filter(parent_id=issue.id).exists():
+            return Response({"error": "汇总行不能标记为里程碑，请在子项上标记"}, status=status.HTTP_400_BAD_REQUEST)
+        if raw and not issue.start_date:
+            return Response({"error": "先填开始日期，再标记成里程碑"}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            update_fields = ["is_milestone", "updated_at"]
+            issue.is_milestone = raw
+            if raw:
+                # 零工期：完成日跟开始日对齐。
+                issue.target_date = issue.start_date
+                update_fields.append("target_date")
+            issue.save(update_fields=update_fields)
+            rollup_parent_chain(issue)
+            version = bump_plan_version(project_id)
+
+        return Response(
+            {
+                "is_milestone": raw,
+                "milestones": milestone_map(project_id),
                 "version": version,
             },
             status=status.HTTP_200_OK,

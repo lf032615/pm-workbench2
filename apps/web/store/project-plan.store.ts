@@ -16,6 +16,7 @@ import type {
   IPlanDependencyPayload,
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
+  IPlanMilestoneResult,
   IPlanPredecessorResult,
   IPlanResult,
   IPlanTaskModeResult,
@@ -40,6 +41,8 @@ type TProjectPlanState = {
   constraints: Record<string, string>;
   /** `sequence id -> "MANUAL"`：只有手动计划的行才在这张表里，缺省即自动。 */
   modes: Record<string, string>;
+  /** `sequence id -> true`：只有被标记成里程碑的行才在这张表里，缺省即普通任务。 */
+  milestones: Record<string, boolean>;
   /** 最近一次写入产生的冲突：左栏红字与红色虚线都读这里。 */
   conflicts: IPlanConflict[];
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
@@ -60,6 +63,7 @@ const emptyState = (): TProjectPlanState => ({
   outline: {},
   constraints: {},
   modes: {},
+  milestones: {},
   conflicts: [],
   version: 0,
   fields: [],
@@ -93,6 +97,13 @@ export interface IPlanStore {
   getOutline: (projectId: string, sequenceId: number) => string;
   getConstraint: (projectId: string, sequenceId: number) => TPlanConstraint;
   getTaskMode: (projectId: string, sequenceId: number) => TPlanTaskMode;
+  getMilestone: (projectId: string, sequenceId: number) => boolean;
+  setMilestone: (
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    isMilestone: boolean
+  ) => Promise<IPlanMilestoneResult>;
   setTaskMode: (
     workspaceSlug: string,
     projectId: string,
@@ -220,6 +231,19 @@ export class ProjectPlanStore implements IPlanStore {
   getTaskMode = (projectId: string, sequenceId: number): TPlanTaskMode =>
     this.planByProject[projectId]?.modes?.[String(sequenceId)] === "MANUAL" ? "MANUAL" : "AUTO";
 
+  getMilestone = (projectId: string, sequenceId: number): boolean =>
+    this.planByProject[projectId]?.milestones?.[String(sequenceId)] === true;
+
+  setMilestone = (workspaceSlug: string, projectId: string, issueId: string, isMilestone: boolean) =>
+    this.write<IPlanMilestoneResult>(workspaceSlug, projectId, (planVersion) =>
+      planService.updateMilestone(workspaceSlug, projectId, issueId, isMilestone, planVersion)
+    ).then((result) => {
+      runInAction(() => {
+        this.ensureState(projectId).milestones = result?.milestones ?? {};
+      });
+      return result;
+    });
+
   getConflicts = (projectId: string) => this.planByProject[projectId]?.conflicts ?? [];
 
   getConflictForSequence = (projectId: string, sequenceId: number) =>
@@ -249,6 +273,7 @@ export class ProjectPlanStore implements IPlanStore {
         state.outline = response.outline ?? {};
         state.constraints = response.constraints ?? {};
         state.modes = response.modes ?? {};
+        state.milestones = response.milestones ?? {};
         state.version = response.version ?? state.version;
         state.loaded = true;
         state.loading = false;

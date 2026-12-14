@@ -18,6 +18,7 @@ import type {
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
   IPlanMetrics,
+  IPlanMilestoneResult,
   IPlanPredecessorResult,
   IPlanResult,
   IPlanTaskModeResult,
@@ -131,6 +132,24 @@ export class ProjectPlanService extends APIService {
   /** 属性面板用的只读派生值：WBS 编号与浮动时间（Total Slack）。 */
   async getMetrics(workspaceSlug: string, projectId: string, issueId: string): Promise<IPlanMetrics> {
     return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/metrics/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** 标记／取消 MS Project 里程碑（零工期）。 */
+  async updateMilestone(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string,
+    isMilestone: boolean,
+    planVersion?: number
+  ): Promise<IPlanMilestoneResult> {
+    return this.patch(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/milestone/`, {
+      is_milestone: isMilestone,
+      plan_version: planVersion,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

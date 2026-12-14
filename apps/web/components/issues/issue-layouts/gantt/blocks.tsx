@@ -53,7 +53,7 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { handleRedirection } = useIssuePeekOverviewRedirection(isEpic);
   const { sidebarWidth } = useTimeLineChartStore();
   const { childIdsByParent } = useIssueHierarchy();
-  const { getTaskMode } = useProjectPlan();
+  const { getTaskMode, getMilestone } = useProjectPlan();
 
   // derived values
   const issueDetails = getIssueById(issueId);
@@ -62,6 +62,10 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
     issueDetails?.project_id && issueDetails.sequence_id
       ? getTaskMode(issueDetails.project_id, issueDetails.sequence_id)
       : "AUTO";
+  const isMilestone =
+    issueDetails?.project_id && issueDetails.sequence_id
+      ? getMilestone(issueDetails.project_id, issueDetails.sequence_id)
+      : false;
   const stateDetails =
     issueDetails && getProjectStates(issueDetails?.project_id)?.find((state) => state?.id == issueDetails?.state_id);
 
@@ -86,6 +90,23 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
         <span className="flex-shrink-0 truncate text-body-xs-medium text-tertiary" title={issueDetails?.name ?? ""}>
           {issueDetails?.name}
           {planTaskMode === "MANUAL" ? "（手动）" : ""}
+        </span>
+      </div>
+    );
+  }
+
+  // 里程碑是"一个时间点"：画成菱形贴在起始日上，后面跟名称，不画成一根条。
+  if (isMilestone) {
+    return (
+      // oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions
+      <div
+        id={`issue-${issueId}`}
+        className="relative flex h-full w-full cursor-pointer items-center gap-1.5 overflow-hidden"
+        onClick={handleIssuePeekOverview}
+      >
+        <span className="size-3 shrink-0 rotate-45 rounded-[1px]" style={blockStyle} title={issueDetails?.name ?? ""} />
+        <span className="truncate text-body-xs-regular text-primary" title={issueDetails?.name ?? ""}>
+          {issueDetails?.name}
         </span>
       </div>
     );

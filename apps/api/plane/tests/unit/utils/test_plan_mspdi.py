@@ -224,3 +224,22 @@ def test_manual_flag_is_written_once_per_task():
     document = build_mspdi(tasks, [])
 
     assert document.count("<Manual>1</Manual>") == 1
+
+
+def test_milestone_is_zero_duration_and_flagged():
+    tasks = [PlanTask(id=9, start=date(2027, 1, 5), finish=date(2027, 1, 5), name="上线点", milestone=True)]
+
+    document = build_mspdi(tasks, [])
+
+    assert "<Milestone>1</Milestone>" in document
+    assert "<Duration>PT0H0M0S</Duration>" in document
+    assert "<Work>PT0H0M0S</Work>" in document
+    # 一个时间点：开始与完成同日、同小时。
+    assert "<Start>2027-01-05T08:00:00</Start>" in document
+    assert "<Finish>2027-01-05T08:00:00</Finish>" in document
+
+
+def test_ordinary_task_is_not_marked_as_milestone():
+    document = build_mspdi(build_tasks(), [])
+
+    assert "<Milestone>1</Milestone>" not in document
