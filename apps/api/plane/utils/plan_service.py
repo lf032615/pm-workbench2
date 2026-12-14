@@ -43,14 +43,7 @@ DEFAULT_WORKING_DAYS = (1, 2, 3, 4, 5)
 CYCLE_ERROR_MESSAGE = "依赖关系会形成循环，请先断开已有依赖"
 
 
-def build_working_calendar(project_id, calendar_id=None):
-    """Project default calendar (or an explicit one) as engine input."""
-
-    calendars = ProjectCalendar.objects.filter(project_id=project_id)
-    calendar = calendars.filter(pk=calendar_id).first() if calendar_id else calendars.filter(is_default=True).first()
-    if not calendar:
-        return WorkingCalendar()
-
+def _calendar_payload(calendar):
     exceptions = ProjectCalendarException.objects.filter(calendar=calendar)
     holidays = frozenset(item.date for item in exceptions if not item.working)
     extra = frozenset(item.date for item in exceptions if item.working)
@@ -60,6 +53,35 @@ def build_working_calendar(project_id, calendar_id=None):
         holidays=holidays,
         extra_working_days=extra,
     )
+
+
+def build_working_calendar(project_id, calendar_id=None):
+    """Project default calendar (or an explicit one) as engine input."""
+
+    calendars = ProjectCalendar.objects.filter(project_id=project_id)
+    calendar = calendars.filter(pk=calendar_id).first() if calendar_id else calendars.filter(is_default=True).first()
+    if not calendar:
+        return WorkingCalendar()
+
+    return _calendar_payload(calendar)
+
+
+def build_calendar_map(project_id):
+    """每一项日历 ID 对应的引擎日历，外加项目默认日历。
+
+    任务日历是 MS Project 三层日历的第二层：某行选了日历，它自己的工期折算、
+    跳过非工作日、Lag 全按那张日历算；没选就跟项目默认日历。
+    """
+
+    default_calendar = build_working_calendar(project_id)
+    by_id = {}
+    for calendar in ProjectCalendar.objects.filter(project_id=project_id).prefetch_related("exceptions"):
+        if calendar.is_default:
+            by_id[calendar.id] = default_calendar
+            continue
+        by_id[calendar.id] = _calendar_payload(calendar)
+
+    return default_calendar, by_id
 
 
 def load_plan(project_id):
@@ -77,12 +99,14 @@ def load_plan(project_id):
             "parent_id",
             "plan_constraint",
             "plan_task_mode",
+            "calendar_id",
             "parent__sequence_id",
         )
     )
     by_sequence = {issue.sequence_id: issue for issue in issues}
     issue_ids = {issue.id for issue in issues}
     parent_sequences = {issue.parent.sequence_id for issue in issues if issue.parent_id}
+    default_calendar, calendar_by_id = build_calendar_map(project_id)
 
     tasks = [
         PlanTask(
@@ -94,6 +118,7 @@ def load_plan(project_id):
             manual=(issue.plan_task_mode or "AUTO") == "MANUAL",
             parent_id=issue.parent.sequence_id if issue.parent_id else None,
             name=issue.name,
+            calendar=calendar_by_id.get(issue.calendar_id),
         )
         for issue in issues
     ]

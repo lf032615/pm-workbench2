@@ -364,3 +364,39 @@ class TestSummaryPersistence:
         assert parent.start == MON
         assert parent.finish == date(2027, 1, 2)
         assert changes == []
+
+@pytest.mark.unit
+class TestTaskCalendar:
+    """任务日历（MS Project 第二层日历）必须真的进排期，而不只是一个存下来的属性。"""
+
+    def test_seven_day_calendar_ignores_the_weekend(self):
+        seven_day = WorkingCalendar(working_days=(1, 2, 3, 4, 5, 6, 7))
+        # 周五开始、工期 2 天：项目日历会跳到下周一，24h 日历直接落在周六。
+        tasks = [PlanTask(id=1, start=FRI, duration=2, calendar=seven_day)]
+        reschedule(tasks, [], calendar=CAL)
+
+        assert tasks[0].finish == date(2027, 1, 9)
+
+    def test_task_calendar_overrides_the_project_calendar(self):
+        seven_day = WorkingCalendar(working_days=(1, 2, 3, 4, 5, 6, 7))
+        tasks = [PlanTask(id=1, start=FRI, duration=2, calendar=seven_day)]
+        reschedule(tasks, [], calendar=CAL)
+
+        # 同一份数据换成项目日历，就要跳过周末。
+        plain = [PlanTask(id=1, start=FRI, duration=2)]
+        reschedule(plain, [], calendar=CAL)
+
+        assert tasks[0].finish == date(2027, 1, 9)
+        assert plain[0].finish == NEXT_MON
+
+    def test_successor_is_computed_on_its_own_calendar(self):
+        seven_day = WorkingCalendar(working_days=(1, 2, 3, 4, 5, 6, 7))
+        tasks = [
+            PlanTask(id=1, start=FRI, finish=FRI),
+            PlanTask(id=2, start=MON, finish=MON, duration=1, calendar=seven_day),
+        ]
+        result = reschedule(tasks, [PlanLink(1, 2, "FS", 0)], calendar=CAL, pull_ids=[2])
+
+        # FS 边界是周六（24h 日历的前置完成后紧邻日），后置就该排在周六。
+        assert tasks[1].start == date(2027, 1, 9)
+        assert len(result.changes) == 1

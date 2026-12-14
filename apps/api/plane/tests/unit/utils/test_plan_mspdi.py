@@ -195,3 +195,32 @@ def test_custom_fields_are_exported_as_extended_attributes():
 
     second_task = root.findall(f"{namespace}Tasks/{namespace}Task")[1]
     assert second_task.findall(f"{namespace}ExtendedAttribute") == []
+
+def test_task_calendar_gets_its_own_block_and_uid():
+    seven_day = WorkingCalendar(working_days=(1, 2, 3, 4, 5, 6, 7))
+    tasks = build_tasks()
+    tasks[1].calendar = seven_day
+
+    document = build_mspdi(tasks, [])
+
+    # 项目默认日历 1 + 任务日历 2，且那一行指向 2。
+    assert document.count("<Calendar>") == 2
+    assert "<UID>2</UID>" in document
+    assert "<CalendarUID>2</CalendarUID>" in document
+    # 7 天全上班：第 7 个 WeekDay 也必须是 DayWorking=1。
+    import xml.etree.ElementTree as ET
+
+    namespace = "{http://schemas.microsoft.com/project}"
+    root = ET.fromstring(document)
+    calendars = root.findall(f"{namespace}Calendars/{namespace}Calendar")
+    seven = next(item for item in calendars if item.find(f"{namespace}UID").text == "2")
+    days = seven.findall(f"{namespace}WeekDays/{namespace}WeekDay")
+    assert [day.find(f"{namespace}DayWorking").text for day in days] == ["1"] * 7
+
+
+def test_manual_flag_is_written_once_per_task():
+    tasks = [PlanTask(id=7, start=date(2027, 1, 4), finish=date(2027, 1, 5), name="手工", manual=True)]
+
+    document = build_mspdi(tasks, [])
+
+    assert document.count("<Manual>1</Manual>") == 1

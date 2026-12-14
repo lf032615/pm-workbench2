@@ -103,15 +103,19 @@ TEXT_FIELD_ID_BASE = 188743731
 MAX_TEXT_FIELDS = 30
 
 
-def _calendar_block(calendar):
-    """把引擎的「每周哪几天上班」原样写成 Project 的标准日历（08:00-12:00 / 13:00-17:00）。"""
+def _calendar_block(calendar, uid=1, name="标准"):
+    """把引擎的「每周哪几天上班」原样写成 Project 的标准日历（08:00-12:00 / 13:00-17:00）。
+
+    ``uid`` 与 ``name`` 让任务级日历也能复用同一段结构：项目默认日历是 1，
+    任务日历依次往后排，任务行用 ``<CalendarUID>`` 指回去。
+    """
 
     working = {ISO_TO_DAY_TYPE[iso] for iso in calendar.working_days}
     lines = [
         "  <Calendars>",
         "    <Calendar>",
-        "      <UID>1</UID>",
-        "      <Name>标准</Name>",
+        f"      <UID>{uid}</UID>",
+        f"      <Name>{escape(name)}</Name>",
         "      <IsBaseCalendar>1</IsBaseCalendar>",
         "      <BaseCalendarUID>-1</BaseCalendarUID>",
         "      <WeekDays>",
@@ -178,6 +182,32 @@ def _calendar_block(calendar):
     return lines
 
 
+def _calendar_uid_map(tasks, calendar):
+    """项目日历固定 UID 1，任务日历按出现顺序排 2、3…（同一张日历只写一次）。"""
+
+    uid_by_calendar = {id(calendar): 1}
+    ordered = [(1, calendar, "标准")]
+    for task in tasks:
+        task_calendar = getattr(task, "calendar", None)
+        if task_calendar is None:
+            continue
+        key = id(task_calendar)
+        if key in uid_by_calendar:
+            continue
+        uid = len(ordered) + 1
+        uid_by_calendar[key] = uid
+        ordered.append((uid, task_calendar, f"任务日历 {uid - 1}"))
+
+    return uid_by_calendar, ordered
+
+
+def _calendar_uid_for(task, uid_by_calendar):
+    task_calendar = getattr(task, "calendar", None)
+    if task_calendar is None:
+        return 1
+    return uid_by_calendar.get(id(task_calendar), 1)
+
+
 def _extended_attribute_block(fields):
     """自定义字段的定义段：一列一个 Text 字段，Alias 用字段本名，Project 里直接按名字显示。"""
 
@@ -238,6 +268,15 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
     project_finish = max(finishes) if finishes else project_start
     created = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
+    # 项目默认日历是 UID 1；行上带任务日历的再各写一份，行用 CalendarUID 指回去。
+    calendar_uid_by_object, calendars_in_order = _calendar_uid_map(ordered, calendar)
+    calendar_inner = []
+    for uid, item_calendar, name in calendars_in_order:
+        block = _calendar_block(item_calendar, uid=uid, name=name)
+        # 每份日历各自带一层 <Calendars> 包装，拼进同一段时只取里面的 <Calendar>。
+        calendar_inner.extend(block[1:-1])
+    calendar_blocks = ["  <Calendars>", *calendar_inner, "  </Calendars>"]
+
     lines = [
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
         '<Project xmlns="http://schemas.microsoft.com/project">',
@@ -253,7 +292,7 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
         "  <DefaultStartTime>08:00:00</DefaultStartTime>",
         "  <DefaultFinishTime>17:00:00</DefaultFinishTime>",
         "  <CalendarUID>1</CalendarUID>",
-        *_calendar_block(calendar),
+        *calendar_blocks,
         *_extended_attribute_block(fields),
         "  <Tasks>",
     ]
@@ -262,7 +301,10 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
         start = _as_date(task.start)
         finish = _as_date(task.finish) or start
         level, number = outline.get(task.id, (1, str(uid_by_id[task.id])))
-        days = working_days_between(start, finish, calendar)
+        # 工期按这一行自己的日历折算：任务日历存在时它就是这行的口径。
+        task_calendar = getattr(task, "calendar", None) or calendar
+        task_calendar_uid = _calendar_uid_for(task, calendar_uid_by_object)
+        days = working_days_between(start, finish, task_calendar)
         # 只认显式里程碑标记：开始=截止是一天任务，不是零工期里程碑。
         milestone = bool(getattr(task, "milestone", False))
         summary = any(other.parent_id == task.id for other in ordered)
@@ -296,12 +338,11 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
                 "      <Estimated>0</Estimated>",
                 f"      <Milestone>{1 if milestone else 0}</Milestone>",
                 f"      <Summary>{1 if summary else 0}</Summary>",
-                # Task Mode：手动计划的行在 Project 里打开后也不会被自动重排。
-                f"      <Manual>{1 if manual else 0}</Manual>",
                 "      <Critical>0</Critical>",
                 "      <IsSubproject>0</IsSubproject>",
                 "      <ExternalTask>0</ExternalTask>",
-                "      <CalendarUID>1</CalendarUID>",
+                # 任务日历：没选日历的行指向项目默认日历 1，选了就指向自己那份。
+                f"      <CalendarUID>{task_calendar_uid}</CalendarUID>",
             ]
         )
 

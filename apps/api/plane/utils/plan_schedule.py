@@ -137,6 +137,9 @@ class PlanTask:
     manual: bool = False
     parent_id: int = None
     name: str = ""
+    # 任务日历（MS Project 的第二层日历）：有值时覆盖项目日历，
+    # 该行的工期折算、跳过非工作日、Lag 全都按它算；None 表示跟随项目默认日历。
+    calendar: object = None
 
     @property
     def anchor(self):
@@ -151,6 +154,8 @@ class PlanTask:
 
         if self.summary:
             return
+
+        calendar = self.calendar or calendar
 
         if self.duration is None:
             if self.start and self.finish:
@@ -316,7 +321,10 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                 # decides whether to seed it from the project start date.
                 continue
 
-            kind, boundary = _boundary(link, source, calendar)
+            kind, boundary = _boundary(link, source, target.calendar or calendar)
+            # 后置自己的日历决定它怎么跳非工作日、怎么由工期反推日期；
+            # 前置只贡献边界日期，所以这条边一律用后置日历算。
+            target_calendar = target.calendar or calendar
 
             # SF 反向传导：SF 约束的是「前置的开始」，所以后置完成日晚于边界时，MS Project 的做法是
             # 把前置的开始（连带完成）顶到后置完成之后，而不是让 SF 静默失效。
@@ -337,10 +345,12 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                         )
                     )
                     continue
-                required_start = calendar.next_working(target.finish + ONE_DAY)
+                required_start = (source.calendar or calendar).next_working(target.finish + ONE_DAY)
                 if required_start > source.start:
                     source.start = required_start
-                    source.finish = calendar.finish_from_start(required_start, source.duration)
+                    source.finish = (source.calendar or calendar).finish_from_start(
+                        required_start, source.duration
+                    )
                     changed = True
                     touch_count[source.id] = touch_count.get(source.id, 0) + 1
                     if touch_count[source.id] > change_budget:
@@ -355,15 +365,15 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                     # §26.5: a drag only pushes successors; pulling earlier needs an explicit
                     # recalculation. (SF never lands here — its boundary is a finish.)
                     continue
-                new_start = calendar.next_working(boundary)
-                new_finish = calendar.finish_from_start(new_start, target.duration)
+                new_start = target_calendar.next_working(boundary)
+                new_finish = target_calendar.finish_from_start(new_start, target.duration)
             else:
                 if boundary == target.finish:
                     continue
                 if boundary < target.finish and not can_pull(target.id):
                     continue
-                new_finish = calendar.prev_working(boundary)
-                new_start = calendar.start_from_finish(new_finish, target.duration)
+                new_finish = target_calendar.prev_working(boundary)
+                new_start = target_calendar.start_from_finish(new_finish, target.duration)
 
             if not can_pull(target.id) and link.relation_type != "SF":
                 if new_start < target.start or new_finish < target.finish:
@@ -372,8 +382,8 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
             if min_start and new_start < min_start and link.relation_type != "SF":
                 # 其它关系不许把计划拉到项目最早开始日之前；SF 例外——它表达的就是
                 # 「后置在前置开始之前收尾」，夹回项目开始日等于让 SF 永远不生效（§27.6 已调整）。
-                new_start = calendar.next_working(min_start)
-                new_finish = calendar.finish_from_start(new_start, target.duration)
+                new_start = target_calendar.next_working(min_start)
+                new_finish = target_calendar.finish_from_start(new_start, target.duration)
 
             anchor = target.anchor
             if anchor and new_start < anchor:
@@ -388,7 +398,7 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                     )
                 )
                 new_start = anchor
-                new_finish = calendar.finish_from_start(new_start, target.duration)
+                new_finish = target_calendar.finish_from_start(new_start, target.duration)
 
             if new_start == target.start and new_finish == target.finish:
                 continue
