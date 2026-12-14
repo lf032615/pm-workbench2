@@ -18,7 +18,7 @@ from .user import UserLiteSerializer
 from .state import StateLiteSerializer
 from .project import ProjectLiteSerializer
 from .workspace import WorkspaceLiteSerializer
-from plane.utils.plan_service import rollup_parent_chain
+from plane.utils.plan_service import rollup_after_child_change, rollup_parent_chain
 from plane.db.models import (
     User,
     Issue,
@@ -172,6 +172,12 @@ class IssueCreateSerializer(BaseSerializer):
         ):
             raise serializers.ValidationError("Start date cannot exceed target date")
 
+        # 有子项的行是汇总行：日期由子项汇总出来（MS Project 自动计划口径），
+        # 直接写会立刻被重算覆盖，所以在这里就拒掉并说明原因。
+        if self.instance is not None and {"start_date", "target_date"} & set(attrs.keys()):
+            if Issue.objects.filter(parent_id=self.instance.id, archived_at__isnull=True).exists():
+                raise serializers.ValidationError({"error": "这是汇总行，日期由子项汇总；请改子项的日期"})
+
         # A milestone or release must belong to the same project as the work item (no cross-project IDs)
         project_id = self.context.get("project_id")
         for field in ("milestone", "release"):
@@ -322,6 +328,10 @@ class IssueCreateSerializer(BaseSerializer):
             except IntegrityError:
                 pass
 
+        # 新加的子项会把父项的区间撑开：父项日期是派生值，得跟着重算。
+        if issue.parent_id:
+            rollup_after_child_change([issue.parent_id])
+
         return issue
 
     def update(self, instance, validated_data):
@@ -378,11 +388,16 @@ class IssueCreateSerializer(BaseSerializer):
 
         # Time updation occues even when other related models are updated
         instance.updated_at = timezone.now()
+        previous_parent_id = instance.parent_id
         updated = super().update(instance, validated_data)
 
         # 日期被直接改时，父项的摘要日期要跟着重算（MS Project 的父行口径）。
         if {"start_date", "target_date"} & set(validated_data.keys()):
             rollup_parent_chain(updated)
+
+        # 挂到别的父项下 / 从父项下移走：新旧两个父项的区间都要重算，否则旧的会留一段真空。
+        if "parent" in validated_data and previous_parent_id != updated.parent_id:
+            rollup_after_child_change([previous_parent_id, updated.parent_id])
 
         return updated
 

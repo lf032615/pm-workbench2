@@ -15,6 +15,7 @@ import { cn } from "@plane/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { IssueGanttSidebarBlock } from "@/components/issues/issue-layouts/gantt/blocks";
+import { useIssueHierarchy } from "@/components/issues/issue-layouts/gantt/hierarchy-context";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
@@ -54,6 +55,7 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const { workspaceSlug } = useParams();
   // store hooks
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
+  const { childIdsByParent } = useIssueHierarchy();
   const { getIsIssuePeeked } = useIssueDetail();
   const { getStateById, getProjectStates, fetchProjectStates } = useProjectState();
   const { getUserDetails, getMemberIds, project: projectMemberStore } = useMember();
@@ -88,6 +90,8 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
 
   const projectId = (block?.data as { project_id?: string } | undefined)?.project_id;
   const sequenceId = (block?.data as { sequence_id?: number } | undefined)?.sequence_id ?? 0;
+  // 有子项 = 汇总行：日期由子项汇总、不能锁开始日（MS Project 自动计划口径）。
+  const isSummaryRow = (childIdsByParent[block?.id ?? ""]?.length ?? 0) > 0;
   const predecessorExpression = projectId ? getExpressionForSequence(projectId, sequenceId) : "";
   const planConstraint = projectId ? getConstraint(projectId, sequenceId) : "ASAP";
   const rowConflict = projectId ? getConflictForSequence(projectId, sequenceId) : null;
@@ -95,6 +99,14 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const handleToggleConstraint = async (event: React.MouseEvent) => {
     event.stopPropagation();
     if (!projectId || !workspaceSlug) return;
+    if (isSummaryRow) {
+      setToast({
+        type: "warning",
+        title: "汇总行不能锁定开始日",
+        message: "它的日期由子项汇总，请锁具体的子项",
+      });
+      return;
+    }
     const next = planConstraint === "SNET" ? "ASAP" : "SNET";
     if (next === "SNET" && !issue.start_date) {
       setToast({ type: "warning", title: "先填开始日期", message: "没有开始日期就没有可锁的锚点" });
@@ -284,6 +296,27 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
             if (column.key === "start_date" || column.key === "target_date") {
               const raw = column.key === "start_date" ? issue.start_date : issue.target_date;
               const fieldLabel = column.key === "start_date" ? "开始日期" : "截止日期";
+              if (isSummaryRow) {
+                // 汇总行的日期是派生值：能看不能改，改子项它自己会跟着变。
+                return (
+                  <div key={column.key} className={cellClass} style={widthStyle}>
+                    <span
+                      className={cn(
+                        "h-6 w-full truncate px-1 text-body-xs-regular tabular-nums",
+                        getPlanColumnAlign(column.key) === "right" ? "text-right" : "text-left",
+                        raw ? "text-tertiary" : "text-placeholder"
+                      )}
+                      title={
+                        raw
+                          ? "汇总行：由子项汇总（最早开始 / 最晚完成），改子项的日期"
+                          : "汇总行：子项都还没排日期，这里等子项排出来"
+                      }
+                    >
+                      {raw ? String(raw).slice(0, 10) : "由子项汇总"}
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <div key={column.key} className={cellClass} style={widthStyle}>
                   <PlanDateCell
@@ -446,6 +479,20 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
 
             if (column.key === "constraint") {
               const locked = planConstraint === "SNET";
+              if (isSummaryRow) {
+                // 汇总行的开始日由子项汇总，锁它没有锚点可锁，写进去也不会生效。
+                return (
+                  <div key={column.key} className={cellClass} style={widthStyle}>
+                    <span
+                      className="flex max-w-full cursor-not-allowed items-center gap-1 truncate px-1 py-0.5 text-body-xs-regular text-placeholder"
+                      title="汇总行的开始日由子项汇总，不能锁定；要锁请锁具体的子项"
+                    >
+                      <span aria-hidden>—</span>
+                      <span className="truncate">自动</span>
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <div key={column.key} className={cellClass} style={widthStyle}>
                   <button

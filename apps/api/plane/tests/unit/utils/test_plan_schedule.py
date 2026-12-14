@@ -298,3 +298,31 @@ class TestSummaryPersistence:
         rollup_summaries(tasks)
 
         assert collect_summary_changes(tasks, before) == []
+
+    def test_parent_of_undated_children_goes_back_to_unscheduled(self):
+        # 子项一个日期都没有时，父项不能留着上一轮汇总出来的旧区间（MS Project 的口径是回到待排）。
+        parent = PlanTask(id=1, start=MON, finish=date(2027, 1, 12))
+        child = PlanTask(id=2, parent_id=1)
+        tasks = [parent, child]
+        before = {task.id: (task.start, task.finish) for task in tasks}
+
+        rollup_summaries(tasks)
+        changes = collect_summary_changes(tasks, before)
+
+        assert parent.start is None
+        assert parent.finish is None
+        assert [change.task_id for change in changes] == [1]
+        assert changes[0].new_start is None
+        assert changes[0].new_finish is None
+
+    def test_parent_rolls_up_partially_undated_children(self):
+        # 一个子项没排、一个子项有日期：父项按排出来的那部分汇总，不能被空值整段跳过。
+        parent = PlanTask(id=1, start=MON, finish=MON)
+        child_a = PlanTask(id=2, parent_id=1)
+        child_b = PlanTask(id=3, parent_id=1, start=date(2027, 1, 11), finish=date(2027, 1, 12))
+        tasks = [parent, child_a, child_b]
+
+        rollup_summaries(tasks)
+
+        assert parent.start == date(2027, 1, 11)
+        assert parent.finish == date(2027, 1, 12)

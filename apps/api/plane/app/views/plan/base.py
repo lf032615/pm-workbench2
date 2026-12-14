@@ -442,6 +442,12 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
         issue = self._get_issue(slug, project_id, issue_id)
         if constraint == "SNET" and not issue.start_date:
             return Response({"error": "先给这个工作项填上开始日期，再锁定"}, status=status.HTTP_400_BAD_REQUEST)
+        if constraint == "SNET" and Issue.objects.filter(parent=issue, archived_at__isnull=True).exists():
+            # 汇总行的起始日由子项汇总，锁它没有锚点可锁，写进去也永远不生效。
+            return Response(
+                {"error": "这是汇总行，开始日由子项汇总，不能锁定；请锁具体的子项"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         with transaction.atomic():
             issue.plan_constraint = constraint

@@ -40,6 +40,7 @@ from plane.utils.grouper import (
 from plane.utils.issue_filters import issue_filters
 from plane.utils.order_queryset import order_issue_queryset
 from plane.utils.paginator import GroupedOffsetPaginator, SubGroupedOffsetPaginator
+from plane.utils.plan_service import rollup_after_child_change
 from plane.app.permissions import allow_permission, ROLE
 from plane.utils.error_codes import ERROR_CODES
 from plane.utils.host import base_host
@@ -275,6 +276,9 @@ class IssueArchiveViewSet(BaseViewSet):
         issue.archived_at = timezone.now().date()
         issue.save()
 
+        # 归档的子项不再参与汇总，父项区间要跟着收紧。
+        rollup_after_child_change([issue.parent_id])
+
         return Response({"archived_at": str(issue.archived_at)}, status=status.HTTP_200_OK)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
@@ -298,6 +302,9 @@ class IssueArchiveViewSet(BaseViewSet):
         )
         issue.archived_at = None
         issue.save()
+
+        # 取消归档后这条又回到汇总里，父项区间可能要重新撑开。
+        rollup_after_child_change([issue.parent_id])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -339,5 +346,8 @@ class BulkArchiveIssuesEndpoint(BaseAPIView):
             issue.archived_at = timezone.now().date()
             bulk_archive_issues.append(issue)
         Issue.objects.bulk_update(bulk_archive_issues, ["archived_at"])
+
+        # 一次归档一批子项后父项也要重算，否则父项还挂着已归档子项的日期。
+        rollup_after_child_change([issue.parent_id for issue in bulk_archive_issues])
 
         return Response({"archived_at": str(timezone.now().date())}, status=status.HTTP_200_OK)

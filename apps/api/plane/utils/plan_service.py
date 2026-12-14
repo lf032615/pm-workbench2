@@ -281,9 +281,13 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_id
     result.changes.extend(collect_summary_changes(result.tasks, summary_before))
 
     with transaction.atomic():
+        summary_sequences = {task.id for task in result.tasks if task.summary}
         for change in result.changes:
             issue = by_sequence.get(change.task_id)
-            if not issue or not change.new_start or not change.new_finish:
+            if not issue:
+                continue
+            # 汇总行允许写空（子项都没日期 = 父项回到待排），普通行必须有完整区间。
+            if not (change.new_start and change.new_finish) and change.task_id not in summary_sequences:
                 continue
             if allowed is not None and issue.id not in allowed:
                 continue
@@ -301,6 +305,35 @@ def plan_version(project_id):
     return Project.objects.filter(pk=project_id).values_list("plan_version", flat=True).first() or 0
 
 
+def rollup_summary_from(parent, max_depth=32):
+    """从给定父项开始，沿父链把摘要日期重算并落库。
+
+    父项日期是**纯派生值**（MS Project 自动计划口径）：等于未归档子项的最小开始 /
+    最大完成。子项一个日期都没有时父项回到"待排"，不能留着上一轮的旧区间。
+    """
+
+    current = parent
+    for _ in range(max_depth):
+        if not current:
+            return
+        children = list(
+            Issue.objects.filter(
+                parent=current,
+                archived_at__isnull=True,
+            ).values_list("start_date", "target_date")
+        )
+        starts = [start for start, _ in children if start]
+        finishes = [finish for _, finish in children if finish]
+        new_start = min(starts) if starts else None
+        new_finish = max(finishes) if finishes else None
+        if current.start_date == new_start and current.target_date == new_finish:
+            # 这一层没变，祖先也不会有变化。
+            return
+        Issue.objects.filter(pk=current.pk).update(start_date=new_start, target_date=new_finish)
+        current.start_date, current.target_date = new_start, new_finish
+        current = Issue.objects.filter(pk=current.parent_id).first() if current.parent_id else None
+
+
 def rollup_parent_chain(issue, max_depth=32):
     """子项日期直接改（例如走工作项 PATCH）后，把父项的摘要日期重算并落库。
 
@@ -308,26 +341,30 @@ def rollup_parent_chain(issue, max_depth=32):
     直接改一个子项会留下父项旧日期，导出也跟着错。
     """
 
-    current = issue
-    for _ in range(max_depth):
-        if not current.parent_id:
-            return
-        parent = Issue.objects.filter(pk=current.parent_id).first()
-        if not parent:
-            return
-        children = list(
-            Issue.objects.filter(parent=parent, deleted_at__isnull=True).values_list("start_date", "target_date")
-        )
-        starts = [start for start, _ in children if start]
-        finishes = [finish for _, finish in children if finish]
-        if not starts or not finishes:
-            return
-        new_start, new_finish = min(starts), max(finishes)
-        if parent.start_date == new_start and parent.target_date == new_finish:
-            return
-        Issue.objects.filter(pk=parent.pk).update(start_date=new_start, target_date=new_finish)
-        parent.start_date, parent.target_date = new_start, new_finish
-        current = parent
+    if not issue.parent_id:
+        return
+    rollup_summary_from(Issue.objects.filter(pk=issue.parent_id).first(), max_depth)
+
+
+def rollup_after_child_change(parent_ids, max_depth=32):
+    """子项被新建 / 删除 / 归档 / 移走之后，把它仍然存在的父项重算一遍。
+
+    参数就是**父项**的 id（或 Issue 本身）：少一个子项，父项的区间可能整体缩回去，
+    多一个子项则可能撑开；不重算父项就会一直显示一个已经不成立的跨度。
+    """
+
+    seen = set()
+    for raw in parent_ids or []:
+        if not raw:
+            continue
+        if hasattr(raw, "pk"):
+            parent_id = raw.pk
+        else:
+            parent_id = raw
+        if parent_id in seen:
+            continue
+        seen.add(parent_id)
+        rollup_summary_from(Issue.objects.filter(pk=parent_id).first(), max_depth)
 
 
 def bump_plan_version(project_id):

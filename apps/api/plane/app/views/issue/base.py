@@ -74,6 +74,7 @@ from plane.utils.serializers import writable_data
 from plane.utils.issue_filters import issue_filters
 from plane.utils.order_queryset import order_issue_queryset
 from plane.utils.paginator import GroupedOffsetPaginator, SubGroupedOffsetPaginator
+from plane.utils.plan_service import rollup_after_child_change
 from plane.utils.timezone_converter import user_timezone_converter
 
 from .. import BaseAPIView, BaseViewSet
@@ -721,8 +722,11 @@ class IssueViewSet(BaseViewSet):
     @allow_permission([ROLE.ADMIN], creator=True, model=Issue)
     def destroy(self, request, slug, project_id, pk=None):
         issue = Issue.objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
+        parent_id = issue.parent_id
 
         issue.delete()
+        # 少了一个子项，父项的摘要区间要跟着收紧。
+        rollup_after_child_change([parent_id])
         # delete the issue from recent visits
         UserRecentVisit.objects.filter(
             project_id=project_id,
@@ -787,6 +791,9 @@ class BulkDeleteIssuesEndpoint(BaseAPIView):
 
         total_issues = len(issues)
 
+        # 先记下父项：删完之后 Issue.objects 查不到这些行，父项的摘要就没法重算了。
+        touched_parent_ids = list(issues.values_list("parent_id", flat=True))
+
         # First, delete all related cycle issues
         CycleIssue.objects.filter(issue__in=issues).delete()
 
@@ -795,6 +802,8 @@ class BulkDeleteIssuesEndpoint(BaseAPIView):
 
         # Finally, delete the issues themselves
         issues.delete()
+
+        rollup_after_child_change(touched_parent_ids)
 
         return Response(
             {"message": f"{total_issues} issues were deleted"},

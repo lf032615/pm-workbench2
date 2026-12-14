@@ -459,8 +459,8 @@ def collect_summary_changes(tasks, before):
         old = before.get(task.id)
         if old is None or old == (task.start, task.finish):
             continue
-        if not task.start or not task.finish:
-            continue
+        # 汇总结果可能是"待排"（子项全都没有日期），这时也要落库成空，
+        # 否则父项会一直挂着已经不成立的旧区间。
         changes.append(
             PlanChange(
                 task_id=task.id,
@@ -475,7 +475,12 @@ def collect_summary_changes(tasks, before):
 
 
 def rollup_summaries(tasks):
-    """Recompute start / finish of summary rows from their children."""
+    """Recompute start / finish of summary rows from their children.
+
+    汇总行是**纯派生值**（MS Project 自动计划口径）：子项都没有日期时父项也回到
+    "待排"，而不是留着上一轮汇总出来的旧日期——旧值会让导出和界面都显示一个
+    已经不存在的区间。
+    """
 
     children_by_parent = {}
     for task in tasks:
@@ -490,10 +495,8 @@ def rollup_summaries(tasks):
             rollup(child, depth + 1)
         starts = [child.start for child in children if child.start]
         finishes = [child.finish for child in children if child.finish]
-        if starts:
-            task.start = min(starts)
-        if finishes:
-            task.finish = max(finishes)
+        task.start = min(starts) if starts else None
+        task.finish = max(finishes) if finishes else None
 
     for task in tasks:
         if task.summary or task.id in children_by_parent:

@@ -31,6 +31,7 @@ import { IssueLayoutHOC } from "../issue-layout-HOC";
 import { GanttQuickAddIssueButton, QuickAddIssueRoot } from "../quick-add";
 import { IssueGanttBlock } from "./blocks";
 import { IssueHierarchyContext } from "./hierarchy-context";
+import { expandSummaryUpdate } from "./summary-drag";
 
 interface IBaseGanttRoot {
   viewId?: string | undefined;
@@ -46,7 +47,8 @@ export type GanttStoreType =
   | EIssuesStoreType.EPIC;
 
 export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRoot) {
-  const { viewId, isCompletedCycle = false, isEpic = false } = props;  const { t } = useTranslation();
+  const { viewId, isCompletedCycle = false, isEpic = false } = props;
+  const { t } = useTranslation();
   // router
   const { workspaceSlug, projectId } = useParams();
 
@@ -119,9 +121,12 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
         start_date?: string;
         target_date?: string;
       }[]
-    ) =>
-      issues
-        .updateIssueDates(workspaceSlug.toString(), updates, projectId.toString())
+    ) => {
+      // 父项（汇总行）没有自己的日期：拖它等于整组平移，位移写进叶子，父项交给服务端汇总。
+      const expandedUpdates = updates.flatMap((update) => expandSummaryUpdate(update, issueMap, childIdsByParent));
+      if (!expandedUpdates.length) return Promise.resolve();
+      return issues
+        .updateIssueDates(workspaceSlug.toString(), expandedUpdates, projectId.toString())
         .then(async () => {
           // 拖动只允许把后继往后推（pull=false）；重算走 store，锁令牌随之更新，下一次写入不会 409
           try {
@@ -167,9 +172,10 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
             title: t("toast.error"),
             message: "Error while updating work item dates, Please try again Later",
           });
-        }),
+        });
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [issues, projectId, workspaceSlug, fetchIssues, viewId]
+    [issues, projectId, workspaceSlug, fetchIssues, viewId, issueMap, childIdsByParent]
   );
 
   const quickAdd =

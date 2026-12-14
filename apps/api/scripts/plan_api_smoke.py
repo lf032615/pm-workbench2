@@ -10,6 +10,8 @@ import sys
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "plane.settings.single_user")
 os.environ.setdefault("SECRET_KEY", "local-dev-key")
+# 建工作项的接口会拼回跳地址，缺这个变量会 500（真实服务由 .env 提供）
+os.environ.setdefault("WEB_URL", "http://127.0.0.1:3000")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import django  # noqa: E402
@@ -378,6 +380,57 @@ def main():
     check("DELETE field", response.status_code == 204, f"{response.status_code}")
     response = client.get(f"{base}/fields/")
     check("deleted field disappears", all(field["name"] != "备注" for field in response.data.get("fields", [])))
+
+    # --- summary rows: parent dates are derived --------------------------
+    parent_issue = Issue.objects.create(
+        name="汇总父项",
+        project=project,
+        workspace=workspace,
+        created_by=user,
+        start_date=today,
+        target_date=today + timedelta(days=1),
+    )
+    response = client.post(
+        f"/api/workspaces/{slug}/projects/{project.id}/issues/",
+        {
+            "name": "汇总子项",
+            "parent_id": str(parent_issue.id),
+            "start_date": str(today + timedelta(days=10)),
+            "target_date": str(today + timedelta(days=12)),
+        },
+        format="json",
+    )
+    check("POST child issue", response.status_code == 201, f"{response.status_code} {response.content[:200]}")
+    child_id = response.data.get("id")
+    parent_issue.refresh_from_db()
+    check(
+        "parent rolls up when a child is created",
+        parent_issue.target_date == today + timedelta(days=12) and parent_issue.start_date == today + timedelta(days=10),
+        f"{parent_issue.start_date}..{parent_issue.target_date}",
+    )
+
+    response = client.patch(
+        f"/api/workspaces/{slug}/projects/{project.id}/issues/{parent_issue.id}/",
+        {"start_date": str(today + timedelta(days=3))},
+        format="json",
+    )
+    check("PATCH summary row date is rejected", response.status_code == 400, f"{response.status_code}")
+
+    response = client.patch(
+        f"{base}/work-items/{parent_issue.id}/constraint/",
+        {"constraint": "SNET", "plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    check("PATCH summary row SNET is rejected", response.status_code == 400, f"{response.status_code}")
+
+    response = client.delete(f"/api/workspaces/{slug}/projects/{project.id}/issues/{child_id}/")
+    check("DELETE child issue", response.status_code == 204, f"{response.status_code}")
+    parent_issue.refresh_from_db()
+    check(
+        "parent goes back to unscheduled when its last child is gone",
+        parent_issue.start_date is None and parent_issue.target_date is None,
+        f"{parent_issue.start_date}..{parent_issue.target_date}",
+    )
 
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。

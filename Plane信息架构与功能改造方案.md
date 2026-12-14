@@ -5,8 +5,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.44 |
-| 日期 | 2026-12-13 |
+| 版本 | v1.45 |
+| 日期 | 2026-12-14 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
 | 核心范围 | Wiki、客户聚合视图、全局模板库、通用自定义字段、阶段计划、AI 入口、项目概览、统一侧边栏、甘特前后置关系及 MS Project XML 导出 |
@@ -3381,3 +3381,51 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 
 
 
+
+### 28.25 父项与子项：对齐 MS Project 的自动计划口径（v1.45）
+
+MS Project 自动计划模式下，摘要任务的日期是**派生值**：开始 = 子项最早开始，完成 = 子项最晚完成，单元格不可编辑，拖它等于整组平移。改造前我们只有"汇总"这个动作，没有把"不可编辑、整组平移、增删即重算"补齐，于是出现三类现象：拖父项条弹回原位、父项日期能改但改完就跳回、子项删光后父项还挂着旧区间。
+
+**28.25.1 后端：汇总值回到"待排"而不是留旧值**
+
+`rollup_summaries` 与 `rollup_summary_from` 原来带 `if starts:` / `if finishes:` 守卫，子项一个日期都没有时父项保留上一轮的旧区间。现在改成：能汇总就写 min/max，汇总不出来就写空——父项回到"待排"，`collect_summary_changes` 也允许把空值计入变更，导出时不会带一个已经不成立的跨度。
+
+**28.25.2 后端：子项增删归档都触发父链重算**
+
+新增 `rollup_after_child_change(parent_ids)`（参数就是父项 id），接入六处触发点：
+
+| 触发点 | 位置 |
+| --- | --- |
+| 新建子项（带 parent_id） | `serializers/issue.py` `IssueCreateSerializer.create` |
+| 改父项（挂到别处 / 移走） | `IssueCreateSerializer.update`，新旧两个父项都重算 |
+| 删除单个 | `views/issue/base.py` `destroy`，删之前先取父项 id |
+| 批量删除 | `BulkDeleteIssuesEndpoint`，先 `values_list("parent_id")` |
+| 归档 / 取消归档 | `views/issue/archive.py` |
+| 批量归档 | `BulkArchiveIssuesEndpoint` |
+
+汇总时排除 `archived_at` 非空的行，与 `load_plan` 的口径一致。
+
+**28.25.3 后端：给汇总行加写护栏**
+
+- `IssueCreateSerializer.validate`：PATCH 日期打到有子项的行，返回 400「这是汇总行，日期由子项汇总；请改子项的日期」；
+- `IssuePlanConstraintEndpoint.patch`：给汇总行锁 SNET 返回 400「开始日由子项汇总，不能锁定」。
+
+两道护栏都是为了不再出现"200 但值跳回去"的假成功。
+
+**28.25.4 前端：拖父项条 = 整组平移**
+
+新增 `issue-layouts/gantt/summary-drag.ts`：`collectDescendantIds` 递归取后代，`getShiftInDays` 先看开始日再看截止日的位移，`expandSummaryUpdate` 把位移加到每个**叶子**上（中间层交给服务端父链重算，写进去也会被覆盖）。`updateBlockDates` 先展开再写，父项自己不参与写入。
+
+**28.25.5 前端：左栏父项只读**
+
+- 开始 / 截止日期格：有子项的行渲染成文本，空值显示「由子项汇总」，提示语说明"改子项的日期"；
+- 「开始约束」列：父项显示灰色「— 自动」，`cursor-not-allowed`，点击弹提示而不是发请求；
+- 状态、责任人、优先级、自定义字段对父项照旧可改——它们是任务自身的属性，不是派生值。
+
+**28.25.6 验证**
+
+`plan_api_smoke.py` 新增 5 条断言：建子项后父项汇总、PATCH 父项日期被拒、父项锁 SNET 被拒、删除子项、父项回到待排（全绿）；`test_plan_schedule.py` 新增「子项全无日期 → 父项清空」与「部分子项无日期 → 按有日期的汇总」两条（33 passed）；`tsc --noEmit` 与 `react-router build` 通过。
+
+**28.25.7 未纳入本批**
+
+`task_mode: auto | manual` 还没做——那是 MS Project 的 Task Mode，需要新字段、migration、左栏开关与导出 `<Manual>`，属于新增能力，等确认范围后再动。摘要条的视觉区分（MS Project 的黑色托架）也还没做。
