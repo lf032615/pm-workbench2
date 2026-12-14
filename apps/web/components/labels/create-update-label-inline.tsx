@@ -116,7 +116,7 @@ export const CreateUpdateLabelInline = observer(
       } catch (error) {
         const errorMessage = getErrorMessage(error, "update");
         setToast({
-          title: "Oops!",
+          title: "出错了",
           type: "error",
           message: errorMessage,
         });

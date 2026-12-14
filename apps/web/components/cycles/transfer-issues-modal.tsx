@@ -77,7 +77,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
     await Promise.all(cyclesFetch).catch((error) => {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: error.error || "Unable to fetch cycle details",
       });
     });

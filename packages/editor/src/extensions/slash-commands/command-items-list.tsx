@@ -146,8 +146,8 @@ export const getSlashCommandFilteredSections =
           {
             commandKey: "to-do-list",
             key: "to-do-list",
-            title: "To-do list",
-            description: "Create a to-do list.",
+            title: "待办列表",
+            description: "创建一个待办列表。",
             searchTerms: ["todo", "task", "list", "check", "checkbox"],
             icon: <ToDoOutline className="size-3.5" />,
             command: ({ editor, range }) => toggleTaskList(editor, range),

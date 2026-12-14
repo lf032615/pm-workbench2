@@ -38,8 +38,8 @@ export const cycleEstimateOptions: Options[] = [
   { value: "points", label: "估点" },
 ];
 export const cycleChartOptions: Options[] = [
-  { value: "burndown", label: "Burn-down" },
-  { value: "burnup", label: "Burn-up" },
+  { value: "burndown", label: "燃尽图" },
+  { value: "burnup", label: "燃起图" },
 ];
 
 export const validateCycleSnapshot = (cycleDetails: ICycle | null): ICycle | null => {

@@ -27,14 +27,6 @@ import {
   type TPortEnd,
 } from "./dependency-path";
 
-/** 四种关系的语义提示，只在编辑条按钮的 title 里出现，不占版面。 */
-const RELATION_HINTS: Record<TPlanRelationType, string> = {
-  FS: "完成 → 开始：最常见",
-  SS: "开始 → 开始：同时开工",
-  FF: "完成 → 完成：同时收尾",
-  SF: "开始 → 完成：前置开始后，后续才能完成",
-};
-
 type TDragState = {
   sourceBlockId: string;
   sourceIssueId: string;
@@ -45,11 +37,9 @@ type TDragState = {
   y: number;
 };
 
-/** 连线上的就地编辑条：改关系类型、改 Lag、删关系，不弹窗。 */
+/** 连线上的就地编辑条：只留一个删除按钮，改关系类型／Lag 走左栏「前置任务」单元格。 */
 type TEdgeEditor = {
   dependencyId: string;
-  relationType: TPlanRelationType;
-  lagDays: number;
   x: number;
   y: number;
 };
@@ -60,7 +50,6 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const {
     fetchPlan,
     createDependency,
-    updateDependency,
     removeDependency,
     undoBatch,
     getDependencies,
@@ -169,6 +158,9 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       // from the finish port → left half FS, right half FF; from the start port → left half SS, right half SF.
       const droppedOnLeftHalf = event.clientX - rect.left < (target.left + target.right) / 2;
       const relationType = relationFromDrop(source.end, droppedOnLeftHalf);
+      // 前置／后置的编号写进提示里：连线方向看起来"反了"时，一眼能看出是谁连到谁。
+      const sourceBox = boxesRef.current.get(source.sourceBlockId);
+      const edgeLabel = `${sourceBox?.sequenceId ?? "?"} → ${target.sequenceId} ${relationType}`;
 
       try {
         const result = await createDependency(slug, currentProjectId, {
@@ -183,7 +175,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           // 冲突不阻断保存，但必须说清楚“这条关系没落地”，而不是回一句「已重排」。
           setToast({
             type: "warning",
-            title: `已建立 ${relationType} 依赖，但 ${conflictsFromWrite.length} 处冲突`,
+            title: `已建立 ${edgeLabel} 依赖，但 ${conflictsFromWrite.length} 处冲突`,
             message: conflictsFromWrite[0]?.message,
             actionItems:
               batchId && slug && currentProjectId
@@ -194,7 +186,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
         }
         setToast({
           type: "success",
-          title: result?.dependency ? `已建立 ${relationType} 依赖` : "依赖已存在",
+          title: result?.dependency ? `已建立 ${edgeLabel} 依赖` : `依赖已存在：${edgeLabel}`,
           message: result?.changes?.length
             ? `${result.changes.length} 项工作项日期已按依赖自动重排`
             : "后续任务日期无需调整",
@@ -245,52 +237,6 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       editorHideTimer.current = null;
       setEditor(null);
     }, 180);
-  };
-
-  const handleUpdateDependency = async (patch: { relation_type?: TPlanRelationType; lag_days?: number }) => {
-    if (!slug || !currentProjectId || !editor) return;
-    const current = editor;
-    try {
-      const result = await updateDependency(slug, currentProjectId, current.dependencyId, patch);
-      const batchId = result?.batch_id;
-      const relation = patch.relation_type ?? current.relationType;
-      const lag = patch.lag_days ?? current.lagDays;
-      const conflictsFromWrite = result?.conflicts ?? [];
-      if (conflictsFromWrite.length) {
-        // 关系存下了但没生效（例如目标是汇总行）：说清原因，别让用户以为日期已经动了。
-        setToast({
-          type: "warning",
-          title: `已改为 ${relation}，但这条关系没有生效`,
-          message: conflictsFromWrite[0]?.message,
-          actionItems:
-            batchId && slug && currentProjectId
-              ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
-              : undefined,
-        });
-      } else {
-        setToast({
-          type: "success",
-          title: `已改为 ${relation}${lag ? `${lag > 0 ? "+" : ""}${lag}D` : ""}`,
-          message: result?.changes?.length ? `${result.changes.length} 项工作项日期已重排` : "日期无需调整",
-          actionItems:
-            batchId && slug && currentProjectId
-              ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
-              : undefined,
-        });
-      }
-      setEditor({
-        ...current,
-        relationType: patch.relation_type ?? current.relationType,
-        lagDays: patch.lag_days ?? current.lagDays,
-      });
-    } catch (error) {
-      const stale = (error as { stale?: boolean }).stale;
-      setToast({
-        type: stale ? "warning" : "error",
-        title: stale ? "计划已被他人修改，已刷新" : ((error as { error?: string })?.error ?? "依赖关系保存失败"),
-        message: stale ? "请确认最新排期后再改一次" : undefined,
-      });
-    }
   };
 
   const handleDelete = async (dependencyId: string) => {
@@ -354,15 +300,16 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                   // 编辑条钉在两条之间的空隙，不跟鼠标跑，避免刚要点又飘走
                   openEditor({
                     dependencyId: dependency.id,
-                    relationType: dependency.relation_type,
-                    lagDays: dependency.lag_days ?? 0,
                     x: ((source.left + source.right) / 2 + (target.left + target.right) / 2) / 2,
                     y: (source.centerY + target.centerY) / 2,
                   });
                 }}
                 onMouseLeave={scheduleCloseEditor}
               >
-                <title>{chipForThis?.message ?? "悬停可改类型／Lag，× 删除这条依赖"}</title>
+                <title>
+                  {chipForThis?.message ??
+                    `${dependency.source_sequence_id} → ${dependency.target_sequence_id} ${dependency.relation_type}，点 × 删除`}
+                </title>
               </path>
             </g>
           );
@@ -431,55 +378,9 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           onMouseEnter={clearEditorTimer}
           onMouseLeave={scheduleCloseEditor}
         >
-          {(["FS", "SS", "FF", "SF"] as TPlanRelationType[]).map((type) => (
-            <button
-              key={type}
-              type="button"
-              title={RELATION_HINTS[type]}
-              className={cn(
-                "h-5 rounded-xs px-1 text-[11px] leading-none transition-colors",
-                editor.relationType === type
-                  ? "bg-accent-primary text-white"
-                  : "text-tertiary hover:bg-layer-transparent-hover hover:text-primary"
-              )}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (editor.relationType === type) return;
-                void handleUpdateDependency({ relation_type: type });
-              }}
-            >
-              {type}
-            </button>
-          ))}
-          <input
-            type="number"
-            step={1}
-            title="Lag／Lead：正数是延后，负数是提前（工作日）"
-            className="h-5 w-10 rounded-xs border-[0.5px] border-subtle bg-surface-1 px-1 text-[11px] text-primary outline-none focus:border-accent-strong"
-            value={editor.lagDays}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              if (!Number.isFinite(next)) return;
-              setEditor({ ...editor, lagDays: Math.trunc(next) });
-            }}
-            onBlur={(event) => {
-              const next = Math.trunc(Number(event.target.value));
-              if (!Number.isFinite(next) || next === editor.lagDays) return;
-              void handleUpdateDependency({ lag_days: next });
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                (event.target as HTMLInputElement).blur();
-              }
-            }}
-          />
-          <span className="text-[10px] text-tertiary">D</span>
-          <span className="bg-subtle mx-0.5 h-3 w-px" />
           <button
             type="button"
-            title="删除这条依赖"
+            title="删除这条依赖（改类型／Lag 请用左栏「前置任务」单元格）"
             className="grid size-5 place-items-center rounded-xs text-[12px] leading-none text-danger-primary hover:bg-danger-subtle/20"
             onClick={(event) => {
               event.stopPropagation();

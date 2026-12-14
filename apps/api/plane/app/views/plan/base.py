@@ -195,12 +195,10 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                         "created_by": request.user,
                     },
                 )
-                # 只有这条边的后置允许被拉早；其它行仍按“拖动只后推”，
-                # 否则一次建 SF 会把项目里所有能提前的行一起往前压。
-                result = apply_reschedule(
-                    project_id,
-                    pull_issue_ids=[target.sequence_id] if data["relation_type"] == "SF" else None,
-                )
+                # 自动计划模式下，刚连上的这一行要按关系“对齐”到前置：既允许往后推，也允许往前拉到
+                # 约束点（MS Project 的自动排期就是这个行为）。范围只限这条边的后置，
+                # 否则一次建链会把项目里所有能提前的行一起往前压。
+                result = apply_reschedule(project_id, pull_issue_ids=[target.sequence_id])
                 batch_id = record_batch(
                     project_id,
                     "dependency_create",
@@ -259,10 +257,7 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
                 dependency.relation_type = relation_type
                 dependency.lag_days = lag_days
                 dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
-                result = apply_reschedule(
-                    project_id,
-                    pull_issue_ids=[dependency.target_issue.sequence_id] if relation_type == "SF" else None,
-                )
+                result = apply_reschedule(project_id, pull_issue_ids=[dependency.target_issue.sequence_id])
                 batch_id = record_batch(
                     project_id,
                     "dependency_update",
@@ -374,10 +369,8 @@ class IssuePredecessorsEndpoint(BaseAPIView):
                 created = save_expression(issue, predecessors)
                 result = apply_reschedule(
                     project_id,
-                    # 表达式里出现 SF 时，只允许把这一行（后置）拉早，别把全项目一起压。
-                    pull_issue_ids=(
-                        [issue.sequence_id] if "SF" in {item.relation_type for item in predecessors} else None
-                    ),
+                    # 左栏写下的前置关系同样是「连上就对齐」：只允许拉早这一行（后置），别把全项目一起压。
+                    pull_issue_ids=[issue.sequence_id],
                 )
                 batch_id = record_batch(
                     project_id,

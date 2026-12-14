@@ -59,7 +59,7 @@ export const UseCaseSetupStep = observer(function UseCaseSetupStep({ handleStepC
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料设置失败，请重试！",
       });
     }

@@ -76,7 +76,7 @@ export const RoleSetupStep = observer(function RoleSetupStep({ handleStepChange 
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料设置失败，请重试！",
       });
     }

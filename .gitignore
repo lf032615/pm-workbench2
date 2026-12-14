@@ -155,3 +155,5 @@ apps/api/data/
 # 第三方（DHTMLX）商业组件包，仅本地验证用，不随仓库分发
 /ui-design-runs/gantt-component-validation/package/
 /ui-design-runs/gantt-component-validation/*.tgz
+# 设计验证产物（原型 HTML、评审截图）整体不入库
+/ui-design-runs/

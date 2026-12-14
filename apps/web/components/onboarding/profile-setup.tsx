@@ -150,7 +150,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料设置失败，请重试！",
       });
     }
@@ -175,7 +175,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料更新失败，请重试！",
       });
     }
@@ -203,7 +203,7 @@ export const ProfileSetup = observer(function ProfileSetup(props: Props) {
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料设置失败，请重试！",
       });
     }

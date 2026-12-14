@@ -89,7 +89,7 @@ export const WorkspaceImageUploadModal = observer(function WorkspaceImageUploadM
       console.log("error", error);
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: error.error || "Something went wrong",
       });
     } finally {

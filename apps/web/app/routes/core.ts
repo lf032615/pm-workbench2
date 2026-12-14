@@ -424,6 +424,8 @@ export const coreRoutes: RouteConfigEntry[] = [
 
   // Profile settings redirects
   route("profile/*", "routes/redirects/core/profile-settings.tsx"),
+  // /settings/profile 少了 tab 段就会 404（路由要求 :profileTabId），落到默认 general
+  route("settings/profile", "routes/redirects/core/profile-settings.tsx"),
 
   // Account settings redirects
   route(":workspaceSlug/settings/account/*", "routes/redirects/core/workspace-account-settings.tsx"),

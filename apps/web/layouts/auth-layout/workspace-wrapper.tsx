@@ -227,19 +227,10 @@ export const WorkspaceAuthWrapper = observer(function WorkspaceAuthWrapper(props
             <div className="space-y-2">
               <h3 className="text-h6-semibold">没有访问权限</h3>
               <p className="mx-auto w-1/2 text-body-xs-regular text-secondary">
-                You{"'"}re not a member of this workspace. Please contact the workspace admin to get an invitation or
-                check your pending invitations.
+                你不是该工作区的成员。请联系工作区管理员获取邀请，或查看你的待处理邀请。
               </p>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                stretch="auto"
-                label="查看待处理邀请"
-                nativeButton={false}
-                render={<Link href="/invitations" />}
-              />
               <Button
                 variant="primary"
                 size="sm"

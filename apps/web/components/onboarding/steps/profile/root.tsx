@@ -102,7 +102,7 @@ export const ProfileSetupStep = observer(function ProfileSetupStep({ handleStepC
     } catch {
       setToast({
         type: "error",
-        title: "Error",
+        title: "出错了",
         message: "资料更新失败，请重试！",
       });
     }

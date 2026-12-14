@@ -149,13 +149,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
   if (!project) return null;
 
   // Permission checks
-  const isAdmin = allowPermissions(
-    [EUserPermissions.ADMIN],
-    EUserPermissionsLevel.PROJECT,
-    workspaceSlug.toString(),
-    project?.id
-  );
-
   const isAuthorized = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.PROJECT,
@@ -179,7 +172,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
             <ProjectActionsMenu
               workspaceSlug={workspaceSlug}
               project={project}
-              isAdmin={isAdmin}
               isAuthorized={isAuthorized}
               onCopyText={handleCopyText}
               onLeaveProject={handleLeaveProject}

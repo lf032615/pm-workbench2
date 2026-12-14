@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@makeplane/propel/compo
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { ControlLink } from "@plane/blocks/layout";
 import type { IGanttBarCalendarSegment } from "@plane/types";
-import { findTotalDaysInRange, generateWorkItemLink } from "@plane/utils";
+import { generateWorkItemLink } from "@plane/utils";
 // components
 import { GanttBarCalendarSegments } from "@/components/gantt-chart/blocks/bar-calendar-segments";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
@@ -68,8 +68,6 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { blockStyle } = getBlockViewDetails(issueDetails, stateDetails?.color ?? "");
 
   const handleIssuePeekOverview = () => handleRedirection(workspaceSlug, issueDetails, isMobile);
-
-  const duration = findTotalDaysInRange(issueDetails?.start_date, issueDetails?.target_date) || 0;
 
   // 汇总行画成 MS Project 的托架：一条横线 + 两端下垂的短竖，跟普通任务条一眼区分开。
   if (isSummaryRow) {

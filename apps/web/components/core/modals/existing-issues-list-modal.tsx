@@ -236,16 +236,15 @@ export function ExistingIssuesListModal(props: Props) {
             </SelectionDialogSelected>
           )}
           <SelectionDialogList>
-            {/* TODO: Translate here */}
             {searchTerm !== "" && (
               <h5 className="px-3 py-1 text-body-xs-regular text-secondary">
-                Search results for{" "}
+                在本项目中搜索{" "}
                 <span className="text-primary">
                   {'"'}
                   {searchTerm}
                   {'"'}
                 </span>{" "}
-                in project:
+                的结果：
               </h5>
             )}
 

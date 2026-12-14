@@ -35,28 +35,25 @@ export const WORKSPACE_ACTIVE_CYCLES_DETAILS = [
   {
     key: "10000_feet_view",
     title: "从全局高度查看所有进行中的周期。",
-    description:
-      "Zoom out to see running cycles across all your projects at once instead of going from Cycle to Cycle in each project.",
+    description: "放大视角，一次性查看所有项目中正在进行的周期，而不是在每个项目中逐个查看周期。",
     icon: FolderOutline,
   },
   {
     key: "get_snapshot_of_each_active_cycle",
     title: "一眼看清每个进行中的周期。",
-    description:
-      "Track high-level metrics for all active cycles, see their state of progress, and get a sense of scope against deadlines.",
+    description: "跟踪所有活动周期的高级指标，查看其进度状态，并了解与截止日期相关的范围。",
     icon: CircleDashedOutline,
   },
   {
     key: "compare_burndowns",
     title: "对比燃尽图。",
-    description: "Monitor how each of your teams are performing with a peek into each cycle’s burndown report.",
+    description: "通过查看每个周期的燃尽报告，监控每个团队的表现。",
     icon: BarOutline,
   },
   {
     key: "quickly_see_make_or_break_issues",
     title: "快速找到决定成败的工作项。",
-    description:
-      "Preview high-priority work items for each cycle against due dates. See all of them per cycle in one click.",
+    description: "预览每个周期中与截止日期相关的高优先级工作项，一键查看每个周期的所有工作项。",
     icon: AlertOctagonOutline,
   },
   {
@@ -68,8 +65,7 @@ export const WORKSPACE_ACTIVE_CYCLES_DETAILS = [
   {
     key: "stay_ahead_of_blockers",
     title: "提前发现阻塞。",
-    description:
-      "Spot challenges from one project to another and see inter-cycle dependencies that aren’t obvious from any other view.",
+    description: "发现跨项目的挑战，并查看从其他视图中不易发现的周期间依赖关系。",
     icon: AnalyticsOutline,
   },
 ];

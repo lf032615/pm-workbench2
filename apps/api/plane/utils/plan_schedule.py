@@ -369,20 +369,9 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
                 if new_start < target.start or new_finish < target.finish:
                     continue
 
-            if min_start and new_start < min_start:
-                if link.relation_type == "SF":
-                    # §27.6 保护①：SF 反推出来的日期落到了项目开始日之前，这已经不是排期而是
-                    # 把任务排进历史，属数据错误：不写日期，只把这条关系报成冲突。
-                    violations.append(
-                        PlanViolation(
-                            task_id=target.id,
-                            link=link,
-                            message=(
-                                f"Task {target.id} 按 SF 会排到项目开始日 {min_start.isoformat()} 之前，日期未写入"
-                            ),
-                        )
-                    )
-                    continue
+            if min_start and new_start < min_start and link.relation_type != "SF":
+                # 其它关系不许把计划拉到项目最早开始日之前；SF 例外——它表达的就是
+                # 「后置在前置开始之前收尾」，夹回项目开始日等于让 SF 永远不生效（§27.6 已调整）。
                 new_start = calendar.next_working(min_start)
                 new_finish = calendar.finish_from_start(new_start, target.duration)
 

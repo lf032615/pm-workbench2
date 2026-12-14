@@ -9,7 +9,9 @@ import type { Route } from "./+types/profile-settings";
 
 export const clientLoader = ({ params, request }: Route.ClientLoaderArgs) => {
   const searchParams = new URL(request.url).searchParams;
-  const splat = params["*"] || "";
+  // 这个 loader 同时服务 `profile/*`（带 splat）和裸 `settings/profile`（无 splat），
+  // 后者在生成的类型里没有 `*` 字段，运行时取不到就落默认 tab。
+  const splat = (params as Record<string, string | undefined>)["*"] || "";
   throw redirect(`/settings/profile/${splat || "general"}?${searchParams.toString()}`);
 };
 

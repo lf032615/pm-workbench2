@@ -12,7 +12,6 @@ import {
   LogOutOutline,
   MoreHorizontalOutline,
   SettingsOutline,
-  ShareAltOutline,
 } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
@@ -25,7 +24,6 @@ type Props = {
   project: {
     id: string;
   };
-  isAdmin: boolean;
   isAuthorized: boolean;
   onCopyText: () => void;
   onLeaveProject: () => void;
@@ -34,7 +32,6 @@ type Props = {
 export function ProjectActionsMenu({
   workspaceSlug,
   project,
-  isAdmin,
   isAuthorized,
   onCopyText,
   onLeaveProject,

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { MailOutline, PlusCircleOutline } from "@makeplane/propel/icons";
+import { PlusCircleOutline } from "@makeplane/propel/icons";
 import { observer } from "mobx-react";
 // plane imports
 import { List } from "@makeplane/propel/components/list";
@@ -45,13 +45,7 @@ export const ProfileSettingsSidebarWorkspaceOptions = observer(function ProfileS
             label={t("create_workspace")}
             isActive={false}
           />
-          <SettingsSidebarItem
-            as="link"
-            href="/invitations/"
-            icon={MailOutline}
-            label={t("workspace_invites")}
-            isActive={false}
-          />
+          {/* 单人版没有邀请入口：/invitations/ 在路由表里不存在，留着就是一个必 404 的坑。 */}
         </div>
       </List>
     </div>

@@ -6,12 +6,10 @@
 
 import { isValidElement, useMemo, useState } from "react";
 import { observer } from "mobx-react";
-import { useParams } from "next/navigation";
 import {
   ArchiveOutline,
   CopyOutline,
   DeleteOutline,
-  ExportOutline,
   GlobeOutline,
   LinkOutline,
   LockOutline,
@@ -36,7 +34,6 @@ import { DeletePageModal } from "@/components/pages/modals/delete-page-modal";
 import { usePageOperations } from "@/hooks/use-page-operations";
 // plane web hooks
 import type { EPageStoreType } from "@/hooks/store";
-import { usePageFlag } from "@/hooks/use-page-flag";
 // store types
 import type { TPageInstance } from "@/store/pages/base-page";
 
@@ -69,13 +66,6 @@ export const PageActions = observer(function PageActions(props: Props) {
   const { t } = useTranslation();
   // states
   const [deletePageModal, setDeletePageModal] = useState(false);
-  const [movePageModal, setMovePageModal] = useState(false);
-  // params
-  const { workspaceSlug } = useParams();
-  // page flag
-  const { isMovePageEnabled } = usePageFlag({
-    workspaceSlug: workspaceSlug?.toString() ?? "",
-  });
   // page operations
   const { pageOperations } = usePageOperations({
     page,
@@ -90,7 +80,6 @@ export const PageActions = observer(function PageActions(props: Props) {
     canCurrentUserDeletePage,
     canCurrentUserDuplicatePage,
     canCurrentUserLockPage,
-    canCurrentUserMovePage,
   } = page;
   // menu items
   const MENU_ITEMS = useMemo(
@@ -155,13 +144,6 @@ export const PageActions = observer(function PageActions(props: Props) {
           icon: DeleteOutline,
           shouldRender: canCurrentUserDeletePage && !!archived_at,
         },
-        {
-          key: "move",
-          action: () => setMovePageModal(true),
-          title: "移动",
-          icon: ExportOutline,
-          shouldRender: canCurrentUserMovePage && isMovePageEnabled,
-        },
       ];
       if (extraOptions) {
         menuItems.push(...extraOptions);
@@ -178,8 +160,6 @@ export const PageActions = observer(function PageActions(props: Props) {
       canCurrentUserDuplicatePage,
       canCurrentUserArchivePage,
       canCurrentUserDeletePage,
-      canCurrentUserMovePage,
-      isMovePageEnabled,
       pageOperations,
     ]
   );
