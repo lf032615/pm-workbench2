@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.43 |
+| 版本 | v1.44 |
 | 日期 | 2026-12-13 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -3356,6 +3356,28 @@ MPXJ 16.10.0 实测（`schedule-engine-validation/probe_sf.py`，前置 = Task 3
 **28.23.4 验证**
 
 `plan_api_smoke.py` 新增 6 条断言全绿：建带选项的下拉字段、改选项、拒空选项、改 Lag、改关系类型、边存在性检查；`tsc --noEmit` 与 `react-router build` 通过，`plan-columns-menu.tsx` `oxlint` 0 error 0 warning。菜单与编辑条的观感仍需真实窗口确认。
+
+### 28.24 连线倒角与汇总行关系（v1.44）
+
+**28.24.1 一半倒角、一半直角**
+
+`relationPath` 先向两条条的外侧各走一截 `STUB`（14px）的短桩，再在缝隙里竖起一条线。当两条条的左端（或右端）几乎对齐时，`stubX` 与 `approachX` 落在同一个 x，中间那段是零长度；`buildPath` 求圆角半径时拿到 `outLength = 0`，直接走退化分支画成直角——所以一条连线一头圆、一头方。
+
+修法：在 `relationPath` 里先判断两截短桩是否重合（差 < 1px），重合就合成 `起点 → 短桩 → 竖线 → 终点` 四个点，不再给零长段机会。
+
+**28.24.2 汇总行的关系静默失效**
+
+`reschedule` 遇到 `target.summary` 直接 `continue`（汇总日期由子项回滚），但不留任何痕迹。给 2222-1 这类有子项的行建 SS 后，日期完全不动，用户只看到「点了 SS 没反应」，无从判断是没生效还是排错了。
+
+现在在进入循环前扫一遍所有指向汇总行的边，统一落一条冲突：
+
+> Task 1 是汇总行，日期由子项汇总，SS 不会移动它；请在子项上建关系，或直接拖动子项
+
+画布按冲突把连线画成红色虚线，toast 改为「已改为 SS，但这条关系没有生效」并带撤销。这是诚实暴露而不是新增限制：汇总行本来就排不动。
+
+**28.24.3 验证**
+
+单测 66 条通过（新增 `test_link_targeting_a_summary_reports_a_conflict`）；对 2222 项目只读重算，`changes` 为空且拿到 1 条汇总行冲突；`plan_api_smoke.py` 全绿；`tsc --noEmit` 与 `react-router build` 通过。
 
 
 

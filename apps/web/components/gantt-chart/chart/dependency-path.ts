@@ -92,13 +92,25 @@ export const relationPath = (source: TBarBox, target: TBarBox, relation: TPlanRe
   const stubX = startX + (fromLeft ? -1 : 1) * STUB;
   const approachX = endX + (toLeft ? -1 : 1) * STUB;
 
-  return buildPath([
-    { x: startX, y: source.centerY },
-    { x: stubX, y: source.centerY },
-    { x: stubX, y: target.centerY },
-    { x: approachX, y: target.centerY },
-    { x: endX, y: target.centerY },
-  ]);
+  // 两条条的左右端几乎对齐时，stub 与 approach 会落在同一个 x 上。保留两个点会生成一段零长横线，
+  // buildPath 拿 outLength = 0 会把圆角退化成直角——这正是「一半倒角一半直角」的来源。合并成一条竖线。
+  const points =
+    Math.abs(stubX - approachX) < 1
+      ? [
+          { x: startX, y: source.centerY },
+          { x: stubX, y: source.centerY },
+          { x: stubX, y: target.centerY },
+          { x: endX, y: target.centerY },
+        ]
+      : [
+          { x: startX, y: source.centerY },
+          { x: stubX, y: source.centerY },
+          { x: stubX, y: target.centerY },
+          { x: approachX, y: target.centerY },
+          { x: endX, y: target.centerY },
+        ];
+
+  return buildPath(points);
 };
 
 /** Which relation a drop produces, given the port it started from and the half of the target bar it landed on. */

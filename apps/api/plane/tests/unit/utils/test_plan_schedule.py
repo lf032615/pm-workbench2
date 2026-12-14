@@ -257,6 +257,20 @@ class TestCascade:
         assert tasks[0].start == MON
         assert tasks[0].finish == date(2027, 1, 12)
 
+    def test_link_targeting_a_summary_reports_a_conflict(self):
+        # 汇总行日期由子项回滚而来，依赖排不动它；静默跳过会让人以为「SS 没生效」，必须报冲突。
+        tasks = [
+            PlanTask(id=1, start=date(2027, 1, 18), finish=date(2027, 1, 22)),
+            PlanTask(id=2, summary=True, start=MON, finish=date(2027, 1, 5)),
+            PlanTask(id=3, parent_id=1, start=MON, finish=date(2027, 1, 5)),
+        ]
+        result = reschedule(tasks, [PlanLink(1, 2, "SS", 0)])
+
+        assert tasks[1].start == MON
+        assert len(result.violations) == 1
+        assert result.violations[0].task_id == 2
+        assert "汇总行" in result.violations[0].message
+
 
 @pytest.mark.unit
 class TestSummaryPersistence:

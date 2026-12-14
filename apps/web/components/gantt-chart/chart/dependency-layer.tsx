@@ -255,15 +255,29 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
       const batchId = result?.batch_id;
       const relation = patch.relation_type ?? current.relationType;
       const lag = patch.lag_days ?? current.lagDays;
-      setToast({
-        type: "success",
-        title: `已改为 ${relation}${lag ? `${lag > 0 ? "+" : ""}${lag}D` : ""}`,
-        message: result?.changes?.length ? `${result.changes.length} 项工作项日期已重排` : "日期无需调整",
-        actionItems:
-          batchId && slug && currentProjectId
-            ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
-            : undefined,
-      });
+      const conflictsFromWrite = result?.conflicts ?? [];
+      if (conflictsFromWrite.length) {
+        // 关系存下了但没生效（例如目标是汇总行）：说清原因，别让用户以为日期已经动了。
+        setToast({
+          type: "warning",
+          title: `已改为 ${relation}，但这条关系没有生效`,
+          message: conflictsFromWrite[0]?.message,
+          actionItems:
+            batchId && slug && currentProjectId
+              ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+              : undefined,
+        });
+      } else {
+        setToast({
+          type: "success",
+          title: `已改为 ${relation}${lag ? `${lag > 0 ? "+" : ""}${lag}D` : ""}`,
+          message: result?.changes?.length ? `${result.changes.length} 项工作项日期已重排` : "日期无需调整",
+          actionItems:
+            batchId && slug && currentProjectId
+              ? [{ label: "撤销", onClick: () => void undoBatch(slug, currentProjectId, batchId) }]
+              : undefined,
+        });
+      }
       setEditor({
         ...current,
         relationType: patch.relation_type ?? current.relationType,

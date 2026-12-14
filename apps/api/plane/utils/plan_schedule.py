@@ -254,6 +254,22 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
     original = {task.id: (task.start, task.finish) for task in tasks}
     violations = []
 
+    # 指向汇总行的关系永远排不动它（汇总日期由子项回滚而来），但静默跳过会让人以为"SS 没生效"。
+    # 这里先统一报一次冲突，让画布和 toast 能说清原因，而不是悄悄不动。
+    for link in links:
+        target = by_id.get(link.target)
+        if target is not None and target.summary:
+            violations.append(
+                PlanViolation(
+                    task_id=target.id,
+                    link=link,
+                    message=(
+                        f"Task {target.id} 是汇总行，日期由子项汇总，{link.relation_type} 不会移动它；"
+                        "请在子项上建关系，或直接拖动子项"
+                    ),
+                )
+            )
+
     def signature():
         return tuple(
             (task.id, task.start, task.finish)
