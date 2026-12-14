@@ -315,6 +315,19 @@ def main():
         Issue.objects.get(pk=issues[2].id).target_date,
     )
     check("undo restore dates", response.status_code == 200 and restored == ff_before, f"{restored} vs {ff_before}")
+    # 撤销回滚的日期要随响应带回：前端靠它就地改缓存，不然只能整页重取（甘特会闪一下）。
+    batch_dates = (
+        __import__("plane.db.models", fromlist=["PlanChangeBatch"])
+        .PlanChangeBatch.objects.get(batch_id=ff_batch)
+        .payload.get("dates", [])
+    )
+    undo_changes = response.data.get("changes") or []
+    check(
+        "undo returns one rollback change per recorded date",
+        len(undo_changes) == len(batch_dates)
+        and all({"task_id", "new_start", "new_finish"} <= set(item) for item in undo_changes),
+        f"{undo_changes} vs {len(batch_dates)} entries",
+    )
     check(
         "undo removes the created edge",
         not __import__("plane.db.models", fromlist=["IssueScheduleDependency"])
@@ -326,6 +339,72 @@ def main():
             deleted_at__isnull=True,
         )
         .exists(),
+    )
+
+    # --- undo 真的带回日期 ----------------------------------------------
+    # 上面那条 FF 只加了边，没挪日期，日期表是空的；这里造一组会挪日期的：后置项早于前置项完成日。
+    early = Issue.objects.create(
+        name="撤销用前置",
+        project=project,
+        workspace=workspace,
+        sequence_id=201,
+        start_date=today + timedelta(days=10),
+        target_date=today + timedelta(days=12),
+        created_by=user,
+    )
+    late = Issue.objects.create(
+        name="撤销用后置",
+        project=project,
+        workspace=workspace,
+        sequence_id=202,
+        start_date=today + timedelta(days=1),
+        target_date=today + timedelta(days=2),
+        created_by=user,
+    )
+    late_before = (late.start_date, late.target_date)
+
+    response = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(early.id),
+            "target_issue_id": str(late.id),
+            "relation_type": "FS",
+            "lag_days": 0,
+            "plan_version": plan_version_now(client, base),
+        },
+        format="json",
+    )
+    push_batch = response.data.get("batch_id")
+    pushed = (
+        Issue.objects.get(pk=late.id).start_date,
+        Issue.objects.get(pk=late.id).target_date,
+    )
+    check(
+        "FS pushes the successor and records a date batch",
+        bool(push_batch) and pushed != late_before,
+        f"{pushed} vs {late_before}",
+    )
+
+    response = client.post(
+        f"{base}/batches/{push_batch}/undo/",
+        {"plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    undo_changes = response.data.get("changes") or []
+    by_sequence = {item.get("task_id"): item for item in undo_changes}
+    late_sequence = Issue.objects.get(pk=late.id).sequence_id
+    rollback = by_sequence.get(late_sequence)
+    check(
+        "undo returns the successor's restored dates",
+        rollback is not None
+        and rollback.get("new_start") == late_before[0].isoformat()
+        and rollback.get("new_finish") == late_before[1].isoformat(),
+        f"{rollback}",
+    )
+    check(
+        "undo put the successor back",
+        (Issue.objects.get(pk=late.id).start_date, Issue.objects.get(pk=late.id).target_date) == late_before,
+        "",
     )
 
     # --- select field: create with options, then edit them ---------------

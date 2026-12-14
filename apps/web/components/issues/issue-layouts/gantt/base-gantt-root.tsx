@@ -57,7 +57,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
   const { initGantt } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { version: planVersion, bumpVersion: bumpPlanVersion, recalculate, getTaskMode } = useProjectPlan();
+  const { recalculate, getTaskMode } = useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -70,8 +70,10 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
 
   useEffect(() => {
     fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+    // 计划层的写入（拖工期、改前置、撤销）只改日期，由 project-plan store 就地写回工作项缓存；
+    // 这里不能再跟着 planVersion 重取：那一套会 clear() + init-loader，整张甘特闪一次骨架屏、行区重建、滚动位置丢失。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchIssues, storeType, viewId, planVersion]);
+  }, [fetchIssues, storeType, viewId]);
 
   useEffect(() => {
     initGantt();
@@ -139,8 +141,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
           try {
             const result = await recalculate(String(workspaceSlug), String(projectId));
             if (result.changes?.length) {
-              bumpPlanVersion();
-              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+              // 新日期已由 store 就地写回缓存（applyChangesToIssues），这里不再重取列表。
               // 依赖会把别的行一起挪（FS/SS 推后继、SF 顶前置），不说一声用户会以为界面自己跳了。
               const moved = new Set(result.changes.map((change) => change.task_id));
               if (!result.conflicts?.length && moved.size) {
@@ -162,13 +163,12 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
           } catch (error) {
             const detail = error as { oscillated?: boolean; error?: string; stale?: boolean };
             if (detail?.oscillated) {
+              // 引擎整体回滚，库里日期没动，界面也不用重新拉——拉一次只会让整张甘特闪一下。
               setToast({ type: "error", title: "依赖形成环，日期未改动", message: "请先断开造成循环的前置关系" });
-              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
               return;
             }
             if (detail?.stale) {
               setToast({ type: "warning", title: "计划已被他人修改，已刷新" });
-              bumpPlanVersion();
               await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
             }
           }

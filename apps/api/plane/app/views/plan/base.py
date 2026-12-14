@@ -558,7 +558,13 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
 
         tasks, links, _ = load_plan(project_id)
         return Response(
-            {"batch_id": str(batch_id), "version": result["version"], "tasks": len(tasks), "links": len(links)},
+            {
+                "batch_id": str(batch_id),
+                "version": result["version"],
+                "tasks": len(tasks),
+                "links": len(links),
+                "changes": result.get("changes", []),
+            },
             status=status.HTTP_200_OK,
         )
 

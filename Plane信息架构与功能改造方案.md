@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.47 |
+| 版本 | v1.48 |
 | 日期 | 2026-12-14 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -3506,3 +3506,53 @@ Plane 的 i18n 只覆盖了一部分组件，大量 toast、空状态、校验�
 **28.27.4 验证**
 
 `tsc --noEmit` 通过、`react-router build` 通过、`@plane/blocks` 重建通过。汉化范围为 `apps/web` 与 `packages/blocks` 的用户可见文案；`packages/propel` 是发布在 npm 上的组件库，不在本次改动范围内。
+
+### 28.28 计划写入不再整页重取：修掉拖动后的闪烁与视图重建（v1.48）
+
+**28.28.1 现象与根因**
+
+拖动一次甘特条，整张图闪一下，时间轴回到默认位置，展开状态也丢了。根因不在拖动本身，而在拖动之后的收尾：
+
+1. `updateBlockDates` 调用 `recalculate`，拿到 `changes` 后执行 `bumpPlanVersion()`，再显式 `fetchIssues("init-loader", …)`；
+2. 甘特根组件的初始化 effect 把 `planVersion` 放进了依赖数组，版本号一变就再跑一次 `fetchIssues("init-loader", …)`；
+3. `fetchIssues` 的第一件事是 `clear()`——把 `groupedIssueIds` 置空、`paginationOptions` 清掉、在途请求 abort；然后把 loader 设成 `init-loader`；
+4. `IssueLayoutHOC` 看到 `init-loader` 或 `issueCount === undefined` 就直接返回骨架屏，于是**整个布局（含甘特时间轴）卸载**；
+5. 重新挂载后 `initGantt()` 再跑一遍，时间轴回到默认位置、行区重建、滚动与展开状态清空——用户看到的就是"闪一下、画面被切换"。
+
+也就是说：一次改日期付出了"清空列表 + 重建整棵布局"的代价，而它只需要改几行的 `start_date/target_date`。
+
+**28.28.2 改法：重排结果就地写回缓存**
+
+计划 store 新增 `applyChangesToIssues(changes)`：按 `sequence_id` 把重排结果映射回 `issuesMap`，直接 patch 工作项的 `start_date / target_date`。引擎返回的 `changes` 已经包含它写过的每一行（含汇总行），所以不需要再取一次列表。
+
+调用点覆盖全部写入口：拖动工期、建立/修改/删除依赖、改前置任务表达式、切约束、切计划模式、整项目重算、撤销。
+
+同时删掉三处整页重取：
+
+- 甘特根组件初始化 effect 移除 `planVersion` 依赖（只在挂载与切换视图时取数）；
+- 拖动后的 `fetchIssues("init-loader")` 三处全部删除，只保留"计划已被他人修改"这一条真需要重新获取的分支（乐观锁过期时本地数据确实已陈旧）；
+- `IssueLayoutHOC` 里"版本号变化就让非甘特视图重取"的 effect 整段移除——每个视图的根组件本来就自己负责首次取数，日期已就地更新，没有必要再拉一遍。
+
+依赖环（oscillated）分支也不再重取：引擎整体回滚、库里日期没动，界面自然也不用动，只弹提示。
+
+**28.28.3 左栏内联改日期：写接口同时更新缓存**
+
+左栏单元格过去用 `issueService.patchIssue` 直连接口，靠"版本号 → 整页重取"把时间轴上的条刷出来。整页重取拿掉后，这条路必须换成 store 的 `updateIssue`（先更新缓存再发 PATCH），否则日期改了、条不动。日期类字段写完照旧触发一次 `recalculate`，重排结果同样就地写回。
+
+**28.28.4 顺带修掉撤销的冲突判定方向**
+
+写冒烟用例时发现：撤销的乐观锁校验一直比对的是"这批写之前的日期"，而库里此刻停的应该是"写之后的日期"。后果是两头的错——真挪过日期的批次一撤销就误报 409；而在某些顺序下又会把别人的修改当成"没变"，静默盖掉（这正是 P1-2 描述的现象）。
+
+现在批次里同时存两套日期：
+
+- `start` / `finish`：写之前的日期，撤销时写回这两个；
+- `after_start` / `after_finish`：写之后的日期，撤销前拿它跟库里的现值逐条比对，不一致就 409 + 冲突清单，不写库。
+
+老批次没有 `after_*` 字段时退回用旧值比对（宁可多报一次冲突，也不静默覆盖）。撤销响应新增 `changes`，形状与重排一致，前端据此就地改动缓存，撤销同样不再闪。
+
+**28.28.5 验证**
+
+- `tsc --noEmit` 通过（先 `react-router typegen` 再 `tsc`）
+- `react-router build` 通过
+- 计划单测 73 passed
+- 计划接口冒烟全绿，新增用例：`FS` 推后置项 → 批次记录日期 → 撤销 → 断言返回的回滚日期与库里恢复值一致，且撤销前误报的 409 不再出现

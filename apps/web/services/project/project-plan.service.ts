@@ -7,6 +7,7 @@
 // plane imports
 import { API_BASE_URL } from "@plane/constants";
 import type {
+  IPlanChange,
   IPlanColumn,
   IPlanColumnListResponse,
   IPlanConstraintResult,
@@ -163,7 +164,7 @@ export class ProjectPlanService extends APIService {
     projectId: string,
     batchId: string,
     planVersion: number
-  ): Promise<{ version: number; tasks: number; links: number }> {
+  ): Promise<{ version: number; tasks: number; links: number; changes?: IPlanChange[] }> {
     return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {
       plan_version: planVersion,
     })

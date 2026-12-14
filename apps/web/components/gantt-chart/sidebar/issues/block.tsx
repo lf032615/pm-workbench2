@@ -18,19 +18,19 @@ import { IssueGanttSidebarBlock } from "@/components/issues/issue-layouts/gantt/
 import { useIssueHierarchy } from "@/components/issues/issue-layouts/gantt/hierarchy-context";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
+import { useIssuesActions } from "@/hooks/use-issues-actions";
 import { useMember } from "@/hooks/store/use-member";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
-// services
-import { IssueService } from "@/services/issue";
 // local imports
 import { BLOCK_HEIGHT, GANTT_SELECT_GROUP } from "../../constants";
 import { getPlanColumnAlign } from "../plan-columns";
 
-// 左栏就地编辑直接打工作项接口：单元格自己负责写，写完靠计划版本刷新两侧。
-const issueService = new IssueService();
+// 左栏就地编辑：非日期字段直接打工作项接口；日期字段还要在写完后触发一次重排。
+// 写完必须就地更新工作项缓存，否则时间轴上的条不会跟着动（过去是靠整页重取来"刷"出来的，代价是整张甘特闪一下）。
 
 const PRIORITY_LABELS: Record<string, string> = {
   urgent: "紧急",
@@ -53,6 +53,8 @@ type Props = {
 export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Props) {
   const { block, enableSelection, isDragging, selectionHelpers, isEpic = false, showPredecessorColumn = false } = props;
   const { workspaceSlug } = useParams();
+  const storeType = useIssueStoreType();
+  const { updateIssue } = useIssuesActions(storeType);
   // store hooks
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
   const { childIdsByParent } = useIssueHierarchy();
@@ -75,7 +77,6 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     setFieldValue,
     fetchFieldLibrary,
     recalculate,
-    bumpVersion,
   } = useProjectPlan();
   // states
   const [isEditingPredecessors, setIsEditingPredecessors] = useState(false);
@@ -196,19 +197,18 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   };
 
   /**
-   * 左栏内联字段统一走这里：直接 PATCH 工作项，日期类再触发一次重排，
-   * 最后退回计划版本号，让时间轴和列表都按最新值重画。
+   * 左栏内联字段统一走这里：写接口的同时更新工作项缓存，时间轴上的条立刻跟着动；
+   * 日期类再触发一次重排，重排结果由计划 store 就地写回，不再整页重取。
    */
   const handleInlinePatch = async (payload: Partial<TIssue>, fieldLabel: string, isDate = false) => {
     if (!projectId || !workspaceSlug) return;
     const snapshot = draftOverride;
     setDraftOverride((prev) => ({ ...prev, ...payload }));
     try {
-      await issueService.patchIssue(String(workspaceSlug), projectId, block.id, payload);
+      if (updateIssue) await updateIssue(projectId, block.id, payload);
       if (isDate) {
         await recalculate(String(workspaceSlug), projectId).catch(() => undefined);
       }
-      bumpVersion();
     } catch (error) {
       setDraftOverride(snapshot);
       setToast({

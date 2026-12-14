@@ -4,9 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect } from "react";
 import { observer } from "mobx-react";
-import { useParams } from "next/navigation";
 // plane imports
 import { EIssueLayoutTypes } from "@plane/types";
 // components
@@ -18,8 +16,6 @@ import { ListLayoutLoader } from "@/components/ui/loader/layouts/list-layout-loa
 import { SpreadsheetLayoutLoader } from "@/components/ui/loader/layouts/spreadsheet-layout-loader";
 // hooks
 import { useIssues } from "@/hooks/store/use-issues";
-import { useProjectPlan } from "@/hooks/store/use-project-plan";
-import { useIssuesActions } from "@/hooks/use-issues-actions";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 // local imports
 import { IssueLayoutEmptyState } from "./empty-states";
@@ -52,17 +48,8 @@ export const IssueLayoutHOC = observer(function IssueLayoutHOC(props: Props) {
 
   const storeType = useIssueStoreType();
   const { issues } = useIssues(storeType);
-  const { fetchIssues } = useIssuesActions(storeType);
-  const { workspaceSlug, projectId } = useParams();
-  // 甘特里改依赖/拖工期后服务端已重排，其余视图订阅同一版本号重新取数，保证日期一致
-  const { version: planVersion } = useProjectPlan();
-
-  useEffect(() => {
-    if (!planVersion || layout === EIssueLayoutTypes.GANTT) return;
-    if (!workspaceSlug || !projectId) return;
-    void fetchIssues("init-loader", { canGroup: false, perPageCount: 100 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planVersion, workspaceSlug, projectId, fetchIssues]);
+  // 计划层写入（拖工期、改依赖、撤销）的新日期由 project-plan store 就地写回工作项缓存，
+  // 每个视图的根组件自己负责首次取数；这里不再跟着计划版本号重取——那会 clear() + init-loader，界面闪一下。
 
   const issueCount = issues.getGroupIssueCount(undefined, undefined, false);
 

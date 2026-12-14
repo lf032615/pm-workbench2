@@ -7,6 +7,7 @@
 import { action, makeObservable, observable, runInAction } from "mobx";
 // plane imports
 import type {
+  IPlanChange,
   IPlanColumn,
   IPlanConflict,
   IPlanConstraintResult,
@@ -264,6 +265,37 @@ export class ProjectPlanStore implements IPlanStore {
     }
   };
 
+  /**
+   * 服务端重排的结果直接写回工作项缓存。
+   *
+   * 这里刻意不重取列表：`fetchIssues` 的第一步就是 `clear()` + `loader = "init-loader"`，
+   * 整张甘特会掉进骨架屏、行区重建、滚动位置和展开状态一起丢——观感就是拖完一下"闪一下、画面被切换"。
+   * 重排只改日期，逐条 patch 缓存比重新拉整页便宜得多，也不会打断用户的视线。
+   */
+  private applyChangesToIssues(changes: IPlanChange[] | undefined | null) {
+    if (!changes?.length) return;
+    const issueStore = this.rootStore.issue?.issues;
+    if (!issueStore) return;
+
+    // 引擎只认 sequence_id（后端的主键编号），前端缓存按 issue.id 存，先翻一张表。
+    const issueIdBySequence: Record<number, string> = {};
+    Object.values(issueStore.issuesMap ?? {}).forEach((issue) => {
+      if (issue?.sequence_id === undefined || issue?.sequence_id === null) return;
+      issueIdBySequence[issue.sequence_id] = issue.id;
+    });
+
+    runInAction(() => {
+      changes.forEach((change) => {
+        const issueId = issueIdBySequence[change.task_id];
+        if (!issueId) return;
+        issueStore.updateIssue(issueId, {
+          start_date: change.new_start,
+          target_date: change.new_finish,
+        } as Parameters<typeof issueStore.updateIssue>[1]);
+      });
+    });
+  }
+
   /** Shared write path: send the lock token, refresh on success, resync on a stale token. */
   private async write<T extends { version?: number; changes?: unknown[]; conflicts?: IPlanConflict[] }>(
     workspaceSlug: string,
@@ -284,7 +316,10 @@ export class ProjectPlanStore implements IPlanStore {
         // 冲突只在本次写入内有效：红线、左栏红字和 toast 都读这一份。
         state.conflicts = result?.conflicts ?? [];
       });
-      if (result?.changes?.length) this.bumpVersion();
+      if (result?.changes?.length) {
+        this.applyChangesToIssues(result.changes as IPlanChange[]);
+        this.bumpVersion();
+      }
       return result;
     } catch (error) {
       if (isStale(error)) {
@@ -381,6 +416,8 @@ export class ProjectPlanStore implements IPlanStore {
     runInAction(() => {
       this.ensureState(projectId).version = result.version;
     });
+    // 撤销回滚的日期由后端随响应带回，就地改缓存，别为了几个日期把整页列表重取一遍。
+    this.applyChangesToIssues(result.changes as IPlanChange[] | undefined);
     await this.fetchPlan(workspaceSlug, projectId, true);
     this.bumpVersion();
   };

@@ -403,7 +403,12 @@ def dependency_snapshot(dependency):
 
 
 def build_batch_payload(result, by_sequence, delete_ids=None, restore=None):
-    """Everything needed to put the plan back exactly where it was."""
+    """Everything needed to put the plan back exactly where it was.
+
+    每条记录同时存两套日期：``start``/``finish`` 是写之前的（撤销时写回这两个），
+    ``after_start``/``after_finish`` 是写之后的（撤销前拿它跟库里的现值比对，
+    不一致说明这批之后有人改过，不能直接盖）。
+    """
 
     dates = []
     for change in result.changes:
@@ -415,6 +420,8 @@ def build_batch_payload(result, by_sequence, delete_ids=None, restore=None):
                 "issue_id": str(getattr(issue, "id", issue)),
                 "start": change.old_start.isoformat() if change.old_start else None,
                 "finish": change.old_finish.isoformat() if change.old_finish else None,
+                "after_start": change.new_start.isoformat() if change.new_start else None,
+                "after_finish": change.new_finish.isoformat() if change.new_finish else None,
             }
         )
 
@@ -477,12 +484,17 @@ def undo_batch(project_id, batch_id, expected_version=None):
         )
     }
     conflicts = []
+    # 撤销后每一行最终停在哪个日期：前端据此就地改缓存，不必重取整页列表（重取会让甘特闪一下）。
+    restored = []
     for entry in date_entries:
         issue = rows.get(str(entry.get("issue_id")))
         if issue is None:
             continue
-        expected_start = entry.get("start")
-        expected_finish = entry.get("finish")
+        # 库里的现值应该停在“这批写完”的样子；老批次没存 after_*，退回用写之前的日期比对。
+        expected_start = entry.get("after_start", entry.get("start"))
+        expected_finish = entry.get("after_finish", entry.get("finish"))
+        restore_start = entry.get("start")
+        restore_finish = entry.get("finish")
         current_start = issue.start_date.isoformat() if issue.start_date else None
         current_finish = issue.target_date.isoformat() if issue.target_date else None
         if current_start != expected_start or current_finish != expected_finish:
@@ -496,6 +508,16 @@ def undo_batch(project_id, batch_id, expected_version=None):
                     "current_finish": current_finish,
                 }
             )
+        restored.append(
+            {
+                "task_id": issue.sequence_id,
+                "old_start": current_start,
+                "old_finish": current_finish,
+                "new_start": restore_start,
+                "new_finish": restore_finish,
+                "reason": "undo",
+            }
+        )
     if conflicts:
         return {"status": "conflict", "version": current_version, "conflicts": conflicts}
 
@@ -528,4 +550,4 @@ def undo_batch(project_id, batch_id, expected_version=None):
         batch.undone_at = timezone.now()
         batch.save(update_fields=["undone_at", "updated_at"])
 
-    return {"status": "ok", "version": bump_plan_version(project_id)}
+    return {"status": "ok", "version": bump_plan_version(project_id), "changes": restored}
