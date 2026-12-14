@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.48 |
+| 版本 | v1.49 |
 | 日期 | 2026-12-14 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.49 | 2026-12-14 | 甘特连线交互收敛（悬停只留 ×）、四种关系建链后即刻对齐（只对本边后置 pull）、SF 保护①放宽为不夹取；P1 三处 404 全修（dashboards 入口、`/invitations/`、裸 `settings/profile` 路由兜底）；P2 约 15 处汉化补漏，`TODO: Translate here` 清零；P3 删死 state 与裁剪残留变量、`ui-design-runs/` 出库。计划单测 73 passed、冒烟全绿、`tsc` 无错、oxlint 0 error。新增 §28.29。 |
 | v1.41 | 2026-12-13 | 按缺陷审计清单逐条闭环：P1-1（Wiki 项目页走 `ProjectPageService` 并按 `project_ids` 改跳转）、P1-2（撤销校验版本＋逐条比日期，409 带冲突清单不写库）、P1-3（SF 建链只允许本边后置拉早，无关行不再被拽走）、P1-4（调休日导出 `08:0:00` 改 `08:00:00`）；P2-1（日历搜索窗口按 Lag 放大）、P2-2（字段宽度／排序非法值 400）、P2-3（导入未知状态改行错误）、P2-4（父项汇总扩到 PATCH 与导出）、P2-5（`bool("false")` 与 GET 建日历）；P3-2/3/4/5/6/7/8/9。单测 65 条、`manage.py check`、`tsc`、`react-router build` 全过，冒烟新增 3 条撤销断言并全绿。新增 §28.21。 |
 | v1.40 | 2026-12-13 | 计划层接口回归：`plan_api_smoke.py` 断言由 27 条扩到 36 条，新增读模型（`outline`／`constraints`）、开始约束（SNET／ASAP／无开始日 400）、导出的 `<Calendars>` 7 天与 `<ExtendedAttributes>` 中文别名＋字段值；脚本改为跑完自删临时工作区，并清掉历史遗留的 7 个 `smoke-*` 空工作区。跨视图一致性补了数据侧核对（列表接口日期与甘特写库一致），视觉侧仍待真实窗口回归。新增 §28.20。 |
 | v1.39 | 2026-12-13 | 明确不做资源与成本：资源池／资源日历／费率／成本汇总全部移出范围，MSPDI 导出不写 `<Resources>`／`<Assignments>`，负责人只作普通属性（左栏列与详情选择器）。上一版临时加的“补资源段”改动已回滚，导出回到 v1.37 形态；新增 §28.19 并在 §3.2 非目标登记。 |
@@ -3556,3 +3557,57 @@ Plane 的 i18n 只覆盖了一部分组件，大量 toast、空状态、校验�
 - `react-router build` 通过
 - 计划单测 73 passed
 - 计划接口冒烟全绿，新增用例：`FS` 推后置项 → 批次记录日期 → 撤销 → 断言返回的回滚日期与库里恢复值一致，且撤销前误报的 409 不再出现
+
+### 28.29 连线交互收敛与审计清单（P1/P2/P3）收口（v1.49）
+
+**28.29.1 悬停编辑条只留删除**
+
+过去鼠标停在连线上会弹出一排 FS/SS/FF/SF 按钮加一个 Lag 数字框，用户的核心诉求却只是"这条线画错了，删掉"。现在 `TEdgeEditor` 只保留 `{dependencyId, x, y}` 与一个 × 按钮：`RELATION_HINTS`、关系按钮组、Lag 输入、`handleUpdateDependency` 整段删除，`updateDependency` 也从 store 解构里摘掉。改关系和改 Lag 仍然在左栏"前置任务"单元格里做，那里有完整上下文。
+
+**28.29.2 "连线是反的"：把方向写在界面上**
+
+几何本身没错（FS 是前置右缘 → 后置左缘、SS 左→左、FF 右→右、SF 左→右），但连线没有文字，用户只能靠形状猜哪头是前置。现在连线 tooltip 与建链 toast 都按 `${前置 seq} → ${后置 seq} ${关系}` 输出，例如"已建立 3 → 2 SS 依赖"，方向一眼可核。
+
+**28.29.3 四种关系建链后都要立刻对齐**
+
+用户案例：`2222-3` SS 连 `2222-2`，计划模式是自动，但 `2222-2` 不动。原因不是引擎算错，而是写入时只有 SF 分支传了 `pull_issue_ids`，其余关系只推不拉——SS/FF/SF 的语义里后置需要"被拉早"，只推就永远看不见效果。现在依赖创建、依赖改类型/Lag、左栏前置表达式三条写入路径都对本条边的后置传 `pull_issue_ids`；范围严格限定在这一条边的后置，不会重演 P1-3 的"全项目 allow_pull 把无关行拽走"。
+
+**28.29.4 SF 保护①放宽**
+
+原逻辑规定"SF 反推落到项目开始日之前就写冲突、不写日期"。但 SF 的定义就是"后置在前置开始前收尾"，夹回项目开始日等于 SF 永不生效。现在只有非 SF 关系才夹取 `min_start`；SF 在本条边被明确允许拉早时照写，单测 `test_sf_never_writes_before_project_start` 换成 `test_sf_link_write_aligns_even_before_project_start`（断言 `finish < 项目开始日`、无 violation、changes 长度 1）。
+
+四种关系的对齐已用临时脚本实测通过（12-21…12-25 五天窗口）：FS 12-28…01-01、SS 12-21…12-25、FF 12-21…12-25、SF 12-14…12-18。踩过一个坑：断言起初全 FAIL，是因为 2027-01-10 是周日、引擎按 4 个工作日算，改用日历自身函数算期望值才对齐——不是缺陷。
+
+**28.29.5 P1：三处点击必 404**
+
+导航链接与路由表逐条比对（以 `app/**/page.tsx` 实际清单为准）后确认三处死链：
+
+| 位置 | 问题 | 处理 |
+| --- | --- | --- |
+| `workspace/sidebar/user-menu.tsx` | `/{workspaceSlug}/dashboards/` 无对应路由 | 删掉该菜单项（本产品无仪表盘页） |
+| `settings/profile/sidebar/workspace-options.tsx` | `/invitations/` 无对应路由，单人版本就没有邀请 | 删掉入口，`MailOutline` 一并清掉 |
+| `common/activity/user.tsx` 等 12 处 | `/settings/profile` 缺 `:profileTabId`，路由匹配不上 | 在路由表注册裸路径 `settings/profile` → 重定向到默认 `general`；顺带修掉 `workspace-wrapper` 里指向 `/invitations` 的按钮与整句英文说明 |
+
+采用路由级重定向而不是逐个改链接，是因为 12 处散落在组件、活动流、成员列里，漏一个就还是一个 404；裸路径兜住之后，手输地址也不会白屏。
+
+**28.29.6 P2：汉化补漏**
+
+上一轮"全面汉化"扫到的是组件文案，漏在这几处硬编码：归档页数量 tooltip（`There are N work items in project's archived`）、个人主页三个浏览器标题（`Profile - Assigned/Created/Subscribed`）、周期分析的 `Burn-down / Burn-up`（改"燃尽图 / 燃起图"）、标签编辑的 `Oops!`、8 处 toast 标题 `Error`、斜杠命令 `To-do list`（三处：工具栏、菜单项、命令列表）、活跃周期升级页六条英文描述、4 处 `TODO: Translate here`（删除工作项/附件、工作项搜索结果、估点自定义）。
+
+顺带发现 `actors-info.tsx` 的 `{time} ago` 也是硬编码，改成 `{time} 前`。
+
+`TODO: Translate here` 现已全仓清零（`apps/web` 范围内计数 0）。
+
+**28.29.7 P3：死代码与仓库卫生**
+
+- `pages/dropdowns/actions.tsx` 的 `movePageModal` 是死 state：`usePageFlag` 硬编码返回 false，菜单项不渲染，也没有对应弹窗组件。整段删除，连带 `isMovePageEnabled`、`canCurrentUserMovePage`、"移动"菜单项与 `ExportOutline` 导入。
+- 裁剪留下的未用变量：`project-actions-menu` 的 `isAdmin` 入参与 `ShareAltOutline`、`projects-list-item` 与 `tab-navigation-root` 里已经没人读的 `isAdmin` 计算、`gantt/blocks.tsx` 的 `duration`、`actors-info` 的 `workspaceSlug`。
+- `ui-design-runs/`（2.3MB 的 `dhtmlx-gantt-10.1.0.tgz` + 27 张评审截图 + 原型 HTML）从版本库移除并加进 `.gitignore`。目录里是设计验证产物，不是产品代码。
+- oxlint 配置补 `caughtErrors: "none"`：仓库里大量 `catch (_error)` 是上游写法，不该在自家 CI 里刷 60 多条噪音。
+
+**28.29.8 验证**
+
+- 计划单测 73 passed（含改写的 SF 用例）
+- 计划接口冒烟 all smoke checks passed
+- `react-router typegen` + `tsc --noEmit` 通过
+- 全量 oxlint：0 errors（原 2 条是我用脚本批量替换时把 `packages/editor` 两个文件的 `n` 写成 `a` 造成的语法错误，已 `git checkout` 还原后改用逐处替换）
