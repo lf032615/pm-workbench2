@@ -5,8 +5,11 @@
  */
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
+// lib
+import { getProfileLink } from "@/lib/profile-link";
 
 type TIssueUser = {
   activityId: string;
@@ -15,24 +18,26 @@ type TIssueUser = {
 
 export function IssueCreatorDisplay(props: TIssueUser) {
   const { activityId, customUserName } = props;
+  const { workspaceSlug } = useParams();
   // hooks
   const {
     activity: { getActivityById },
   } = useIssueDetail();
 
   const activity = getActivityById(activityId);
+  const profileLink =
+    activity?.actor_detail?.id != null
+      ? getProfileLink(workspaceSlug?.toString(), activity.actor_detail.id)
+      : undefined;
 
   if (!activity) return <></>;
 
   return (
     <>
-      {customUserName ? (
-        <span className="text-primary">{customUserName || "Plane"}</span>
+      {customUserName || !profileLink ? (
+        <span className="text-primary">{customUserName || activity.actor_detail?.display_name || "Plane"}</span>
       ) : (
-        <Link
-          href="/settings/profile"
-          className="text-primary hover:underline"
-        >
+        <Link href={profileLink} className="text-primary hover:underline">
           {activity.actor_detail?.display_name}
         </Link>
       )}

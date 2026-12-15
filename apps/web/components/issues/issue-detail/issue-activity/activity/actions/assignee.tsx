@@ -31,17 +31,13 @@ export const IssueAssigneeActivity = observer(function IssueAssigneeActivity(pro
       ends={ends}
     >
       <>
-        {activity.old_value === "" ? `added a new assignee ` : `removed the assignee `}
-        <a
-          href="/settings/profile"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center font-medium text-primary capitalize hover:underline"
-        >
+        {/* 只有活动记录里的名字，没有用户 id；单人版也没有 /settings/profile 这套路由，所以不带链接。 */}
+        {activity.old_value === "" ? "添加了责任人 " : "移除了责任人 "}
+        <span className="inline-flex items-center font-medium text-primary capitalize">
           {activity.new_value && activity.new_value !== "" ? activity.new_value : activity.old_value}
-        </a>
-        {showIssue && (activity.old_value === "" ? ` to ` : ` from `)}
-        {showIssue && <IssueLink activityId={activityId} />}.
+        </span>
+        {showIssue && (activity.old_value === "" ? " 到 " : " 于 ")}
+        {showIssue && <IssueLink activityId={activityId} />}
       </>
     </IssueActivityBlockComponent>
   );

@@ -15,6 +15,8 @@ import { cn, getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useUser } from "@/hooks/store/user";
+// lib
+import { getProfileLink } from "@/lib/profile-link";
 
 type Props = {
   id: string;
@@ -35,7 +37,7 @@ export const EditorUserMention = observer(function EditorUserMention(props: Prop
   // derived values
   const userDetails = getUserDetails(id);
   const roleDetails = projectId ? getProjectMemberDetails(id, projectId.toString())?.role : null;
-  const profileLink = "/settings/profile";
+  const profileLink = getProfileLink(workspaceSlug?.toString(), id) ?? `/${workspaceSlug}/`;
 
   if (!userDetails) {
     return (

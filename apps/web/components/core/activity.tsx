@@ -77,18 +77,12 @@ export function IssueLink({ activity }: { activity: IIssueActivity }) {
 }
 
 function UserLink({ activity }: { activity: IIssueActivity }) {
-  // router params
-  const { workspaceSlug } = useParams();
-
+  // 这里只有活动记录里的名字，没有用户 id；单人版也没有 /settings/profile 这套路由，
+  // 所以退化成纯文本，别渲染一个必 404 的链接。
   return (
-    <a
-      href="/settings/profile"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center font-medium text-primary hover:underline"
-    >
+    <span className="inline-flex items-center font-medium text-primary">
       {activity.new_value && activity.new_value !== "" ? activity.new_value : activity.old_value}
-    </a>
+    </span>
   );
 }
 

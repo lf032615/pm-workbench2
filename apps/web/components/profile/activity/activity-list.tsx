@@ -19,6 +19,7 @@ import { ActivitySettingsLoader } from "@/components/ui/loader/settings/activity
 // hooks
 import { useWorkspace } from "@/hooks/store/use-workspace";
 import { useUser } from "@/hooks/store/user";
+import { getProfileLink } from "@/lib/profile-link";
 
 type Props = {
   activity: IUserActivityResponse | undefined;
@@ -142,7 +143,7 @@ export const ActivityList = observer(function ActivityList(props: Props) {
                               </span>
                             ) : (
                               <Link
-                                href="/settings/profile"
+                                href={getProfileLink(workspaceSlug?.toString(), activityItem.actor_detail.id) ?? "#"}
                                 className="inline rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-strong"
                               >
                                 <span className="font-medium text-primary">

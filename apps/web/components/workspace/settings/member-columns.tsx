@@ -25,6 +25,8 @@ import { getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
+// lib
+import { getProfileLink } from "@/lib/profile-link";
 
 export interface RowData {
   member: IWorkspaceMember;
@@ -69,7 +71,7 @@ export function NameColumn(props: NameProps) {
               <DeactivatedUserOutline className="size-6 text-placeholder" />
             </span>
           ) : (
-            <Link href="/settings/profile" className="flex shrink-0">
+            <Link href={getProfileLink(workspaceSlug, id) ?? `/${workspaceSlug}/`} className="flex shrink-0">
               <Avatar size="sm" src={getFileURL(avatar_url ?? "")} alt={display_name || email} />
             </Link>
           )}

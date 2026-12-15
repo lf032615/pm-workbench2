@@ -22,6 +22,8 @@ import { getFileURL } from "@plane/utils";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useUser, useUserPermissions } from "@/hooks/store/user";
+// lib
+import { getProfileLink } from "@/lib/profile-link";
 
 export interface RowData extends Pick<TProjectMembership, "original_role"> {
   member: IWorkspaceMember;
@@ -58,7 +60,7 @@ export function NameColumn(props: NameProps) {
     <div className="group relative">
       <div className="flex w-72 items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-x-2 gap-y-2 overflow-hidden">
-          <Link href="/settings/profile" className="flex shrink-0">
+          <Link href={getProfileLink(workspaceSlug, id) ?? `/${workspaceSlug}/`} className="flex shrink-0">
             <Avatar size="sm" src={getFileURL(avatar_url ?? "")} alt={display_name || email} />
           </Link>
           <span className="truncate">
