@@ -113,8 +113,8 @@ const BatchRow = observer(function BatchRow(props: {
         </div>
       </div>
 
-      {visible.map((entry, index) => (
-        <div key={index} className="flex flex-col gap-0.5">
+      {visible.map((entry) => (
+        <div key={`${entry.kind}-${entry.sequence_id ?? 0}-${entry.name}`} className="flex flex-col gap-0.5">
           <span className="text-caption-sm-regular text-secondary">
             {entry.sequence_id ? `#${entry.sequence_id}` : "#—"} {entry.name}
           </span>

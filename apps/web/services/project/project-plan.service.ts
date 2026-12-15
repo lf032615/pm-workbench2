@@ -209,10 +209,7 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async getBatches(
-    workspaceSlug: string,
-    projectId: string
-  ): Promise<IPlanBatchListResponse> {
+  async getBatches(workspaceSlug: string, projectId: string): Promise<IPlanBatchListResponse> {
     return this.get(`${this.basePath(workspaceSlug, projectId)}/batches/`)
       .then((response) => response?.data)
       .catch((error) => {

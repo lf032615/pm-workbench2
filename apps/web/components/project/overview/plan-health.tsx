@@ -56,8 +56,11 @@ export const ProjectOverviewPlanHealth = observer(function ProjectOverviewPlanHe
         </p>
       ) : (
         <div className="flex flex-col divide-y divide-subtle rounded-lg border border-subtle">
-          {health.issues.slice(0, 5).map((issue, index) => (
-            <div key={`${issue.code}-${issue.sequence_id}-${index}`} className="flex items-start gap-3 px-4 py-3">
+          {health.issues.slice(0, 5).map((issue) => (
+            <div
+              key={`${issue.code}-${issue.sequence_id ?? 0}-${issue.message}`}
+              className="flex items-start gap-3 px-4 py-3"
+            >
               <span
                 className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
                   issue.level === "error" ? "bg-danger-primary" : "bg-warning-primary"

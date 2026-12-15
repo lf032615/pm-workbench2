@@ -24,7 +24,6 @@ import { ProjectOverviewLinks } from "@/components/project/overview/links";
 import { ProjectOverviewPlanHealth } from "@/components/project/overview/plan-health";
 import { ProjectOverviewProperties } from "@/components/project/overview/properties";
 import { ProjectOverviewStatus } from "@/components/project/overview/status";
-import { ProjectOverviewUpdates } from "@/components/project/overview/updates";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
 // services
@@ -48,7 +47,11 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
     projectIdString
   );
 
-  const { data: overview, isLoading, mutate } = useSWR<IProjectOverview>(
+  const {
+    data: overview,
+    isLoading,
+    mutate,
+  } = useSWR<IProjectOverview>(
     workspaceSlugString && projectIdString ? `PROJECT_OVERVIEW_${workspaceSlugString}_${projectIdString}` : null,
     () => projectOverviewService.getOverview(workspaceSlugString!, projectIdString!)
   );
@@ -95,12 +98,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               projectId={project.id}
               week={overview.week}
               activeCycle={overview.active_cycle}
-            />
-            <ProjectOverviewUpdates
-              workspaceSlug={workspaceSlugString!}
-              projectId={project.id}
-              updates={overview.updates}
-              onChanged={() => mutate()}
             />
             <ProjectOverviewAttention workspaceSlug={workspaceSlugString!} attention={overview.attention} />
             <ProjectOverviewPlanHealth workspaceSlug={workspaceSlugString!} projectId={project.id} />

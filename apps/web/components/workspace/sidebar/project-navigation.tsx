@@ -13,7 +13,6 @@ import { useTranslation } from "@plane/i18n";
 import {
   CalendarOutline,
   CyclesOutline,
-  IntakeOutline,
   MilestoneOutline,
   ModuleOutline,
   OverviewOutline,
@@ -172,16 +171,6 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
         shouldRender: true,
         sortOrder: 9,
       },
-      {
-        i18n_key: "sidebar.intake",
-        key: "intake",
-        name: "Intake",
-        href: `/${workspaceSlug}/projects/${projectId}/intakes`,
-        icon: IntakeOutline,
-        access: [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-        shouldRender: true,
-        sortOrder: 10,
-      },
     ],
     [project]
   );
@@ -241,7 +230,7 @@ export const ProjectNavigation = observer(function ProjectNavigation(props: TPro
               onClick={handleProjectClick}
               aria-current={isActive(item) ? "page" : undefined}
             >
-              <item.icon className={`size-4 flex-shrink-0 ${item.name === "Intake" ? "stroke-1" : "stroke-[1.5]"}`} />
+              <item.icon className="size-4 flex-shrink-0 stroke-[1.5]" />
               <ListItemLabel>{t(item.i18n_key)}</ListItemLabel>
             </ListItemLink>
           </ListItem>

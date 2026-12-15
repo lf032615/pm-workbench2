@@ -141,13 +141,7 @@ export const coreRoutes: RouteConfigEntry[] = [
             "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/issues/(detail)/[issueId]/page.tsx"
           ),
 
-          // Intake
-          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intakes/layout.tsx", [
-            route(
-              ":workspaceSlug/projects/:projectId/intakes",
-              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/intakes/page.tsx"
-            ),
-          ]),
+          // Intake 已按单人版裁决移除：不做受理与审批流，工作项直接建在项目里。
 
           // Cycle Detail
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/cycles/(detail)/layout.tsx", [

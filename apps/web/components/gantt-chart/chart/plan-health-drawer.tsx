@@ -65,8 +65,11 @@ export const PlanHealthDrawer = observer(function PlanHealthDrawer({ open, onClo
           </div>
         )}
 
-        {[...errors, ...warnings].map((issue, index) => (
-          <div key={`${issue.code}-${issue.sequence_id}-${index}`} className="flex flex-col gap-1 border-b border-subtle px-4 py-3">
+        {[...errors, ...warnings].map((issue) => (
+          <div
+            key={`${issue.code}-${issue.sequence_id ?? 0}-${issue.message}`}
+            className="flex flex-col gap-1 border-b border-subtle px-4 py-3"
+          >
             <div className="flex items-center gap-2">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${issue.level === "error" ? "bg-danger-primary" : "bg-warning-primary"}`}
@@ -75,9 +78,7 @@ export const PlanHealthDrawer = observer(function PlanHealthDrawer({ open, onClo
                 {issue.wbs ? `${issue.wbs} ` : ""}
                 {issue.name || "计划整体"}
               </span>
-              {issue.sequence_id && (
-                <span className="text-caption-sm-regular text-tertiary">#{issue.sequence_id}</span>
-              )}
+              {issue.sequence_id && <span className="text-caption-sm-regular text-tertiary">#{issue.sequence_id}</span>}
             </div>
             <span className="text-caption-sm-regular text-secondary">{issue.message}</span>
           </div>
