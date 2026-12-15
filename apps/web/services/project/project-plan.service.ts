@@ -246,9 +246,12 @@ export class ProjectPlanService extends APIService {
   async recalculate(
     workspaceSlug: string,
     projectId: string,
-    options: { planVersion?: number; pull?: boolean } = {}
+    options: { planVersion?: number; pull?: boolean; planId?: string } = {}
   ): Promise<IPlanResult & { tasks: number; links: number; pull: boolean }> {
+    // 必须带 plan_id：项目可以有多份计划（内部／客户／GPM），不传就落到默认计划，
+    // 会出现"看的是客户计划、改的却是内部计划"。后端支持 body 里的 plan_id。
     return this.post(`${this.basePath(workspaceSlug, projectId)}/recalculate/`, {
+      plan_id: options.planId,
       plan_version: options.planVersion,
       pull: options.pull ?? false,
     })
@@ -280,9 +283,11 @@ export class ProjectPlanService extends APIService {
     workspaceSlug: string,
     projectId: string,
     batchId: string,
-    planVersion: number
+    planVersion: number,
+    planId?: string
   ): Promise<{ version: number; tasks: number; links: number; changes?: IPlanChange[] }> {
     return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {
+      plan_id: planId,
       plan_version: planVersion,
     })
       .then((response) => response?.data)
@@ -296,11 +301,14 @@ export class ProjectPlanService extends APIService {
     workspaceSlug: string,
     projectId: string,
     file: File,
-    dryRun = false
+    dryRun = false,
+    planId?: string
   ): Promise<IPlanImportPreview | IPlanImportResult> {
     const form = new FormData();
     form.append("file", file);
     if (dryRun) form.append("dry_run", "1");
+    // 导进的是当前看着的那份计划；不带 plan_id 会落进默认的内部计划。
+    if (planId) form.append("plan_id", planId);
 
     return this.post(`${this.basePath(workspaceSlug, projectId)}/import/`, form, {})
       .then((response) => response?.data)

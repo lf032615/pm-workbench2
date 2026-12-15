@@ -590,16 +590,27 @@ export class ProjectPlanStore implements IPlanStore {
   /**
    * 拖工期后的重算：走同一条 write 通道，带上锁令牌并采纳返回版本。
    * 默认不拉早（与 §26.5 一致），整项目重排才传 pull=true。
+   * 必须带上当前激活计划：项目有多份计划时，不带 plan_id 会重算默认的内部计划。
    */
   recalculate = (workspaceSlug: string, projectId: string, pull = false) =>
     this.write<IPlanResult>(workspaceSlug, projectId, (planVersion) =>
-      planService.recalculate(workspaceSlug, projectId, { planVersion, pull })
+      planService.recalculate(workspaceSlug, projectId, {
+        planVersion,
+        pull,
+        planId: this.getActivePlanId(projectId),
+      })
     );
 
   undoBatch = async (workspaceSlug: string, projectId: string, batchId: string) => {
     // 带上锁令牌：批次之后如果有人改过日期，后端返回 409 + 冲突清单，不会把编辑悄悄盖掉。
     const planVersion = this.planByProject[projectId]?.version ?? 0;
-    const result = await planService.undoBatch(workspaceSlug, projectId, batchId, planVersion);
+    const result = await planService.undoBatch(
+      workspaceSlug,
+      projectId,
+      batchId,
+      planVersion,
+      this.getActivePlanId(projectId)
+    );
     runInAction(() => {
       this.ensureState(projectId).version = result.version;
     });

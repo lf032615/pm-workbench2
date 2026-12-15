@@ -11,6 +11,8 @@ import { useParams } from "next/navigation";
 import { Button } from "@makeplane/propel/components/button";
 import { setToast } from "@plane/blocks/toast";
 import type { IPlanImportPreview } from "@plane/types";
+// hooks
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // services
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 
@@ -31,6 +33,7 @@ const isError = (value: unknown): value is { error: string } =>
  */
 export const PlanImportDialog = observer(function PlanImportDialog({ open, onClose, onImported }: Props) {
   const { workspaceSlug, projectId } = useParams();
+  const { getActivePlanId } = useProjectPlan();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<IPlanImportPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +57,13 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
     }
     setBusy(true);
     try {
-      const result = await planService.importPlan(String(workspaceSlug), String(projectId), picked, true);
+      const result = await planService.importPlan(
+        String(workspaceSlug),
+        String(projectId),
+        picked,
+        true,
+        getActivePlanId(String(projectId))
+      );
       if (isError(result)) {
         setToast({ type: "error", title: result.error });
         return;
@@ -86,7 +95,13 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
     if (!file || !workspaceSlug || !projectId) return;
     setBusy(true);
     try {
-      const result = await planService.importPlan(String(workspaceSlug), String(projectId), file, false);
+      const result = await planService.importPlan(
+        String(workspaceSlug),
+        String(projectId),
+        file,
+        false,
+        getActivePlanId(String(projectId))
+      );
       if (isError(result)) {
         setToast({ type: "error", title: result.error });
         return;
