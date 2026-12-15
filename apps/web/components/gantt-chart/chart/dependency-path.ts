@@ -25,14 +25,53 @@ export type TBarBox = {
 
 export type TPoint = { x: number; y: number };
 
+/** 去掉连续重复点：零长度的腿会让圆角退化成直角，这是「一半倒角一半直角」的根因。 */
+const dedupe = (points: TPoint[]) => {
+  const out: TPoint[] = [];
+  points.forEach((point) => {
+    const last = out[out.length - 1];
+    if (!last || Math.abs(last.x - point.x) > 0.01 || Math.abs(last.y - point.y) > 0.01) out.push(point);
+  });
+  return out;
+};
+
 /**
- * Rounded orthogonal path: every corner is cut with a quadratic curve, so links never turn at a
- * hard right angle. Degenerate corners (shorter than the radius) fall back to a straight line.
+ * 一条折线共用**同一个**圆角半径：取所有拐角里最紧的那个。
+ * 逐拐角各算各的半径时，短腿那一头会被压成 1px 圆角，看上去就是「一头倒角、一头直角」。
  */
-export const buildPath = (points: TPoint[]) => {
+const uniformRadius = (points: TPoint[]) => {
+  let radius = CORNER;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    const next = points[index + 1];
+    const inLength = Math.hypot(current.x - previous.x, current.y - previous.y);
+    const outLength = Math.hypot(next.x - current.x, next.y - current.y);
+    radius = Math.min(radius, inLength / 2, outLength / 2);
+  }
+  return Math.max(0, radius);
+};
+
+/**
+ * Rounded orthogonal path: every corner is cut with the same quadratic radius, so a link never
+ * shows one rounded end and one hard right angle. When the geometry is too tight for even a 1px
+ * radius, the whole line falls back to plain corners (again uniform).
+ */
+export const buildPath = (rawPoints: TPoint[]) => {
+  const points = dedupe(rawPoints);
   if (points.length < 2) return "";
 
   let path = `M ${points[0].x} ${points[0].y}`;
+
+  if (points.length === 2) return `${path} L ${points[1].x} ${points[1].y}`;
+
+  const radius = uniformRadius(points);
+  if (radius < 1) {
+    points.slice(1).forEach((point) => {
+      path += ` L ${point.x} ${point.y}`;
+    });
+    return path;
+  }
 
   for (let index = 1; index < points.length; index += 1) {
     const previous = points[index - 1];
@@ -47,12 +86,6 @@ export const buildPath = (points: TPoint[]) => {
     const inLength = Math.hypot(current.x - previous.x, current.y - previous.y);
     const outLength = Math.hypot(next.x - current.x, next.y - current.y);
 
-    if (inLength === 0 || outLength === 0) {
-      path += ` L ${current.x} ${current.y}`;
-      continue;
-    }
-
-    const radius = Math.min(CORNER, inLength / 2, outLength / 2);
     const before = {
       x: current.x - ((current.x - previous.x) / inLength) * radius,
       y: current.y - ((current.y - previous.y) / inLength) * radius,
@@ -71,6 +104,7 @@ export const buildPath = (points: TPoint[]) => {
 /**
  * Anchor points follow the relation type, which is what keeps SS/SF from hanging off the wrong edge:
  * FS finish → start, SS start → start, FF finish → finish, SF start → finish.
+ * 前置取「离开条的那条边」，后置取「进入条的那条边」，所以两边都不会从条内部穿过去。
  */
 export const relationAnchors = (source: TBarBox, target: TBarBox, relation: TPlanRelationType) => {
   const fromLeft = relation === "SS" || relation === "SF";
@@ -87,13 +121,12 @@ export const relationAnchors = (source: TBarBox, target: TBarBox, relation: TPla
 export const relationPath = (source: TBarBox, target: TBarBox, relation: TPlanRelationType) => {
   const { startX, endX, fromLeft, toLeft } = relationAnchors(source, target, relation);
 
-  // Stub outward from both bars first, then travel vertically in the gutter, so the line never
-  // runs along a bar's own edge.
+  // 先朝条的**外侧**走一小段，再在两条之间的空档里竖向走，最后从外侧回到后置的边——
+  // 这样线永远不贴着条自己的边跑，也不会从后置条的内部穿出来。
   const stubX = startX + (fromLeft ? -1 : 1) * STUB;
   const approachX = endX + (toLeft ? -1 : 1) * STUB;
 
-  // 两条条的左右端几乎对齐时，stub 与 approach 会落在同一个 x 上。保留两个点会生成一段零长横线，
-  // buildPath 拿 outLength = 0 会把圆角退化成直角——这正是「一半倒角一半直角」的来源。合并成一条竖线。
+  // 两条的左右端几乎对齐时，两条竖线会落在同一个 x 上。合并成一条，避免多一段零长横线。
   const points =
     Math.abs(stubX - approachX) < 1
       ? [

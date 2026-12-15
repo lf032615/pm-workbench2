@@ -205,6 +205,36 @@ class TestCascade:
         assert tasks[2].start == date(2027, 1, 20)  # C 原地不动
         assert tasks[2].finish == date(2027, 1, 21)
 
+    def test_pull_cascades_along_a_tight_chain(self):
+        """前置被拉早后，链条上紧贴它的后置必须跟着走（2222-3 SS 2222-2 不跳的那个缺陷）。"""
+
+        tasks = build_tasks(
+            (1, date(2027, 1, 18), date(2027, 1, 20)),  # C：新连上去的前置，很早
+            (2, NEXT_MON, date(2027, 1, 13)),  # A：这条边的后置，会被拉到 C 的开始日
+            (3, NEXT_MON, date(2027, 1, 15)),  # B：与 A 紧贴（SS），应当跟着一起提前
+        )
+        links = [PlanLink(1, 2, "SS", 0), PlanLink(2, 3, "SS", 0)]
+
+        reschedule(tasks, links, pull_ids=[2])
+
+        assert tasks[1].start == date(2027, 1, 18)
+        assert tasks[2].start == date(2027, 1, 18)  # 紧贴的后置跟着走
+
+    def test_pull_does_not_collapse_a_deliberate_gap(self):
+        """留了余量的后置保持余量：一次建链不能把别人排晚的空档一起压扁。"""
+
+        tasks = build_tasks(
+            (1, date(2027, 1, 18), date(2027, 1, 20)),
+            (2, NEXT_MON, date(2027, 1, 13)),
+            (3, date(2027, 2, 1), date(2027, 2, 3)),  # B 故意排得很晚
+        )
+        links = [PlanLink(1, 2, "SS", 0), PlanLink(2, 3, "SS", 0)]
+
+        reschedule(tasks, links, pull_ids=[2])
+
+        assert tasks[1].start == date(2027, 1, 18)
+        assert tasks[2].start == date(2027, 2, 1)  # 空档保留
+
     def test_pull_ids_keeps_the_old_project_wide_behaviour_when_allow_pull_is_set(self):
         tasks = build_tasks(
             (1, MON, date(2027, 1, 6)),

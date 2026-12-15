@@ -170,6 +170,10 @@ export interface IUserProfileProjectSegregation {
     created_issues: number;
     id: string;
     pending_issues: number;
+    /** 项目内全部工作项（不含归档与草稿）：单人版「我的工作」按项目看总量。 */
+    total_issues?: number;
+    /** 已过截止日仍未完成的行数。 */
+    overdue_issues?: number;
   }[];
   user_data: Pick<IUser, "avatar_url" | "cover_image_url" | "display_name" | "first_name" | "last_name"> & {
     date_joined: Date;

@@ -17,12 +17,8 @@ export const PROFILE_VIEWER_TAB = [
 ];
 
 export const PROFILE_ADMINS_TAB = [
-  {
-    key: "assigned",
-    route: "assigned",
-    i18n_label: "profile.tabs.assigned",
-    selected: "/assigned/",
-  },
+  // 「我负责的」这一栏删掉了：单人版的工作项改用责任角色指派，没有"指派给某个账号"这层关系，
+  // 那一页永远是空列表。留我创建的 / 我订阅的 / 动态三条就够。
   {
     key: "created",
     route: "created",

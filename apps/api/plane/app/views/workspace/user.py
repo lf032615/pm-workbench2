@@ -312,6 +312,7 @@ class WorkspaceUserProfileEndpoint(BaseAPIView):
         # Guests do not get another member's email address, as in the workspace member list
         hide_email = requesting_workspace_member.role <= ROLE.GUEST.value and user_data.id != request.user.id
         projects = []
+        today = timezone.now().date()
         if requesting_workspace_member.role >= 15:
             # Per project, the caller sees the counts of the issues they can view (the _visible_issues_q rule):
             # guests only their own issues unless the project enables guest_view_all_features.
@@ -358,7 +359,6 @@ class WorkspaceUserProfileEndpoint(BaseAPIView):
                         "project_issue",
                         filter=Q(
                             project_issue__completed_at__isnull=False,
-                            project_issue__assignees__in=[user_id],
                             project_issue__archived_at__isnull=True,
                             project_issue__is_draft=False,
                         )
@@ -374,7 +374,26 @@ class WorkspaceUserProfileEndpoint(BaseAPIView):
                                 "unstarted",
                                 "started",
                             ],
-                            project_issue__assignees__in=[user_id],
+                            project_issue__archived_at__isnull=True,
+                            project_issue__is_draft=False,
+                        )
+                        & visible,
+                    )
+                )
+                # 单人版的「我的工作」是全部项目信息的合集，不是"我名下的任务"：
+                # 工作项早就改成用责任角色指派，按 assignees 统计会永远是 0。
+                .annotate(
+                    total_issues=Count(
+                        "project_issue",
+                        filter=Q(project_issue__archived_at__isnull=True, project_issue__is_draft=False) & visible,
+                    )
+                )
+                .annotate(
+                    overdue_issues=Count(
+                        "project_issue",
+                        filter=Q(
+                            project_issue__target_date__lt=today,
+                            project_issue__completed_at__isnull=True,
                             project_issue__archived_at__isnull=True,
                             project_issue__is_draft=False,
                         )
@@ -388,6 +407,8 @@ class WorkspaceUserProfileEndpoint(BaseAPIView):
                     "assigned_issues",
                     "completed_issues",
                     "pending_issues",
+                    "total_issues",
+                    "overdue_issues",
                 )
             )
 

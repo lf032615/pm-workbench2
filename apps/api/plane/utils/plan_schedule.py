@@ -250,6 +250,45 @@ def _boundary(link, source, calendar):
     raise ValueError(f"不支持的依赖类型：{link.relation_type}")
 
 
+def link_is_tight(link, source, target, calendar):
+    """这条边现在是不是「紧贴」的：后置的边界正好落在前置给出的那个日子上。
+
+    只有紧贴的边才允许把 pull 权限继续往下传。留了余量的行（人故意排晚的）保持余量，
+    一次建链不会把整条链上所有空档一起压扁。
+    """
+
+    if not (source.start and source.finish and target.start and target.finish):
+        return False
+
+    kind, boundary = _boundary(link, source, target.calendar or calendar)
+    return boundary == (target.start if kind == "start" else target.finish)
+
+
+def pull_closure(links, seeds, tight=None):
+    """把「允许被拉早」的行集合沿**紧贴的**依赖向后扩成闭包。
+
+    只放行这条边的后置是不够的：A→B→C 里给 A 建了 SS，B 被拉到 A 的开始日，
+    C 却卡在旧位置——它自己的那条边没人给过 pull 权限。MS Project 自动排期里后置跟着
+    前置的边界走，所以权限要顺着链传下去；但只传给「本来就跟得很紧」的后置。
+    集合只增不减，遇到环也会停。
+    """
+
+    allowed = set(seeds or ())
+    if not allowed:
+        return frozenset()
+    growing = True
+    while growing:
+        growing = False
+        for index, link in enumerate(links):
+            if link.target in allowed or link.source not in allowed:
+                continue
+            if tight is not None and not tight[index]:
+                continue
+            allowed.add(link.target)
+            growing = True
+    return frozenset(allowed)
+
+
 def _children_index(tasks):
     """``parent id -> [direct children]``；汇总行整组平移只在这里找子项。"""
 
@@ -366,13 +405,12 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
     ``tasks`` is mutated in place and returned inside :class:`PlanResult` together
     with the list of changes and violations.
 
-    ``pull_ids`` 把“允许把后置拉早”收窄到指定行：画 SF 时只允许动这条边的后置，
-    否则一次建链会把整个项目里所有能提前的行一起往前压。
+    ``pull_ids`` 把“允许把后置拉早”收窄到指定行及其**下游**：画 SS/SF 时只允许动这条边之后的
+    那条链，不会把整个项目里所有能提前的行一起往前压。
     """
 
     calendar = calendar or WorkingCalendar()
     by_id = {task.id: task for task in tasks}
-    allowed_to_pull = frozenset(pull_ids or ())
     # 汇总行整组平移要按层级找后代，先建一次索引。
     children_index = _children_index(tasks)
 
@@ -384,6 +422,11 @@ def reschedule(tasks, links, calendar=None, allow_pull=False, min_start=None, pu
 
     # 汇总行的日期是派生值：入场先滚一遍，否则「连到汇总行」的边界会拿上一轮的旧区间。
     rollup_summaries(tasks)
+
+    # 种子行 + 顺着紧贴的边传下去的下游。必须在日期归一化之后再判断「是否紧贴」，
+    # 否则拿未解析的工期算出来的边界不准，链会在第一环就断掉。
+    tight = [link_is_tight(link, by_id.get(link.source), by_id.get(link.target), calendar) for link in links]
+    allowed_to_pull = pull_closure(links, pull_ids, tight)
 
     original = {task.id: (task.start, task.finish) for task in tasks}
     violations = []

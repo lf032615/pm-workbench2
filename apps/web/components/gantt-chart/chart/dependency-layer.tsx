@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
-import type { IGanttBlock, TPlanRelationType } from "@plane/types";
+import type { IGanttBlock } from "@plane/types";
 import { setToast } from "@plane/blocks/toast";
 import { cn } from "@plane/utils";
 // hooks
@@ -47,15 +47,8 @@ type TEdgeEditor = {
 export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const { workspaceSlug, projectId } = useParams();
   const { blockIds, getBlockById } = useTimeLineChartStore();
-  const {
-    fetchPlan,
-    createDependency,
-    removeDependency,
-    undoBatch,
-    getDependencies,
-    getConflicts,
-    isDependencyConflicted,
-  } = useProjectPlan();
+  const { fetchPlan, createDependency, removeDependency, undoBatch, getDependencies, isDependencyConflicted } =
+    useProjectPlan();
   // refs
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<TDragState | null>(null);
@@ -68,7 +61,6 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   const slug = workspaceSlug?.toString();
   const currentProjectId = projectId?.toString();
   const dependencies = currentProjectId ? getDependencies(currentProjectId) : [];
-  const conflicts = currentProjectId ? getConflicts(currentProjectId) : [];
 
   // 每次渲染按当前 position 重算，不做 memo：拖动后 block.position 变了，
   // 依赖 memo 依赖项（blockIds/getBlockById）却不变，端口和连线就会留在旧坐标。
@@ -278,7 +270,6 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           const path = relationPath(source, target, dependency.relation_type);
           // 冲突的关系画成红色虚线：引擎没按它写日期，用户必须看得见这条约束没落地。
           const conflicted = isDependencyConflicted(currentProjectId, dependency.id);
-          const chipForThis = conflicts.find((conflict) => conflict.link?.id === dependency.id);
 
           return (
             <g key={dependency.id}>
@@ -297,7 +288,8 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 strokeWidth={12}
                 className="pointer-events-auto cursor-pointer"
                 onMouseEnter={() => {
-                  // 编辑条钉在两条之间的空隙，不跟鼠标跑，避免刚要点又飘走
+                  // 编辑条钉在两条之间的空隙，不跟鼠标跑，避免刚要点又飘走。
+                  // 悬停只出这一个 ×，不再弹 SS/FS 之类的说明浮层。
                   openEditor({
                     dependencyId: dependency.id,
                     x: ((source.left + source.right) / 2 + (target.left + target.right) / 2) / 2,
@@ -305,12 +297,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                   });
                 }}
                 onMouseLeave={scheduleCloseEditor}
-              >
-                <title>
-                  {chipForThis?.message ??
-                    `${dependency.source_sequence_id} → ${dependency.target_sequence_id} ${dependency.relation_type}，点 × 删除`}
-                </title>
-              </path>
+              />
             </g>
           );
         })}
@@ -380,7 +367,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
         >
           <button
             type="button"
-            title="删除这条依赖（改类型／Lag 请用左栏「前置任务」单元格）"
+            title="删除依赖"
             className="grid size-5 place-items-center rounded-xs text-[12px] leading-none text-danger-primary hover:bg-danger-subtle/20"
             onClick={(event) => {
               event.stopPropagation();
