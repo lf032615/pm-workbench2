@@ -59,7 +59,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   // 悬停即高亮那一行，大纲快捷键以它为目标
   const { activeBlockId } = useTimeLineChartStore();
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { createDependency, recalculate, getTaskMode } = useProjectPlan();
+  const { createDependency, recalculate, getTaskMode, getActivePlanId, fetchPlans, isPlansLoaded } = useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -69,13 +69,26 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   // derived values
   const targetDate = new Date();
   targetDate.setDate(targetDate.getDate() + 1);
+  // 甘特只显示当前这份计划（内部 / 客户 / GPM）的行
+  const resolvedProjectId = projectId ? String(projectId) : undefined;
+  const activePlanId = resolvedProjectId ? getActivePlanId(resolvedProjectId) : undefined;
+  const plansReady = !resolvedProjectId || isPlansLoaded(resolvedProjectId);
 
   useEffect(() => {
-    fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+    if (!workspaceSlug || !resolvedProjectId) return;
+    // 头部切换器也会拉；这里再拉一次是给没有头部入口的甘特兜底，store 内部有在途去重。
+    void fetchPlans(String(workspaceSlug), resolvedProjectId);
+  }, [workspaceSlug, resolvedProjectId, fetchPlans]);
+
+  useEffect(() => {
+    // 等计划列表到位再取行，否则会先拉一遍"全项目"再拉"本计划"，整张甘特闪两下。
+    if (!plansReady) return;
+    fetchIssues("init-loader", { canGroup: false, perPageCount: 100, planId: activePlanId }, viewId);
     // 计划层的写入（拖工期、改前置、撤销）只改日期，由 project-plan store 就地写回工作项缓存；
     // 这里不能再跟着 planVersion 重取：那一套会 clear() + init-loader，整张甘特闪一次骨架屏、行区重建、滚动位置丢失。
+    // 例外是换计划：行集合整张都变了，必须重取。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchIssues, storeType, viewId]);
+  }, [fetchIssues, storeType, viewId, activePlanId, plansReady]);
 
   useEffect(() => {
     initGantt();
@@ -278,6 +291,8 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
         prePopulatedData={{
           start_date: renderFormattedPayloadDate(new Date()),
           target_date: renderFormattedPayloadDate(targetDate),
+          // 新行落在当前这份计划里，不然会跑到默认计划去
+          plan_id: activePlanId ?? null,
         }}
         quickAddCallback={handleQuickAddWithLink}
         isEpic={isEpic}

@@ -425,6 +425,24 @@ def filter_logged_by(params, issue_filter, method, prefix=""):
     return issue_filter
 
 
+def filter_plan(params, issue_filter, method, prefix=""):
+    """按计划分层取数：``?plan=<uuid>`` 只看这一份计划的行。
+
+    甘特顶部切计划就是换这个参数；``plan=none`` 取还没归档到计划里的行（理论上没有）。
+    """
+
+    plan = params.get("plan", None)
+    if plan in (None, ""):
+        return issue_filter
+    if plan in ("none", "null"):
+        issue_filter[f"{prefix}plan_id__isnull"] = True
+        return issue_filter
+    plan_id = filter_valid_uuids([plan])
+    if plan_id:
+        issue_filter[f"{prefix}plan_id__in"] = plan_id
+    return issue_filter
+
+
 def issue_filters(query_params, method, prefix=""):
     issue_filter = {}
 
@@ -454,6 +472,7 @@ def issue_filters(query_params, method, prefix=""):
         "sub_issue": filter_sub_issue_toggle,
         "subscriber": filter_subscribed_issues,
         "start_target_date": filter_start_target_date_issues,
+        "plan": filter_plan,
     }
 
     for key, value in ISSUE_FILTER.items():

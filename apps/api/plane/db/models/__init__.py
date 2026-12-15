@@ -49,7 +49,14 @@ from .issue import (
     IssueDescriptionVersion,
 )
 from .module import Module, ModuleIssue, ModuleLink, ModuleMember, ModuleUserProperties
-from .plan import IssueCustomField, IssueCustomFieldValue, IssueScheduleDependency, PlanChangeBatch, PlanColumnPreference
+from .plan import (
+    IssueCustomField,
+    IssueCustomFieldValue,
+    IssueScheduleDependency,
+    PlanChangeBatch,
+    PlanColumnPreference,
+    ProjectPlan,
+)
 from .role import ResponsibleRole
 from .notification import EmailNotificationLog, Notification, UserNotificationPreference
 from .page import Page, PageLabel, PageLog, ProjectPage, PageVersion

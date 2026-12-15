@@ -23,11 +23,14 @@ import type {
   IPlanPredecessorResult,
   IPlanResult,
   IPlanTaskModeResult,
+  IProjectPlan,
   TCustomFieldType,
   TCustomFieldValueMap,
   TPlanConstraint,
   TPlanFloatMap,
   TPlanTaskMode,
+  TProjectPlanKind,
+  TProjectPlanWritePayload,
 } from "@plane/types";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // store
@@ -106,6 +109,19 @@ const isStale = (error: unknown): error is { error: string; version: number } =>
 export interface IPlanStore {
   version: number;
   planByProject: Record<string, TProjectPlanState>;
+  /** 项目有哪些计划（内部 / 客户 / GPM），甘特顶部切换器读这里。 */
+  plansByProject: Record<string, IProjectPlan[]>;
+  /** 当前正在看哪一份计划；没设过就取默认计划。 */
+  activePlanByProject: Record<string, string>;
+  getPlans: (projectId: string) => IProjectPlan[];
+  /** 计划列表是否已经拉过一次（甘特要等它，否则会先拉全项目再拉本计划，闪两下）。 */
+  isPlansLoaded: (projectId: string) => boolean;
+  getActivePlanId: (projectId: string) => string | undefined;
+  fetchPlans: (workspaceSlug: string, projectId: string, force?: boolean) => Promise<void>;
+  setActivePlan: (workspaceSlug: string, projectId: string, planId: string) => Promise<void>;
+  createPlan: (workspaceSlug: string, projectId: string, data: TProjectPlanWritePayload) => Promise<IProjectPlan>;
+  renamePlan: (workspaceSlug: string, projectId: string, planId: string, name: string) => Promise<void>;
+  deletePlan: (workspaceSlug: string, projectId: string, planId: string) => Promise<void>;
   bumpVersion: () => void;
   getDependencies: (projectId: string) => IPlanDependency[];
   getExpressions: (projectId: string) => Record<string, string>;
@@ -211,15 +227,24 @@ export interface IPlanStore {
 export class ProjectPlanStore implements IPlanStore {
   version = 0;
   planByProject: Record<string, TProjectPlanState> = {};
+  plansByProject: Record<string, IProjectPlan[]> = {};
+  activePlanByProject: Record<string, string> = {};
   rootStore: RootStore;
   // 每行的 useEffect 都会请求字段库，首屏 N 行并发时会打出 2N 个请求；
   // 这里按项目记住在途 Promise，后来者复用同一份结果。
   private fieldLibraryInFlight: Record<string, Promise<void>> = {};
+  private plansInFlight: Record<string, Promise<void>> = {};
+  /** 已拉过计划列表的项目（映射本身是 observable，供 @computed/observer 依赖）。 */
+  plansLoadedByProject: Record<string, boolean> = {};
 
   constructor(_rootStore: RootStore) {
     makeObservable(this, {
       version: observable.ref,
       planByProject: observable,
+      plansByProject: observable,
+      activePlanByProject: observable,
+      plansLoadedByProject: observable,
+      setActivePlan: action.bound,
       bumpVersion: action.bound,
       reset: action.bound,
     });
@@ -236,8 +261,97 @@ export class ProjectPlanStore implements IPlanStore {
     runInAction(() => {
       this.version = 0;
       this.planByProject = {};
+      this.plansByProject = {};
+      this.activePlanByProject = {};
+      this.plansLoadedByProject = {};
     });
     this.fieldLibraryInFlight = {};
+    this.plansInFlight = {};
+  };
+
+  getPlans = (projectId: string): IProjectPlan[] => this.plansByProject[projectId] ?? [];
+
+  isPlansLoaded = (projectId: string): boolean => Boolean(this.plansLoadedByProject[projectId]);
+
+  /**
+   * 当前计划：优先用用户上次选的（按项目记在本地），否则用默认计划。
+   * 这里只读不写——在渲染期改 observable 会触发额外的重渲染。
+   * 兜底对齐由 fetchPlans / setActivePlan / deletePlan 负责。
+   */
+  getActivePlanId = (projectId: string): string | undefined => {
+    const plans = this.getPlans(projectId);
+    const remembered = this.activePlanByProject[projectId];
+    if (remembered && plans.some((plan) => plan.id === remembered)) return remembered;
+    return plans.find((plan) => plan.is_default)?.id ?? plans[0]?.id;
+  };
+
+  fetchPlans = async (workspaceSlug: string, projectId: string, force = false) => {
+    if (!force && this.isPlansLoaded(projectId)) return;
+    const inFlight = this.plansInFlight[projectId];
+    if (inFlight && !force) return inFlight;
+
+    const request = (async () => {
+      const response = await planService.getPlans(workspaceSlug, projectId);
+      runInAction(() => {
+        const plans = response?.plans ?? [];
+        this.plansByProject[projectId] = plans;
+        this.plansLoadedByProject[projectId] = true;
+        // 上次选的计划可能已经被删了，这里校正一次。
+        const current = this.activePlanByProject[projectId];
+        if (!current || !plans.some((plan) => plan.id === current)) {
+          const fallback = plans.find((plan) => plan.is_default)?.id ?? plans[0]?.id;
+          if (fallback) this.activePlanByProject[projectId] = fallback;
+        }
+      });
+    })();
+
+    this.plansInFlight[projectId] = request;
+    try {
+      await request;
+    } finally {
+      delete this.plansInFlight[projectId];
+    }
+  };
+
+  /** 切计划 = 换一张表：清掉旧计划的派生数据，重新拉这一份的依赖与浮动。 */
+  setActivePlan = async (workspaceSlug: string, projectId: string, planId: string) => {
+    if (this.getActivePlanId(projectId) === planId) return;
+    runInAction(() => {
+      this.activePlanByProject[projectId] = planId;
+      this.planByProject[projectId] = emptyState();
+    });
+    await this.fetchPlan(workspaceSlug, projectId, true);
+    // 行集合也变了：让甘特按新的 plan 重新取工作项。
+    this.bumpVersion();
+  };
+
+  createPlan = async (workspaceSlug: string, projectId: string, data: TProjectPlanWritePayload) => {
+    const plan = await planService.createPlan(workspaceSlug, projectId, data);
+    await this.fetchPlans(workspaceSlug, projectId, true);
+    if (plan?.id) {
+      await this.setActivePlan(workspaceSlug, projectId, plan.id);
+    }
+    return plan;
+  };
+
+  renamePlan = async (workspaceSlug: string, projectId: string, planId: string, name: string) => {
+    await planService.updatePlan(workspaceSlug, projectId, planId, { name });
+    await this.fetchPlans(workspaceSlug, projectId, true);
+  };
+
+  deletePlan = async (workspaceSlug: string, projectId: string, planId: string) => {
+    await planService.deletePlan(workspaceSlug, projectId, planId);
+    const remaining = this.getPlans(projectId).filter((plan) => plan.id !== planId);
+    runInAction(() => {
+      if (this.activePlanByProject[projectId] === planId) {
+        const fallback = remaining.find((plan) => plan.is_default)?.id ?? remaining[0]?.id;
+        if (fallback) this.activePlanByProject[projectId] = fallback;
+      }
+      this.planByProject[projectId] = emptyState();
+    });
+    await this.fetchPlans(workspaceSlug, projectId, true);
+    await this.fetchPlan(workspaceSlug, projectId, true);
+    this.bumpVersion();
   };
 
   private ensureState(projectId: string) {
@@ -313,7 +427,7 @@ export class ProjectPlanStore implements IPlanStore {
     });
 
     try {
-      const response = await planService.getDependencies(workspaceSlug, projectId);
+      const response = await planService.getDependencies(workspaceSlug, projectId, this.getActivePlanId(projectId));
       runInAction(() => {
         state.dependencies = response.dependencies ?? [];
         state.expressions = response.expressions ?? {};
@@ -514,7 +628,7 @@ export class ProjectPlanStore implements IPlanStore {
 
   /** 体检不缓存：它读的是当前库里的日期，缓存一份旧的没有意义。 */
   fetchHealth = async (workspaceSlug: string, projectId: string) => {
-    const response = await planService.getHealth(workspaceSlug, projectId);
+    const response = await planService.getHealth(workspaceSlug, projectId, this.getActivePlanId(projectId));
     runInAction(() => {
       this.ensureState(projectId).health = response ?? null;
     });

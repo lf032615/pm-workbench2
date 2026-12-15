@@ -326,6 +326,11 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
       paginationParams["target_date"] = `${options.after};after,${options.before};before`;
     }
 
+    // 计划分层：切到某一份计划时只取那一份的行（`?plan=<uuid>`），不分层就保持全项目。
+    if (options.planId) {
+      paginationParams["plan"] = options.planId;
+    }
+
     // If groupId is passed down, add a filter param for that group Id
     if (groupId) {
       const groupBy = paginationParams["group_by"] as EIssueGroupByToServerOptions | undefined;

@@ -21,6 +21,7 @@ import { VIEWS_LIST } from "@/components/gantt-chart/data";
 import { ProjectPlanService } from "@/services/project/project-plan.service";
 // helpers
 // hooks
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
 import { MIN_CALENDAR_DAY_WIDTH } from "../blocks/bar-calendar-segments";
@@ -28,6 +29,7 @@ import { GANTT_BREADCRUMBS_HEIGHT } from "../constants";
 import { PlanHistoryDrawer } from "./plan-history-drawer";
 import { PlanHealthDrawer } from "./plan-health-drawer";
 import { PlanImportDialog } from "./plan-import-dialog";
+import { PlanSwitcher } from "./plan-switcher";
 
 type Props = {
   blockIds: string[];
@@ -64,6 +66,8 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const [isImportOpen, setIsImportOpen] = useState(false);
   // chart hook
   const { currentView, currentViewData } = useTimeLineChartStore();
+  // 导出只导当前这份计划，不然客户计划会把内部计划的行一起带出去
+  const { getActivePlanId } = useProjectPlan();
   // day-level shading only reads as days from the month view up, so the key follows the same rule
   const showCalendarKey = (currentViewData?.data.dayWidth ?? 0) >= MIN_CALENDAR_DAY_WIDTH;
 
@@ -72,7 +76,11 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
 
     setIsExporting(true);
     try {
-      const blob = await planService.exportMspdi(String(workspaceSlug), String(projectId));
+      const blob = await planService.exportMspdi(
+        String(workspaceSlug),
+        String(projectId),
+        getActivePlanId(String(projectId))
+      );
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -115,6 +123,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {showPlanActions && <PlanSwitcher />}
         <Tabs value={currentView} variant="contained" stretch="auto">
           <TabsList aria-label={t("common.view")}>
             {VIEWS_LIST.map((chartView) => (

@@ -6,7 +6,7 @@
 from rest_framework import serializers
 
 # Module imports
-from plane.db.models import IssueScheduleDependency
+from plane.db.models import IssueScheduleDependency, ProjectPlan
 from plane.utils.plan_expression import PlanExpressionError, parse_expression
 
 from .base import BaseSerializer
@@ -58,3 +58,31 @@ class PredecessorExpressionSerializer(serializers.Serializer):
             return parse_expression(value)
         except PlanExpressionError as error:
             raise serializers.ValidationError(str(error))
+
+
+class ProjectPlanSerializer(BaseSerializer):
+    """一份计划（内部 / 客户 / GPM），甘特顶部的切换器读这里。"""
+
+    issue_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = ProjectPlan
+        fields = [
+            "id",
+            "name",
+            "kind",
+            "description",
+            "is_default",
+            "sort_order",
+            "issue_count",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "is_default", "created_at", "updated_at"]
+
+
+class ProjectPlanWriteSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    kind = serializers.ChoiceField(choices=["internal", "client", "gpm", "custom"], default="custom")
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    sort_order = serializers.FloatField(required=False)

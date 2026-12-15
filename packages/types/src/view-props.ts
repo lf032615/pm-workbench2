@@ -86,6 +86,7 @@ export type TIssueParams =
   | "issue_type"
   | "layout"
   | "expand"
+  | "plan"
   | "filters";
 
 export type TCalendarLayouts = "month" | "week";
@@ -263,6 +264,8 @@ export interface IssuePaginationOptions {
   groupedBy?: TIssueGroupByOptions;
   subGroupedBy?: TIssueGroupByOptions;
   orderBy?: TIssueOrderByOptions;
+  /** 计划分层：只取这一份计划的行（甘特顶部切计划时带上）。 */
+  planId?: string;
 }
 
 export type TSpreadsheetColumn = React.FC<{

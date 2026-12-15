@@ -23,9 +23,21 @@ from plane.app.views import (
     ProjectPlanExportEndpoint,
     ProjectPlanRecalculateEndpoint,
     ProjectPlanUndoEndpoint,
+    ProjectPlanDetailEndpoint,
+    ProjectPlansEndpoint,
 )
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plans/",
+        ProjectPlansEndpoint.as_view(),
+        name="project-plans",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plans/<uuid:plan_id>/",
+        ProjectPlanDetailEndpoint.as_view(),
+        name="project-plan-detail",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/batches/",
         ProjectPlanBatchesEndpoint.as_view(),

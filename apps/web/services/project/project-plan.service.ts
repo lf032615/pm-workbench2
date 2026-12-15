@@ -27,10 +27,13 @@ import type {
   IPlanPredecessorResult,
   IPlanResult,
   IPlanTaskModeResult,
+  IProjectPlan,
+  IProjectPlanListResponse,
   TCustomFieldType,
   TCustomFieldValueMap,
   TPlanConstraint,
   TPlanTaskMode,
+  TProjectPlanWritePayload,
 } from "@plane/types";
 // services
 import { APIService } from "@/services/api.service";
@@ -44,8 +47,52 @@ export class ProjectPlanService extends APIService {
     return `/api/workspaces/${workspaceSlug}/projects/${projectId}/plan`;
   }
 
-  async getDependencies(workspaceSlug: string, projectId: string): Promise<IPlanDependencyListResponse> {
-    return this.get(`${this.basePath(workspaceSlug, projectId)}/dependencies/`)
+  async getDependencies(
+    workspaceSlug: string,
+    projectId: string,
+    planId?: string
+  ): Promise<IPlanDependencyListResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/dependencies/`, {
+      params: planId ? { plan_id: planId } : undefined,
+    })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** 计划分层：项目的计划列表（内部 / 客户 / GPM）。 */
+  async getPlans(workspaceSlug: string, projectId: string): Promise<IProjectPlanListResponse> {
+    return this.get(`/api/workspaces/${workspaceSlug}/projects/${projectId}/plans/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async createPlan(workspaceSlug: string, projectId: string, data: TProjectPlanWritePayload): Promise<IProjectPlan> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/plans/`, data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async updatePlan(
+    workspaceSlug: string,
+    projectId: string,
+    planId: string,
+    data: Partial<TProjectPlanWritePayload>
+  ): Promise<IProjectPlan> {
+    return this.patch(`/api/workspaces/${workspaceSlug}/projects/${projectId}/plans/${planId}/`, data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async deletePlan(workspaceSlug: string, projectId: string, planId: string): Promise<void> {
+    return this.delete(`/api/workspaces/${workspaceSlug}/projects/${projectId}/plans/${planId}/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -219,8 +266,10 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async getHealth(workspaceSlug: string, projectId: string): Promise<IPlanHealthResponse> {
-    return this.get(`${this.basePath(workspaceSlug, projectId)}/health/`)
+  async getHealth(workspaceSlug: string, projectId: string, planId?: string): Promise<IPlanHealthResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/health/`, {
+      params: planId ? { plan_id: planId } : undefined,
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -269,8 +318,11 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async exportMspdi(workspaceSlug: string, projectId: string): Promise<Blob> {
-    return this.get(`${this.basePath(workspaceSlug, projectId)}/export/`, {}, { responseType: "blob" })
+  async exportMspdi(workspaceSlug: string, projectId: string, planId?: string): Promise<Blob> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/export/`, {
+      params: planId ? { plan_id: planId } : undefined,
+      responseType: "blob",
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

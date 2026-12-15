@@ -5,7 +5,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档名称 | Plane 信息架构与功能改造方案 |
-| 版本 | v1.57 |
+| 版本 | v1.58 |
 | 日期 | 2026-12-15 |
 | 状态 | 待评审 |
 | 适用范围 | `apps/web`、`apps/api`、`packages/types`、`packages/constants`、`packages/i18n` |
@@ -40,6 +40,7 @@
 | v1.19 | 2026-12-11 | 纠正甘特技术路线：**不替换 Plane 现有甘特组件**，新增 Plan API＋独立 Java/MPXJ 无界面排期服务；DHTMLX 原型降级为历史交互研究。完成 MPXJ 16.10.0 实测，42 项功能断言全过并连续重跑，覆盖 `3FS+2D`、WBS、FS±Lag、日历、多前置、级联、自动／手动、成环拒绝及 MSPDI 回读。排期依赖改为独立 `IssueScheduleDependency`，不再复用 `IssueRelation`；新增自动任务可能提前日期的风险口径、手动任务保护、`dry_run` 变化集和跨视图影响控制。重写 §11.8、§14.9，新增权威 §24 |
 | v1.20 | 2026-12-12 | 按 HTML 评审纠正四项交互：普通拖动不再弹确认框，后台静默计算、单事务生效并提供撤销；显式预览只保留给整项目重排／批量操作。字段配置移至左栏表头末尾的常驻“＋”，字段明确分为 Plane 系统属性、计划专用字段和通用自定义字段，自定义字段与工作项详情属性同源。左栏改为固定宽度，列总宽超出后在左栏内部横向滚动，“＋”固定在表头右缘。新增最高优先级交互口径 §25 |
 | v1.21 | 2026-12-12 | 确认日期只到日、导出默认 08:00～17:00，沿用 `start_date`／`target_date` 不新增计划字段；据此新增 §26：日精度边界规则、Lag 只接受整工作日、自动任务必须写 SNET 约束（实测无前置自动任务会被拉到项目开始日）、单拖只后推不提前。补齐 §24.5 的 `apply`／撤销契约，修正 §23.5、§24.11、§25.2 与 §23.4.3 的过期和冲突表述 |
+| v1.58 | 2026-12-15 | 落地 §29 的第 0 步**计划分层**：新增 `ProjectPlan`（内部/客户/GPM/自定义，每项目一份默认计划、同类型唯一）+ `Issue.plan`（保存时兜底归默认计划）+ 迁移 `0139`（每项目回填「内部计划」，历史行全归入）；`plan_service` 的 9 个函数与 14 个端点按 `plan_id` 作用域，依赖边双向过滤、跨计划建依赖直接 400、前置候选只从同计划里选；`GET issues?plan=` 让列表/看板同一口径；前端加 `ProjectPlanStore` 与甘特顶部「计划切换器」（新建/改名/删除，切换即换整张表），甘特等计划列表到位再取行、快速新建带当前 `plan_id`、导出与体检都按当前计划。`plan_version` 与变更批次仍刻意保留项目级。新增 §29.10。单测 84 passed、冒烟新增 11 条全绿、`tsc` 0 错。 |
 | v1.57 | 2026-12-15 | 落地「成员 → 责任角色」：新增工作区级 `ResponsibleRole`（`name` + `position`，无账号、无邀请、无权限矩阵），`Issue.responsible_role` 直连；工作项属性面板里的「负责人（成员多选）」替换为「责任角色单选」，与 `calendar_id`/`milestone_id` 同走 `responsible_role_id` 写入面；新增「设置 → 责任角色」页（增改停用删，删时自动解绑工作项）；角色列表建在工作区一级，避免各项目各建一套词表。 |
 | v1.56 | 2026-12-15 | 落地 §29 的两项视图：①**计划变更记录**（`plan/batches/` GET 回最近 30 批，甘特头部抽屉倒序展示「谁·何时·哪几行从什么日期到什么日期／哪个开关从什么到什么」，可单批撤销，409 冲突原样提示）；②**计划体检**（`plan/health/` 一次算完摘要行不一致、里程碑带工期、无日期、越过完工日、断线，甘特抽屉与项目概览「计划健康」卡片共用同一份结果）。同时执行删减：Intake 路由与侧栏入口移除（不做受理与审批流）、项目概览去掉 Updates 卡片只留活动日志；`通知多级偏好`与`模板库团队共享`经查证本仓库从未实现，无需改动。§29 剩下的是计划分层、导入、MCP 与成员→责任角色。 |
 | v1.55 | 2026-12-15 | 锁定多计划的三条口径：客户计划完全另起（对照表改为手工挂接、可空、可选）、不做自动顺延（客户日期通常宽于内部，只提示）、GPM 为独立第三份计划。新增 29.1.3：版本不是工作项，但每个版本在所属计划里生成一个「发布 VX」里程碑行（`release_milestone_issue`）。 |
@@ -3899,3 +3900,28 @@ MS Project 里给汇总任务建关系时，它表现得像一行普通任务：
 5. 计划体检抽屉 + 概览卡片。
 6. 导入：XML → Excel →（MPP 只做引导）。
 7. MCP 服务页。
+
+### 29.10 落地记录：计划分层（已实现）
+
+**数据**
+
+- `ProjectPlan`（表 `project_plans`）：`project / name / kind(internal｜client｜gpm｜custom) / description / is_default / sort_order`，`(project, is_default=True)` 唯一约束 `uniq_default_plan_per_project`，同 `kind` 只允许一份（`custom` 除外，上限 8 份）。
+- `Issue.plan` FK（`SET_NULL`）：`Issue.save()` 里 `_ensure_default_plan()` 兜底，任何入口新建的行都不会出现"无计划"。
+- 迁移 `0139_project_plans`：建表 + 加列 + 索引 + 约束 + 回填（每项目一份「内部计划」，历史行全部归入；本地库 13 个项目 → 13 份计划、0 行 `plan_id is null`）。
+
+**服务端隔离面**
+
+`plan_service` 里 `load_plan / dependency_map / constraint_map / task_mode_map / milestone_map / outline_map / project_float_map / apply_reschedule / would_create_cycle` 全部加 `plan_id` 参数；依赖边按 `source_issue__plan_id` 与 `target_issue__plan_id` 双向过滤，所以一份计划看不到另一份的连线；`save_expression` 的前置候选只从同计划里选。视图统一入口 `_plan_id_from(request)`（GET 读 query、写请求读 body），非法/缺省落项目默认计划（`resolve_plan`）。
+
+**刻意保留的项目级口径**
+
+`plan_version` 与变更批次（`plan/batches/`）仍按项目计。理由：并发令牌的语义是"有人改动了这张表"，而切换计划不会让旧令牌失效；把版本号拆到计划级会让撤销抽屉与体检报告都要带上计划维度，收益不抵复杂度。这一条是简化，不是遗漏。
+
+**前端**
+
+- `ProjectPlanStore`：`plansByProject / activePlanByProject / plansLoadedByProject` + `fetchPlans`（在途去重）、`getActivePlanId`（记住上次选择，回落默认计划）、`setActivePlan`（清派生数据 → 重拉依赖/浮动 → `bumpVersion` 触发行重取）、`createPlan / renamePlan / deletePlan`。
+- 甘特顶部「计划切换器」（`plan-switcher.tsx`）：分段按钮列全部计划，`＋` 菜单按类型新建（内部/客户/GPM 已有则置灰，只能加自定义），`⋯` 改名或删除（默认计划禁删）。切换即换整张表。
+- 行集合：`base-gantt-root` 的 `fetchIssues` 带 `planId`，并**等计划列表到位再取行**（否则先拉全项目再拉本计划，整张甘特闪两下）；快速新建带的 `plan_id` 是当前计划，新行不会跑到内部计划去。
+- 导出/体检都带当前计划；`GET issues?plan=<uuid>`（`filter_plan`）让列表/看板同一口径。
+
+**验证**：计划域单测 84 passed；冒烟脚本新增 11 条（默认计划唯一、`issue_count` 只算未归档未删除、重复内部计划 400、客户计划行不进内部计划、`?plan=` 过滤、跨计划依赖 400、改名、默认计划禁删、删计划连行一起删）全绿。

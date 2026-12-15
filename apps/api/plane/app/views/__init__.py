@@ -295,6 +295,10 @@ from .plan.base import (
     ProjectPlanRecalculateEndpoint,
     ProjectPlanUndoEndpoint,
 )
+from .plan.scope import (
+    ProjectPlanDetailEndpoint,
+    ProjectPlansEndpoint,
+)
 from .plan.fields import (
     ProjectCustomFieldDetailEndpoint,
     ProjectCustomFieldEndpoint,

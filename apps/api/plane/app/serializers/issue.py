@@ -25,6 +25,7 @@ from plane.db.models import (
     IssueActivity,
     IssueComment,
     ProjectUserProperty,
+    ProjectPlan,
     IssueAssignee,
     IssueSubscriber,
     IssueLabel,
@@ -132,6 +133,13 @@ class IssueCreateSerializer(BaseSerializer):
         required=False,
         allow_null=True,
     )
+    # 计划分层：甘特当前切到哪一份计划，新建的行就落进去；不传则落到项目默认计划。
+    plan_id = serializers.PrimaryKeyRelatedField(
+        source="plan",
+        queryset=ProjectPlan.objects.all(),
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Issue
@@ -157,6 +165,7 @@ class IssueCreateSerializer(BaseSerializer):
         fields.pop("milestone", None)
         fields.pop("release", None)
         fields.pop("responsible_role", None)
+        fields.pop("plan", None)
         # is_draft is set when a work item is created, not changed afterwards.
         if self.instance is not None:
             fields["is_draft"].read_only = True
@@ -886,6 +895,7 @@ class IssueSerializer(DynamicBaseSerializer):
             "cycle_id",
             "module_ids",
             "calendar_id",
+            "plan_id",
             "is_milestone",
             "milestone_id",
             "release_id",
@@ -946,6 +956,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "project_id": instance.project_id,
             "parent_id": instance.parent_id,
             "calendar_id": instance.calendar_id,
+            "plan_id": instance.plan_id,
             "is_milestone": instance.is_milestone,
             "milestone_id": instance.milestone_id,
             "release_id": instance.release_id,

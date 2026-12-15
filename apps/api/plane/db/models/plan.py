@@ -4,7 +4,7 @@
 
 # Django imports
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import IntegrityError, models
 from django.db.models import Q
 
 # Module imports
@@ -29,6 +29,80 @@ MAX_LAG_DAYS = 3650
 # A successor may not point back at a row that already depends on it. The gantt
 # reports this instead of writing a cycle the scheduler would spin on.
 CYCLE_ERROR_MESSAGE = "依赖关系会形成循环，请先断开已有依赖"
+
+
+PLAN_KIND_INTERNAL = "internal"
+PLAN_KIND_CLIENT = "client"
+PLAN_KIND_GPM = "gpm"
+PLAN_KIND_CUSTOM = "custom"
+
+PLAN_KIND_CHOICES = (
+    (PLAN_KIND_INTERNAL, "内部计划"),
+    (PLAN_KIND_CLIENT, "客户计划"),
+    (PLAN_KIND_GPM, "GPM 计划"),
+    (PLAN_KIND_CUSTOM, "自定义计划"),
+)
+
+# 建项目时自动补的计划：一份项目的行总得有个家，不然甘特上什么都看不到。
+DEFAULT_PLAN_NAME = "内部计划"
+
+
+class ProjectPlan(ProjectBaseModel):
+    """一个项目下的**一份完整计划**（内部 / 客户 / GPM 各一份）。
+
+    计划之间是彻底隔开的：「客户计划」完全另起，行、层级、依赖、汇总、WBS 编号都自己一套，
+    不靠标签或组合视图去区分——客户任务名和内部任务名本来就不一样，混在一张表里只会更乱。
+
+    ``is_default`` 的那份是新建工作项默认落进去的计划，一个项目只有一个。
+    """
+
+    name = models.CharField(max_length=255)
+    kind = models.CharField(max_length=16, choices=PLAN_KIND_CHOICES, default=PLAN_KIND_INTERNAL)
+    description = models.TextField(blank=True, default="")
+    is_default = models.BooleanField(default=False)
+    sort_order = models.FloatField(default=65535)
+
+    class Meta:
+        verbose_name = "Project Plan"
+        verbose_name_plural = "Project Plans"
+        db_table = "project_plans"
+        ordering = ("sort_order", "created_at")
+        indexes = [
+            models.Index(fields=["project", "kind"], name="idx_plan_project_kind"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project"],
+                condition=Q(is_default=True, deleted_at__isnull=True),
+                name="uniq_default_plan_per_project",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.kind})"
+
+
+def ensure_default_plan(project_id, workspace_id=None):
+    """取这个项目的默认计划，没有就建一份「内部计划」。
+
+    工作项落库、导入、甘特取数都靠它兜底：只要项目存在，就有一份能用的计划。
+    并发建同一个默认计划会撞唯一约束，这里把冲突当成"别人已经建好了"处理。
+    """
+
+    existing = ProjectPlan.objects.filter(project_id=project_id, is_default=True).first()
+    if existing is not None:
+        return existing
+    try:
+        return ProjectPlan.objects.create(
+            project_id=project_id,
+            workspace_id=workspace_id,
+            name=DEFAULT_PLAN_NAME,
+            kind=PLAN_KIND_INTERNAL,
+            is_default=True,
+            sort_order=0,
+        )
+    except IntegrityError:
+        return ProjectPlan.objects.filter(project_id=project_id, is_default=True).first()
 
 
 class IssueScheduleDependency(ProjectBaseModel):

@@ -26,7 +26,9 @@ from plane.db.models import (
     Project,
     ProjectCalendar,
     ProjectCalendarException,
+    ProjectPlan,
 )
+from plane.db.models.plan import ensure_default_plan
 from plane.utils.plan_mspdi import outline_numbers
 from plane.utils.plan_schedule import (
     PlanLink,
@@ -42,6 +44,26 @@ from plane.utils.plan_schedule import (
 DEFAULT_WORKING_DAYS = (1, 2, 3, 4, 5)
 
 CYCLE_ERROR_MESSAGE = "依赖关系会形成循环，请先断开已有依赖"
+
+
+def resolve_plan(project_id, plan_id=None):
+    """把请求里的 ``plan_id`` 落到这个项目上的一份计划；没传就用默认计划。
+
+    传了一个不属于本项目的 id，按"没传"处理——比回 404 更不容易让甘特整页空白。
+    """
+
+    if plan_id:
+        plan = ProjectPlan.objects.filter(project_id=project_id, pk=plan_id).first()
+        if plan is not None:
+            return plan
+    return ensure_default_plan(project_id)
+
+
+def resolved_plan_id(project_id, plan_id=None):
+    """只要 id 的场景（服务层内部互相调用）：省掉一个对象的传递。"""
+
+    plan = resolve_plan(project_id, plan_id)
+    return plan.id if plan else None
 
 
 def _calendar_payload(calendar):
@@ -85,11 +107,15 @@ def build_calendar_map(project_id):
     return default_calendar, by_id
 
 
-def load_plan(project_id):
-    """Read every dated work item plus the dependency edges of one project."""
+def load_plan(project_id, plan_id=None):
+    """Read every dated work item plus the dependency edges of **one plan**.
 
+    计划之间互不可见：这份计划的行、边、编号都只属于自己的计划。
+    """
+
+    plan_id = resolved_plan_id(project_id, plan_id)
     issues = list(
-        Issue.objects.filter(project_id=project_id, archived_at__isnull=True)
+        Issue.objects.filter(project_id=project_id, plan_id=plan_id, archived_at__isnull=True)
         .select_related("parent")
         .only(
             "id",
@@ -126,9 +152,9 @@ def load_plan(project_id):
         for issue in issues
     ]
 
-    dependencies = IssueScheduleDependency.objects.filter(project_id=project_id).select_related(
-        "source_issue", "target_issue"
-    )
+    dependencies = IssueScheduleDependency.objects.filter(
+        project_id=project_id, source_issue__plan_id=plan_id, target_issue__plan_id=plan_id
+    ).select_related("source_issue", "target_issue")
     links = [
         PlanLink(
             id=str(dependency.id),
@@ -144,12 +170,13 @@ def load_plan(project_id):
     return tasks, links, by_sequence
 
 
-def dependency_map(project_id):
+def dependency_map(project_id, plan_id=None):
     """``target sequence id -> list of predecessor expressions`` for the left column."""
 
-    dependencies = IssueScheduleDependency.objects.filter(project_id=project_id).select_related(
-        "source_issue", "target_issue"
-    )
+    plan_id = resolved_plan_id(project_id, plan_id)
+    dependencies = IssueScheduleDependency.objects.filter(
+        project_id=project_id, source_issue__plan_id=plan_id, target_issue__plan_id=plan_id
+    ).select_related("source_issue", "target_issue")
     mapping = {}
     for dependency in dependencies:
         lag = ""
@@ -185,52 +212,56 @@ def custom_field_export(project_id):
     return definitions, values
 
 
-def constraint_map(project_id):
+def constraint_map(project_id, plan_id=None):
     """``sequence id -> "ASAP"|"SNET"``，左栏「开始约束」列读这里，避免每行各查一次。
 
     SNET 的锚点就是该工作项当前的开始日期：锁住之后依赖只能把它往后推，不能往前拉。
     """
 
-    rows = Issue.objects.filter(project_id=project_id, archived_at__isnull=True, plan_constraint="SNET").values_list(
-        "sequence_id", "plan_constraint"
-    )
+    plan_id = resolved_plan_id(project_id, plan_id)
+    rows = Issue.objects.filter(
+        project_id=project_id, plan_id=plan_id, archived_at__isnull=True, plan_constraint="SNET"
+    ).values_list("sequence_id", "plan_constraint")
     return {str(sequence_id): constraint for sequence_id, constraint in rows}
 
 
-def task_mode_map(project_id):
+def task_mode_map(project_id, plan_id=None):
     """``sequence id -> "MANUAL"``，只有手动计划的行才在这张表里。
 
     与 ``constraint_map`` 同一个口径：前端默认按"自动"渲染，只有偏离默认的行才下行，
     省得每个项目都把全量行传一遍。
     """
 
+    plan_id = resolved_plan_id(project_id, plan_id)
     rows = Issue.objects.filter(
-        project_id=project_id, archived_at__isnull=True, plan_task_mode="MANUAL"
+        project_id=project_id, plan_id=plan_id, archived_at__isnull=True, plan_task_mode="MANUAL"
     ).values_list("sequence_id", flat=True)
     return {str(sequence_id): "MANUAL" for sequence_id in rows}
 
 
-def milestone_map(project_id):
+def milestone_map(project_id, plan_id=None):
     """``sequence id -> True``，只有被标记成里程碑的行才在这张表里。
 
     与 ``task_mode_map`` 同一个口径：默认不是里程碑，只有命中的行才下行，前端据此画菱形。
     """
 
-    rows = Issue.objects.filter(project_id=project_id, archived_at__isnull=True, is_milestone=True).values_list(
-        "sequence_id", flat=True
-    )
+    plan_id = resolved_plan_id(project_id, plan_id)
+    rows = Issue.objects.filter(
+        project_id=project_id, plan_id=plan_id, archived_at__isnull=True, is_milestone=True
+    ).values_list("sequence_id", flat=True)
     return {str(sequence_id): True for sequence_id in rows}
 
 
-def outline_map(project_id):
+def outline_map(project_id, plan_id=None):
     """``sequence id -> "1.2.3"`` WBS 大纲号，与 MSPDI 导出用的是同一套编号。
 
     界面上的 WBS 列和导出文件必须一致，否则用户拿导出的计划对不上界面，
     所以两边都走 ``plan_mspdi.outline_numbers``，不各算一份。
     """
 
+    plan_id = resolved_plan_id(project_id, plan_id)
     rows = (
-        Issue.objects.filter(project_id=project_id, archived_at__isnull=True)
+        Issue.objects.filter(project_id=project_id, plan_id=plan_id, archived_at__isnull=True)
         .select_related("parent")
         .only("id", "sequence_id", "parent_id", "parent__sequence_id")
     )
@@ -238,16 +269,17 @@ def outline_map(project_id):
     return {task_id: number for task_id, (_, number) in outline_numbers(tasks).items()}
 
 
-def would_create_cycle(source_issue_id, target_issue_id, project_id):
+def would_create_cycle(source_issue_id, target_issue_id, project_id, plan_id=None):
     """True when ``source -> target`` would close a loop in the dependency graph."""
 
     if source_issue_id == target_issue_id:
         return True
 
+    plan_id = resolved_plan_id(project_id, plan_id)
     edges = {}
-    for dependency in IssueScheduleDependency.objects.filter(project_id=project_id).values_list(
-        "source_issue_id", "target_issue_id"
-    ):
+    for dependency in IssueScheduleDependency.objects.filter(
+        project_id=project_id, source_issue__plan_id=plan_id, target_issue__plan_id=plan_id
+    ).values_list("source_issue_id", "target_issue_id"):
         edges.setdefault(dependency[0], set()).add(dependency[1])
 
     stack = [target_issue_id]
@@ -264,12 +296,17 @@ def would_create_cycle(source_issue_id, target_issue_id, project_id):
 
 
 def save_expression(issue, predecessors):
-    """Replace the predecessor edges of one work item with ``predecessors``."""
+    """Replace the predecessor edges of one work item with ``predecessors``.
+
+    前置只能从**同一份计划**里选：跨计划的日期互相牵动是没有意义的。
+    """
 
     IssueScheduleDependency.objects.filter(target_issue=issue).delete()
     created = []
     for predecessor in predecessors:
-        source = Issue.objects.filter(project_id=issue.project_id, sequence_id=predecessor.sequence_id).first()
+        source = Issue.objects.filter(
+            project_id=issue.project_id, plan_id=issue.plan_id, sequence_id=predecessor.sequence_id
+        ).first()
         if not source:
             continue
         created.append(
@@ -299,8 +336,8 @@ def _with_ancestors(issues, by_sequence):
     return allowed
 
 
-def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_ids=None):
-    """Run the engine over the project and persist the resulting dates.
+def apply_reschedule(project_id, plan_id=None, allow_pull=False, issue_ids=None, pull_issue_ids=None):
+    """Run the engine over one plan and persist the resulting dates.
 
     ``issue_ids`` narrows the write to the rows the caller actually touched,
     which keeps an unrelated concurrent edit from being overwritten.
@@ -308,7 +345,7 @@ def apply_reschedule(project_id, allow_pull=False, issue_ids=None, pull_issue_id
     ``pull_issue_ids`` 只允许这些行被拉早（画 SF 时传这条边的后置），其余行仍只后推。
     """
 
-    tasks, links, by_sequence = load_plan(project_id)
+    tasks, links, by_sequence = load_plan(project_id, plan_id)
     if issue_ids is not None:
         allowed = _with_ancestors([by_sequence[item] for item in issue_ids if item in by_sequence], by_sequence)
     else:
@@ -364,7 +401,7 @@ def schedule_metrics(issue):
     文案由前端按语言渲染：``not_scheduled`` / ``summary`` / ``manual`` / ``no_dates``。
     """
 
-    tasks, links, _ = load_plan(issue.project_id)
+    tasks, links, _ = load_plan(issue.project_id, issue.plan_id)
     calendar = build_working_calendar(issue.project_id)
     level, number = outline_numbers(tasks).get(issue.sequence_id, (None, None))
     task = next((item for item in tasks if item.id == issue.sequence_id), None)
@@ -390,7 +427,7 @@ def schedule_metrics(issue):
     }
 
 
-def project_float_map(project_id):
+def project_float_map(project_id, plan_id=None):
     """整份计划的浮动时间表：``sequence id -> {total_slack_days, critical, duration_days}``。
 
     甘特条要靠它把关键任务标红；``duration_days`` 是**工作日**工期，与左栏输入框同源——
@@ -398,7 +435,7 @@ def project_float_map(project_id):
     汇总行、手动计划行、没日期的行都不在表里（MS Project 同口径）。
     """
 
-    tasks, links, _ = load_plan(project_id)
+    tasks, links, _ = load_plan(project_id, plan_id)
     calendar = build_working_calendar(project_id)
     # 只算不写：resolve 在内存里补出工期（load_plan 不填 duration），库里日期一个字都不动。
     for task in tasks:

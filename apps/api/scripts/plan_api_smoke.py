@@ -888,6 +888,100 @@ def main():
     )
     check("import tells .mpp users to save as XML", unsupported.status_code == 400, f"{unsupported.status_code}")
 
+    # --- 计划分层（内部 / 客户 / GPM）-----------------------------------
+    plans_url = f"/api/workspaces/{slug}/projects/{project.id}/plans/"
+    seeded = client.get(plans_url)
+    internal_plans = seeded.data.get("plans", [])
+    check(
+        "GET plans seeds an internal plan",
+        seeded.status_code == 200
+        and len(internal_plans) == 1
+        and internal_plans[0]["kind"] == "internal"
+        and internal_plans[0]["is_default"] is True,
+        f"{seeded.status_code} {seeded.data}",
+    )
+    internal_id = internal_plans[0]["id"] if internal_plans else None
+    live_rows = Issue.objects.filter(project=project, archived_at__isnull=True).count()
+    check(
+        "internal plan already holds the seeded rows",
+        bool(internal_id) and seeded.data["plans"][0]["issue_count"] == live_rows,
+        f"{seeded.data['plans'][0]['issue_count'] if internal_plans else None} vs {live_rows}",
+    )
+
+    duplicate_internal = client.post(plans_url, {"name": "内部计划2", "kind": "internal"}, format="json")
+    check(
+        "POST plans rejects a second internal plan",
+        duplicate_internal.status_code == 400,
+        f"{duplicate_internal.status_code}",
+    )
+
+    client_plan = client.post(plans_url, {"name": "客户计划", "kind": "client"}, format="json")
+    check(
+        "POST plans creates the client plan",
+        client_plan.status_code == 201,
+        f"{client_plan.status_code} {client_plan.content[:200]}",
+    )
+    client_plan_id = client_plan.data.get("id")
+
+    # 客户计划完全另起：里面的行独立，不和内部计划混
+    client_row = client.post(
+        f"/api/workspaces/{slug}/projects/{project.id}/issues/",
+        {"name": "客户版任务", "plan_id": client_plan_id},
+        format="json",
+    )
+    check(
+        "POST issue lands in the client plan",
+        client_row.status_code == 201,
+        f"{client_row.status_code} {client_row.content[:200]}",
+    )
+    check(
+        "new row is invisible to the internal plan",
+        not Issue.objects.filter(project=project, plan_id=internal_id, name="客户版任务").exists(),
+        "",
+    )
+
+    scoped = client.get(f"/api/workspaces/{slug}/projects/{project.id}/issues/?plan={client_plan_id}")
+    scoped_names = [row["name"] for row in (scoped.data.get("results") or scoped.data)]
+    check(
+        "GET issues?plan filters to that plan",
+        scoped.status_code == 200 and scoped_names == ["客户版任务"],
+        f"{scoped.status_code} {scoped_names}",
+    )
+
+    cross_plan = client.post(
+        f"{base}/dependencies/",
+        {
+            "source_issue_id": str(client_row.data.get("id")),
+            "target_issue_id": str(issues[0].id),
+            "relation_type": "FS",
+            "lag_days": 0,
+            "plan_version": plan_version_now(client, base),
+        },
+        format="json",
+    )
+    check(
+        "dependencies cannot cross plans",
+        cross_plan.status_code == 400,
+        f"{cross_plan.status_code} {cross_plan.content[:200]}",
+    )
+
+    renamed = client.patch(f"{plans_url}{client_plan_id}/", {"name": "客户计划 V2"}, format="json")
+    check(
+        "PATCH plan renames",
+        renamed.status_code == 200 and renamed.data.get("name") == "客户计划 V2",
+        f"{renamed.status_code}",
+    )
+
+    default_delete = client.delete(f"{plans_url}{internal_id}/")
+    check("DELETE rejects the default plan", default_delete.status_code == 400, f"{default_delete.status_code}")
+
+    dropped = client.delete(f"{plans_url}{client_plan_id}/")
+    check(
+        "DELETE plan drops its rows",
+        dropped.status_code == 204 and not Issue.objects.filter(name="客户版任务").exists(),
+        f"{dropped.status_code}",
+    )
+
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
     workspace.delete(soft=False)

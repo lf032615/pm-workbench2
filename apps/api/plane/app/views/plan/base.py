@@ -43,6 +43,7 @@ from plane.utils.plan_service import (
     plan_version,
     project_float_map,
     record_batch,
+    resolve_plan,
     rollup_parent_chain,
     schedule_metrics,
     save_expression,
@@ -70,6 +71,20 @@ def _oscillation_response(project_id):
         {"error": CYCLE_ERROR_MESSAGE, "version": plan_version(project_id), "oscillated": True},
         status=status.HTTP_409_CONFLICT,
     )
+
+
+def _plan_id_from(request):
+    """请求里带的 ``plan_id``：GET 读 query，写请求也允许放 body。
+
+    没传就留给服务层用默认计划兜底；传了一个不属于本项目的 id 也会落到默认计划上。
+    """
+
+    raw = None
+    if hasattr(request, "query_params"):
+        raw = request.query_params.get("plan_id")
+    if not raw and hasattr(request, "data") and hasattr(request.data, "get"):
+        raw = request.data.get("plan_id")
+    return raw or None
 
 
 def _guard_version(request, project_id):
@@ -149,23 +164,27 @@ def _serialise_result(result):
 
 
 class ProjectPlanDependenciesEndpoint(BaseAPIView):
-    """List and create the dependency edges of one project."""
+    """List and create the dependency edges of one plan."""
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id):
+        plan_id = _plan_id_from(request)
         dependencies = IssueScheduleDependency.objects.filter(
-            workspace__slug=slug, project_id=project_id
+            workspace__slug=slug,
+            project_id=project_id,
+            source_issue__plan_id=plan_id,
+            target_issue__plan_id=plan_id,
         ).select_related("source_issue", "target_issue")
         return Response(
             {
                 "dependencies": PlanDependencySerializer(dependencies, many=True).data,
-                "expressions": dependency_map(project_id),
-                "outline": outline_map(project_id),
-                "constraints": constraint_map(project_id),
-                "modes": task_mode_map(project_id),
-                "milestones": milestone_map(project_id),
-                # 关键路径标红：一次给全项目的浮动时间，前端不再逐行请求。
-                "metrics": project_float_map(project_id),
+                "expressions": dependency_map(project_id, plan_id),
+                "outline": outline_map(project_id, plan_id),
+                "constraints": constraint_map(project_id, plan_id),
+                "modes": task_mode_map(project_id, plan_id),
+                "milestones": milestone_map(project_id, plan_id),
+                # 关键路径标红：一次给全计划的浮动时间，前端不再逐行请求。
+                "metrics": project_float_map(project_id, plan_id),
                 "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
@@ -186,7 +205,10 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
 
         if source.id == target.id:
             return Response({"error": "工作项不能依赖自身"}, status=status.HTTP_400_BAD_REQUEST)
-        if would_create_cycle(source.id, target.id, project_id):
+        # 计划之间彻底隔开：客户计划的行不能被内部计划的行牵着走。
+        if source.plan_id != target.plan_id:
+            return Response({"error": "不能跨计划建立依赖"}, status=status.HTTP_400_BAD_REQUEST)
+        if would_create_cycle(source.id, target.id, project_id, source.plan_id):
             return Response({"error": CYCLE_ERROR_MESSAGE}, status=status.HTTP_400_BAD_REQUEST)
 
         existing = IssueScheduleDependency.objects.filter(
@@ -209,7 +231,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                 # 自动计划模式下，刚连上的这一行要按关系“对齐”到前置：既允许往后推，也允许往前拉到
                 # 约束点（MS Project 的自动排期就是这个行为）。范围只限这条边的后置，
                 # 否则一次建链会把项目里所有能提前的行一起往前压。
-                result = apply_reschedule(project_id, pull_issue_ids=[target.sequence_id])
+                result = apply_reschedule(project_id, target.plan_id, pull_issue_ids=[target.sequence_id])
                 batch_id = record_batch(
                     project_id,
                     "dependency_create",
@@ -268,7 +290,9 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
                 dependency.relation_type = relation_type
                 dependency.lag_days = lag_days
                 dependency.save(update_fields=["relation_type", "lag_days", "updated_at"])
-                result = apply_reschedule(project_id, pull_issue_ids=[dependency.target_issue.sequence_id])
+                result = apply_reschedule(
+                    project_id, dependency.target_issue.plan_id, pull_issue_ids=[dependency.target_issue.sequence_id]
+                )
                 batch_id = record_batch(
                     project_id,
                     "dependency_update",
@@ -331,7 +355,7 @@ class IssuePredecessorsEndpoint(BaseAPIView):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id, issue_id):
         issue = self._get_issue(slug, project_id, issue_id)
-        expressions = dependency_map(project_id)
+        expressions = dependency_map(project_id, issue.plan_id)
         return Response({"expression": expressions.get(issue.sequence_id, "")}, status=status.HTTP_200_OK)
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
@@ -354,18 +378,21 @@ class IssuePredecessorsEndpoint(BaseAPIView):
         sources = {
             source.sequence_id: source
             for source in Issue.objects.filter(
-                project_id=project_id, sequence_id__in=sequence_ids, archived_at__isnull=True
+                project_id=project_id,
+                plan_id=issue.plan_id,
+                sequence_id__in=sequence_ids,
+                archived_at__isnull=True,
             )
         }
         missing = sequence_ids - set(sources)
         if missing:
             return Response(
-                {"error": f"工作项 {sorted(missing)} 不在当前项目中"},
+                {"error": f"工作项 {sorted(missing)} 不在当前计划中"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         for predecessor in predecessors:
-            if would_create_cycle(sources[predecessor.sequence_id].id, issue.id, project_id):
+            if would_create_cycle(sources[predecessor.sequence_id].id, issue.id, project_id, issue.plan_id):
                 return Response({"error": CYCLE_ERROR_MESSAGE}, status=status.HTTP_400_BAD_REQUEST)
 
         previous = [
@@ -380,7 +407,8 @@ class IssuePredecessorsEndpoint(BaseAPIView):
                 created = save_expression(issue, predecessors)
                 result = apply_reschedule(
                     project_id,
-                    # 左栏写下的前置关系同样是「连上就对齐」：只允许拉早这一行（后置），别把全项目一起压。
+                    issue.plan_id,
+                    # 左栏写下的前置关系同样是「连上就对齐」：只允许拉早这一行（后置），别把全计划一起压。
                     pull_issue_ids=[issue.sequence_id],
                 )
                 batch_id = record_batch(
@@ -487,7 +515,7 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
             {
                 "constraint": constraint,
                 "anchor": issue.start_date.isoformat() if issue.start_date else None,
-                "constraints": constraint_map(project_id),
+                "constraints": constraint_map(project_id, issue.plan_id),
                 "batch_id": str(batch_id),
                 "version": version,
             },
@@ -560,7 +588,7 @@ class IssuePlanTaskModeEndpoint(BaseAPIView):
         return Response(
             {
                 "task_mode": mode,
-                "modes": task_mode_map(project_id),
+                "modes": task_mode_map(project_id, issue.plan_id),
                 "batch_id": str(batch_id),
                 "version": version,
             },
@@ -651,7 +679,7 @@ class IssuePlanMilestoneEndpoint(BaseAPIView):
         return Response(
             {
                 "is_milestone": raw,
-                "milestones": milestone_map(project_id),
+                "milestones": milestone_map(project_id, issue.plan_id),
                 "batch_id": str(batch_id),
                 "version": version,
             },
@@ -723,7 +751,7 @@ class IssuePlanDurationEndpoint(BaseAPIView):
                 issue.target_date = finish
                 issue.save(update_fields=["target_date", "updated_at"])
                 rollup_parent_chain(issue)
-                result = apply_reschedule(project_id)
+                result = apply_reschedule(project_id, issue.plan_id)
                 result.changes.insert(
                     0,
                     PlanChange(
@@ -808,7 +836,7 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
-        tasks, links, _ = load_plan(project_id)
+        tasks, links, _ = load_plan(project_id, request.data.get("plan_id"))
         return Response(
             {
                 "batch_id": str(batch_id),
@@ -871,6 +899,8 @@ class ProjectPlanImportEndpoint(BaseAPIView):
             return Response({"dry_run": True, **summarise(rows)}, status=status.HTTP_200_OK)
 
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
+        # 导入写在当前这一份计划里：客户计划与内部计划各导各的，行不会串。
+        plan = resolve_plan(project_id, _plan_id_from(request))
         parents = build_tree(rows)
         # 责任角色按名字认：Excel 里写了「项目经理」就挂到同名词条上，没这个词条就留空，不新建。
         roles = {
@@ -886,6 +916,7 @@ class ProjectPlanImportEndpoint(BaseAPIView):
                     name=row["name"][:255],
                     project=project,
                     workspace=project.workspace,
+                    plan=plan,
                     plan_task_mode="MANUAL" if row["manual"] else "AUTO",
                     plan_constraint=row["constraint"],
                     is_milestone=row["milestone"],
@@ -927,7 +958,7 @@ class ProjectPlanImportEndpoint(BaseAPIView):
             bump_plan_version(project_id)
 
         # 导入后立刻重算一次：摘要行与手动行之外的日期要按依赖重新对齐。
-        result = apply_reschedule(project_id)
+        result = apply_reschedule(project_id, plan.id if plan else None)
         version = bump_plan_version(project_id)
 
         return Response(
@@ -1029,10 +1060,10 @@ class ProjectPlanHealthEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id):
-        tasks, links, _ = load_plan(project_id)
+        tasks, links, _ = load_plan(project_id, _plan_id_from(request))
         rollup_summaries(tasks)
-        metrics = project_float_map(project_id)
-        outline = outline_map(project_id)
+        metrics = project_float_map(project_id, _plan_id_from(request))
+        outline = outline_map(project_id, _plan_id_from(request))
 
         issues = []
         project_finish = max((task.finish for task in tasks if task.finish), default=None)
@@ -1120,7 +1151,7 @@ class ProjectPlanExportEndpoint(BaseAPIView):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def get(self, request, slug, project_id):
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
-        tasks, links, _ = load_plan(project_id)
+        tasks, links, _ = load_plan(project_id, _plan_id_from(request))
         calendar = build_working_calendar(project_id)
         # 导出前按子项重算摘要行：父行日期不能停在旧值上（P2-4）。
         rollup_summaries(tasks)
@@ -1155,12 +1186,13 @@ class ProjectPlanRecalculateEndpoint(BaseAPIView):
             allow_pull = pull_value.strip().lower() in ("1", "true", "yes", "on")
         else:
             allow_pull = bool(pull_value)
-        tasks, links, _ = load_plan(project_id)
+        plan_id = _plan_id_from(request)
+        tasks, links, _ = load_plan(project_id, plan_id)
 
         batch_id = None
         try:
             with transaction.atomic():
-                result = apply_reschedule(project_id, allow_pull=allow_pull)
+                result = apply_reschedule(project_id, plan_id, allow_pull=allow_pull)
                 if result.changes:
                     batch_id = record_batch(
                         project_id,

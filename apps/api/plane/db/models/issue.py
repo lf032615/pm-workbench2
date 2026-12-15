@@ -207,6 +207,16 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         blank=True,
         related_name="issues",
     )
+    # 这份工作项属于哪一份计划（内部 / 客户 / GPM）。计划之间完全隔开：
+    # 客户计划的行不会和内部分享层级、依赖或编号。为 NULL 表示还没归档到计划里，
+    # ``save()`` 会把它挂到项目的默认计划上。
+    plan = models.ForeignKey(
+        "db.ProjectPlan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issues",
+    )
     # 责任角色（单人版替代「指派人」）：这一行归哪类人干，不是某个账号。
     responsible_role = models.ForeignKey(
         "db.ResponsibleRole",
@@ -226,6 +236,7 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
 
     def save(self, *args, **kwargs):
         self._ensure_default_state()
+        self._ensure_default_plan()
         kwargs = self._sync_completed_at(kwargs)
 
         if self._state.adding:
@@ -285,6 +296,21 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
 
             default_state = State.objects.filter(~models.Q(is_triage=True), project=self.project, default=True).first()
             self.state = default_state or State.objects.filter(~models.Q(is_triage=True), project=self.project).first()
+        except ImportError as e:
+            log_exception(e)
+
+    def _ensure_default_plan(self):
+        """计划分层：没指定计划的行落到项目默认计划（内部计划）。
+
+        不这么做，任何绕过甘特新建的工作项都会成为"没有计划的行"，在按计划过滤的视图里直接消失。
+        """
+
+        if self.plan_id is not None or self.project_id is None:
+            return
+        try:
+            from .plan import ensure_default_plan
+
+            self.plan = ensure_default_plan(self.project_id, self.workspace_id)
         except ImportError as e:
             log_exception(e)
 

@@ -8,6 +8,7 @@ export * from "./activity";
 export * from "./calendar";
 export * from "./overview";
 export * from "./plan";
+export * from "./plan-scope";
 export * from "./project_filters";
 export * from "./projects";
 export * from "./project_link";
