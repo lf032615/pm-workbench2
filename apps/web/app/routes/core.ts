@@ -65,10 +65,7 @@ export const coreRoutes: RouteConfigEntry[] = [
           route(":workspaceSlug/browse/:workItem", "./(all)/[workspaceSlug]/(projects)/browse/[workItem]/page.tsx"),
         ]),
 
-        // Drafts
-        layout("./(all)/[workspaceSlug]/(projects)/drafts/layout.tsx", [
-          route(":workspaceSlug/drafts", "./(all)/[workspaceSlug]/(projects)/drafts/page.tsx"),
-        ]),
+        // 草稿（drafts）已从产品面下架：单人版没有提交—审核流程，工作项直接建在项目里。
 
         // Stickies
         layout("./(all)/[workspaceSlug]/(projects)/stickies/layout.tsx", [

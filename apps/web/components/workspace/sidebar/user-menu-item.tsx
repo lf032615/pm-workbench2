@@ -26,11 +26,12 @@ export interface SidebarUserMenuItemProps {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     Icon: any;
   };
-  draftIssueCount: number;
+  /** 草稿已下架，这个计数只做兼容保留：0 时不再隐藏任何入口。 */
+  draftIssueCount?: number;
 }
 
 export const SidebarUserMenuItem = observer(function SidebarUserMenuItem(props: SidebarUserMenuItemProps) {
-  const { item, draftIssueCount } = props;
+  const { item } = props;
   // nextjs hooks
   const { workspaceSlug } = useParams();
   const pathname = usePathname();
@@ -41,8 +42,6 @@ export const SidebarUserMenuItem = observer(function SidebarUserMenuItem(props: 
   const { toggleSidebar } = useAppTheme();
 
   const isActive = pathname === item.href;
-
-  if (item.key === "drafts" && draftIssueCount === 0) return null;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if (!allowPermissions(item.access as any, EUserPermissionsLevel.WORKSPACE, workspaceSlug.toString())) return null;

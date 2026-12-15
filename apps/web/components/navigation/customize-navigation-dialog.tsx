@@ -64,7 +64,7 @@ type TWorkspaceNavigationItem = {
 const PERSONAL_ITEMS: Array<{ key: TPersonalNavigationItemKey; labelTranslationKey: string }> = [
   { key: "stickies", labelTranslationKey: "sidebar.stickies" },
   { key: "your_work", labelTranslationKey: "sidebar.your_work" },
-  { key: "drafts", labelTranslationKey: "drafts" },
+  // 草稿已下架，不再出现在「自定义导航」里。
 ];
 
 function NavigationSection(props: { title: string; children: ReactNode }) {

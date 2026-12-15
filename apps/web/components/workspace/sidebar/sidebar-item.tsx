@@ -57,7 +57,6 @@ export const SidebarItemBase = observer(function SidebarItemBase({
     "projects",
     "your_work",
     "stickies",
-    "drafts",
     ...(additionalStaticItems || []),
   ];
   const slug = workspaceSlug?.toString() || "";

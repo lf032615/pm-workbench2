@@ -9,7 +9,7 @@ import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
 import { PiChatLogo } from "@plane/blocks/icons";
-import { DraftsOutline, HomeOutline } from "@makeplane/propel/icons";
+import { HomeOutline } from "@makeplane/propel/icons";
 import { EUserWorkspaceRoles } from "@plane/types";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
@@ -22,6 +22,7 @@ export const SidebarUserMenu = observer(function SidebarUserMenu() {
   // store hooks
   const { workspaceUserInfo } = useUserPermissions();
 
+  // 草稿已下架（单人版没有提交—审核流程），这里不再挂 drafts 入口。
   const SIDEBAR_USER_MENU_ITEMS = [
     {
       key: "home",
@@ -29,13 +30,6 @@ export const SidebarUserMenu = observer(function SidebarUserMenu() {
       href: `/${workspaceSlug.toString()}/`,
       access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER, EUserWorkspaceRoles.GUEST],
       Icon: HomeOutline,
-    },
-    {
-      key: "drafts",
-      labelTranslationKey: "sidebar.drafts",
-      href: `/${workspaceSlug.toString()}/drafts/`,
-      access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
-      Icon: DraftsOutline,
     },
     {
       key: "pi-chat",

@@ -283,6 +283,7 @@ export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS: Record<string, IWorkspac
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, url: string) => pathname.includes(url),
   },
+  // 草稿已下架：入口、路由、页面都撤掉了，这条常量保留只为兼容老的导航偏好数据。
   projects: {
     key: "projects",
     labelTranslationKey: "projects",

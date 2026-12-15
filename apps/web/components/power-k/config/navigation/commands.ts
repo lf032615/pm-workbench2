@@ -10,7 +10,6 @@ import {
   BarOutline,
   CyclesOutline,
   DocumentationOutline,
-  EditOutline,
   HomeOutline,
   InboxOutline,
   ModuleOutline,
@@ -42,7 +41,6 @@ export type TPowerKNavigationCommandKeys =
   | "nav_created_workspace_work_items"
   | "nav_subscribed_workspace_work_items"
   | "nav_workspace_analytics"
-  | "nav_workspace_drafts"
   | "nav_workspace_archives"
   | "open_workspace_setting"
   | "nav_workspace_settings"
@@ -233,18 +231,6 @@ export const usePowerKNavigationCommandsRecord = (): Record<TPowerKNavigationCom
       icon: BarOutline,
       keySequence: "ga",
       action: (ctx) => handlePowerKNavigate(ctx, [ctx.params.workspaceSlug?.toString(), "analytics", "overview"]),
-      isEnabled: (ctx) => baseWorkspaceConditions(ctx) && hasWorkspaceMemberLevelPermissions(ctx),
-      isVisible: (ctx) => baseWorkspaceConditions(ctx) && hasWorkspaceMemberLevelPermissions(ctx),
-      closeOnSelect: true,
-    },
-    nav_workspace_drafts: {
-      id: "nav_workspace_drafts",
-      type: "action",
-      group: "navigation",
-      i18n_title: "power_k.navigation_actions.nav_workspace_drafts",
-      icon: EditOutline,
-      keySequence: "gj",
-      action: (ctx) => handlePowerKNavigate(ctx, [ctx.params.workspaceSlug?.toString(), "drafts"]),
       isEnabled: (ctx) => baseWorkspaceConditions(ctx) && hasWorkspaceMemberLevelPermissions(ctx),
       isVisible: (ctx) => baseWorkspaceConditions(ctx) && hasWorkspaceMemberLevelPermissions(ctx),
       closeOnSelect: true,
