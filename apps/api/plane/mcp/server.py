@@ -352,9 +352,16 @@ def _tool_set_dates(token, args):
         return _tool_error(f"改日期失败（{status_code}）：{json.dumps(data, ensure_ascii=False, default=str)}")
 
     # 和界面拖动一致：先写日期，再让引擎按依赖把后继推到合法位置。
-    recalculated = _call_api(token.user, "post", f"{base}/plan/recalculate/", {"pull": False})
-    issue = Issue.objects.filter(pk=issue_id).select_related("responsible_role").first()
-    result = {"issue": _serialise_issue(issue) if issue else data}
+    # 必须带这一行所属的计划：项目有多份计划（内部/客户/GPM）时不带就会重算默认的内部计划。
+    issues = list(Issue.objects.filter(pk=issue_id).select_related("responsible_role"))
+    row = issues[0] if issues else None
+    recalc_payload = {"pull": False}
+    if row is not None and row.plan_id:
+        recalc_payload["plan_id"] = str(row.plan_id)
+    recalculated = _call_api(token.user, "post", f"{base}/plan/recalculate/", recalc_payload)
+    # 重算可能把这一行的完成日往后推，回读一次再序列化，别把旧日期回给外部 AI。
+    fresh = Issue.objects.filter(pk=issue_id).select_related("responsible_role").first()
+    result = {"issue": _serialise_issue(fresh) if fresh else data}
     if recalculated[0] < 400:
         result["reschedule"] = recalculated[1]
     else:
