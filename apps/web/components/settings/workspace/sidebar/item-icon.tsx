@@ -12,6 +12,7 @@ import {
   IntegrationsOutline,
   LabelsOutline,
   MembersOutline,
+  UserCogOutline,
   WebhooksOutline,
 } from "@makeplane/propel/icons";
 // plane imports
@@ -21,6 +22,7 @@ import type { TWorkspaceSettingsTabs } from "@plane/types";
 export const WORKSPACE_SETTINGS_ICONS: Record<TWorkspaceSettingsTabs, IconGlyph | React.FC<ISvgIcons>> = {
   general: BuildingOutline,
   members: MembersOutline,
+  roles: UserCogOutline,
   export: ExportOutline,
   webhooks: WebhooksOutline,
   imports: ImportsOutline,

@@ -40,6 +40,21 @@
           }
         }
       },
+      "roles": {
+        "title": "Responsible roles",
+        "description": "A name and a job title, not an account. A work item's owner points here to answer \"which kind of person does this row\".",
+        "name": "Name",
+        "position": "Job title",
+        "empty": "No responsible roles yet. Add a few job titles so work items can pick one.",
+        "add": "Add role",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "deactivate": "Deactivate",
+        "activate": "Activate",
+        "inactive": "Inactive"
+      },
       "members": {
         "title": "Members",
         "add_member": "Add member",

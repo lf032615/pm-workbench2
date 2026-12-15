@@ -50,6 +50,7 @@ from .issue import (
 )
 from .module import Module, ModuleIssue, ModuleLink, ModuleMember, ModuleUserProperties
 from .plan import IssueCustomField, IssueCustomFieldValue, IssueScheduleDependency, PlanChangeBatch, PlanColumnPreference
+from .role import ResponsibleRole
 from .notification import EmailNotificationLog, Notification, UserNotificationPreference
 from .page import Page, PageLabel, PageLog, ProjectPage, PageVersion
 from .project import (

@@ -40,6 +40,21 @@
           }
         }
       },
+      "roles": {
+        "title": "Responsible roles",
+        "description": "A name and a job title, not an account. A work item's owner points here.",
+        "name": "Name",
+        "position": "Job title",
+        "empty": "No responsible roles yet.",
+        "add": "Add role",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "deactivate": "Deactivate",
+        "activate": "Activate",
+        "inactive": "Inactive"
+      },
       "members": {
         "title": "Thành viên",
         "add_member": "Thêm thành viên",

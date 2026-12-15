@@ -15,6 +15,7 @@ export * from "./command-palette";
 export * from "./common";
 export * from "./cycle";
 export * from "./customer";
+export * from "./role";
 export * from "./template";
 export * from "./template";
 export * from "./wiki";

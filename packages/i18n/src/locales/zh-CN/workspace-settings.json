@@ -40,6 +40,21 @@
           }
         }
       },
+      "roles": {
+        "title": "责任角色",
+        "description": "只有名字和岗位，不绑账号：工作项的责任人指向这里，用来回答「这一行归哪类人干」。",
+        "name": "名字",
+        "position": "岗位",
+        "empty": "还没有责任角色。先加几个岗位，工作项的责任人就能选了。",
+        "add": "新增角色",
+        "save": "保存",
+        "cancel": "取消",
+        "delete": "删除",
+        "edit": "编辑",
+        "deactivate": "停用",
+        "activate": "启用",
+        "inactive": "已停用"
+      },
       "members": {
         "title": "成员",
         "add_member": "添加成员",

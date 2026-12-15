@@ -207,6 +207,14 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
         blank=True,
         related_name="issues",
     )
+    # 责任角色（单人版替代「指派人」）：这一行归哪类人干，不是某个账号。
+    responsible_role = models.ForeignKey(
+        "db.ResponsibleRole",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issues",
+    )
 
     issue_objects = IssueManager()
 

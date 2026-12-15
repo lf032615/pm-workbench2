@@ -13,6 +13,7 @@ export type TProfileSettingsTabs = "general" | "preferences" | "security" | "api
 export type TWorkspaceSettingsTabs =
   | "general"
   | "members"
+  | "roles"
   | "export"
   | "webhooks"
   | "imports"

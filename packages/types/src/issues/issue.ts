@@ -71,6 +71,8 @@ export type TBaseIssue = {
   is_milestone?: boolean;
   /** Release (shippable version) this work item is planned into; null means unassigned */
   release_id?: string | null;
+  /** 责任角色（单人版替代指派人）：这一行归哪类人干；null 表示未指定 */
+  responsible_role_id?: string | null;
 
   created_at: string;
   updated_at: string;

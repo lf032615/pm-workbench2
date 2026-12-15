@@ -288,6 +288,11 @@ export const coreRoutes: RouteConfigEntry[] = [
             ":workspaceSlug/settings/members",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/members/page.tsx"
           ),
+          // Responsible roles: 单人版替代成员的责任角色列表（名字 + 岗位，不绑账号）
+          route(
+            ":workspaceSlug/settings/roles",
+            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/roles/page.tsx"
+          ),
           route(
             ":workspaceSlug/settings/exports",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/exports/page.tsx"

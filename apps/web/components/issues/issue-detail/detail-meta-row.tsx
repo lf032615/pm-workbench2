@@ -11,9 +11,9 @@ import { DateSelect } from "@plane/blocks/property-select";
 import { useTranslation } from "@plane/i18n";
 import { getDate, getIssueDueDateClassName, renderFormattedPayloadDate } from "@plane/utils";
 // components
-import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
 import { StateSelect } from "@/components/dropdowns/state/state-select";
+import { ResponsibleRoleSelect } from "@/components/issues/responsible-role-select";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -86,17 +86,16 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
         <PropertyDivider />
 
         <div className="flex w-full items-center px-1">
-          <MemberSelect
-            testId="work-item-assignee-select"
-            value={issue.assignee_ids ?? []}
-            onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { assignee_ids: val })}
+          {/* 单人版：责任人指向「责任角色」（名字+岗位），不再指向账号 */}
+          <ResponsibleRoleSelect
+            workspaceSlug={workspaceSlug}
+            value={issue.responsible_role_id ?? null}
             disabled={disabled}
-            projectId={projectId}
-            placeholder={t("issue.add.assignee")}
-            multiple
-            variant="select-ghost-lg"
-            multipleLabel={(count) => t("issue.assignee_count", { count })}
-            tooltip={{ heading: t("common.assignees") }}
+            onChange={(roleId) =>
+              issueOperations.update(workspaceSlug, projectId, issueId, {
+                responsible_role_id: roleId,
+              })
+            }
           />
         </div>
 

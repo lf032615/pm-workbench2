@@ -47,6 +47,7 @@ from plane.db.models import (
     ProjectCalendar,
     Milestone,
     Release,
+    ResponsibleRole,
 )
 from plane.utils.content_validator import (
     validate_html_content,
@@ -124,6 +125,13 @@ class IssueCreateSerializer(BaseSerializer):
         required=False,
         allow_null=True,
     )
+    # 责任角色：单人版替代指派人的那一个字段，写 `<relation>_id` 与上面几个保持一致
+    responsible_role_id = serializers.PrimaryKeyRelatedField(
+        source="responsible_role",
+        queryset=ResponsibleRole.objects.all(),
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Issue
@@ -148,6 +156,7 @@ class IssueCreateSerializer(BaseSerializer):
         # ... and the same for milestone/release, whose `_id` fields are declared above
         fields.pop("milestone", None)
         fields.pop("release", None)
+        fields.pop("responsible_role", None)
         # is_draft is set when a work item is created, not changed afterwards.
         if self.instance is not None:
             fields["is_draft"].read_only = True
@@ -176,10 +185,10 @@ class IssueCreateSerializer(BaseSerializer):
         # 直接写会立刻被重算覆盖，所以在这里就拒掉并说明原因。
         if self.instance is not None and {"start_date", "target_date"} & set(attrs.keys()):
             is_manual = (getattr(self.instance, "plan_task_mode", None) or "AUTO") == "MANUAL"
-            if not is_manual and Issue.objects.filter(
-                parent_id=self.instance.id, archived_at__isnull=True
-            ).exists():
-                raise serializers.ValidationError({"error": "这是汇总行，日期由子项汇总；请改子项的日期，或把它改成手动计划"})
+            if not is_manual and Issue.objects.filter(parent_id=self.instance.id, archived_at__isnull=True).exists():
+                raise serializers.ValidationError(
+                    {"error": "这是汇总行，日期由子项汇总；请改子项的日期，或把它改成手动计划"}
+                )
 
         # A milestone or release must belong to the same project as the work item (no cross-project IDs)
         project_id = self.context.get("project_id")
@@ -880,6 +889,7 @@ class IssueSerializer(DynamicBaseSerializer):
             "is_milestone",
             "milestone_id",
             "release_id",
+            "responsible_role_id",
             "label_ids",
             "assignee_ids",
             "sub_issues_count",
@@ -939,6 +949,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "is_milestone": instance.is_milestone,
             "milestone_id": instance.milestone_id,
             "release_id": instance.release_id,
+            "responsible_role_id": instance.responsible_role_id,
             "created_at": instance.created_at,
             "updated_at": instance.updated_at,
             "created_by": instance.created_by_id,
