@@ -49,6 +49,65 @@ export interface IPlanChange {
   reason: string;
 }
 
+/** 批次里的一条日期改动，供「变更记录」抽屉按行展示。 */
+export interface IPlanBatchDateEntry {
+  kind: "dates";
+  sequence_id: number | null;
+  name: string;
+  old_start: string | null;
+  old_finish: string | null;
+  new_start: string | null;
+  new_finish: string | null;
+}
+
+/** 批次里的一条开关改动（约束 / 计划模式 / 里程碑）。 */
+export interface IPlanBatchFieldEntry {
+  kind: "field";
+  sequence_id: number | null;
+  name: string;
+  field: string;
+  before: string | boolean | null;
+  after: string | boolean | null;
+}
+
+export interface IPlanBatch {
+  batch_id: string;
+  kind: string;
+  created_at: string | null;
+  created_by: string | null;
+  undone: boolean;
+  entries: (IPlanBatchDateEntry | IPlanBatchFieldEntry)[];
+  added_edges: number;
+  removed_edges: number;
+}
+
+export interface IPlanBatchListResponse {
+  batches: IPlanBatch[];
+  version: number;
+}
+
+/** 计划体检的一条：哪一行、多严重、什么病、怎么修。 */
+export interface IPlanHealthIssue {
+  sequence_id: number | null;
+  name: string;
+  wbs: string;
+  level: "error" | "warning";
+  code: string;
+  message: string;
+}
+
+export interface IPlanHealthResponse {
+  issues: IPlanHealthIssue[];
+  summary: {
+    tasks: number;
+    links: number;
+    critical: number;
+    errors: number;
+    warnings: number;
+  };
+  version: number;
+}
+
 /** 一条关系冲突：哪一行、为什么、以及要标红的哪条连线。 */
 export interface IPlanConflict {
   task_id: number;

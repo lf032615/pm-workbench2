@@ -7,6 +7,7 @@
 // plane imports
 import { API_BASE_URL } from "@plane/constants";
 import type {
+  IPlanBatchListResponse,
   IPlanChange,
   IPlanColumn,
   IPlanColumnListResponse,
@@ -18,6 +19,7 @@ import type {
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
   IPlanDurationResult,
+  IPlanHealthResponse,
   IPlanMetrics,
   IPlanMilestoneResult,
   IPlanPredecessorResult,
@@ -201,6 +203,25 @@ export class ProjectPlanService extends APIService {
       plan_version: options.planVersion,
       pull: options.pull ?? false,
     })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getBatches(
+    workspaceSlug: string,
+    projectId: string
+  ): Promise<IPlanBatchListResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/batches/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getHealth(workspaceSlug: string, projectId: string): Promise<IPlanHealthResponse> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/health/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

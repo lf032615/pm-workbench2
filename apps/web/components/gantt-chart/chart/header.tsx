@@ -25,6 +25,8 @@ import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
 import { MIN_CALENDAR_DAY_WIDTH } from "../blocks/bar-calendar-segments";
 import { GANTT_BREADCRUMBS_HEIGHT } from "../constants";
+import { PlanHistoryDrawer } from "./plan-history-drawer";
+import { PlanHealthDrawer } from "./plan-health-drawer";
 
 type Props = {
   blockIds: string[];
@@ -56,6 +58,8 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const { workspaceSlug, projectId } = useParams();
   // states
   const [isExporting, setIsExporting] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isHealthOpen, setIsHealthOpen] = useState(false);
   // chart hook
   const { currentView, currentViewData } = useTimeLineChartStore();
   // day-level shading only reads as days from the month view up, so the key follows the same rule
@@ -122,6 +126,29 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
           </TabsList>
         </Tabs>
       </div>
+
+      {showPlanActions && (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label="变更记录"
+            onClick={() => setIsHistoryOpen(true)}
+          />
+          <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label="计划体检"
+            onClick={() => setIsHealthOpen(true)}
+          />
+          <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
+        </>
+      )}
 
       {showPlanActions && (
         <Button

@@ -21,6 +21,7 @@ import { ProjectOverviewActivity } from "@/components/project/overview/activity"
 import { ProjectOverviewAttachments } from "@/components/project/overview/attachments";
 import { ProjectOverviewAttention } from "@/components/project/overview/attention";
 import { ProjectOverviewLinks } from "@/components/project/overview/links";
+import { ProjectOverviewPlanHealth } from "@/components/project/overview/plan-health";
 import { ProjectOverviewProperties } from "@/components/project/overview/properties";
 import { ProjectOverviewStatus } from "@/components/project/overview/status";
 import { ProjectOverviewUpdates } from "@/components/project/overview/updates";
@@ -102,6 +103,7 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               onChanged={() => mutate()}
             />
             <ProjectOverviewAttention workspaceSlug={workspaceSlugString!} attention={overview.attention} />
+            <ProjectOverviewPlanHealth workspaceSlug={workspaceSlugString!} projectId={project.id} />
             <ProjectOverviewActivity workspaceSlug={workspaceSlugString!} activity={overview.activity} />
             <ProjectOverviewLinks
               workspaceSlug={workspaceSlugString!}

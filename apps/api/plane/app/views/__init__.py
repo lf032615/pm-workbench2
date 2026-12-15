@@ -289,6 +289,8 @@ from .plan.base import (
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,
     ProjectPlanExportEndpoint,
+    ProjectPlanBatchesEndpoint,
+    ProjectPlanHealthEndpoint,
     ProjectPlanRecalculateEndpoint,
     ProjectPlanUndoEndpoint,
 )

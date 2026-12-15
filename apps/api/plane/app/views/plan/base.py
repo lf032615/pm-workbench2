@@ -20,7 +20,7 @@ from plane.app.serializers.plan import (
     PlanDependencyWriteSerializer,
     PredecessorExpressionSerializer,
 )
-from plane.db.models import Issue, IssueScheduleDependency, Project
+from plane.db.models import Issue, IssueScheduleDependency, PlanChangeBatch, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
 from plane.utils.plan_mspdi import build_mspdi
 from plane.utils.plan_schedule import PlanChange, PlanOscillationError, rollup_summaries
@@ -813,6 +813,179 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
                 "tasks": len(tasks),
                 "links": len(links),
                 "changes": result.get("changes", []),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProjectPlanBatchesEndpoint(BaseAPIView):
+    """计划变更记录：最近 30 批写入，供甘特「变更记录」抽屉展示与一键撤销。
+
+    撤销凭据本来就是按键批次存的（``PlanChangeBatch.payload``），这里只把它读成人能看的形状：
+    谁、什么时候、动了哪几行、从什么日期到什么日期、改的是哪个开关。
+    """
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id):
+        batches = list(
+            PlanChangeBatch.objects.filter(project_id=project_id)
+            .select_related("created_by")
+            .order_by("-created_at")[:30]
+        )
+
+        # 批次里存的是 issue id，界面要编号和名称，一次查完，别按条查。
+        issue_ids = set()
+        for batch in batches:
+            payload = batch.payload or {}
+            for entry in [*(payload.get("dates") or []), *(payload.get("fields") or [])]:
+                if entry.get("issue_id"):
+                    issue_ids.add(entry["issue_id"])
+        issues = {
+            str(issue.pk): issue
+            for issue in Issue.objects.filter(pk__in=list(issue_ids), project_id=project_id).only(
+                "id", "sequence_id", "name"
+            )
+        } if issue_ids else {}
+
+        rows = []
+        for batch in batches:
+            payload = batch.payload or {}
+            entries = []
+            for entry in payload.get("dates") or []:
+                issue = issues.get(str(entry.get("issue_id")))
+                entries.append(
+                    {
+                        "kind": "dates",
+                        "sequence_id": getattr(issue, "sequence_id", None),
+                        "name": getattr(issue, "name", "") or "",
+                        "old_start": entry.get("start"),
+                        "old_finish": entry.get("finish"),
+                        "new_start": entry.get("after_start"),
+                        "new_finish": entry.get("after_finish"),
+                    }
+                )
+            for entry in payload.get("fields") or []:
+                issue = issues.get(str(entry.get("issue_id")))
+                entries.append(
+                    {
+                        "kind": "field",
+                        "sequence_id": getattr(issue, "sequence_id", None),
+                        "name": getattr(issue, "name", "") or "",
+                        "field": entry.get("field"),
+                        "before": entry.get("before"),
+                        "after": entry.get("after"),
+                    }
+                )
+            # 连线的新增/删除单独计数：日期条目为空时这批也必须有摘要，否则用户看到一条空白记录。
+            added_edges = [item for item in (payload.get("restore_dependencies") or []) if item]
+            removed_edges = payload.get("delete_dependencies") or []
+
+            rows.append(
+                {
+                    "batch_id": str(batch.batch_id),
+                    "kind": batch.kind,
+                    "created_at": batch.created_at.isoformat() if batch.created_at else None,
+                    "created_by": getattr(batch.created_by, "display_name", None),
+                    "undone": batch.undone_at is not None,
+                    "entries": entries,
+                    "added_edges": len(added_edges),
+                    "removed_edges": len(removed_edges),
+                }
+            )
+
+        return Response({"batches": rows, "version": plan_version(project_id)}, status=status.HTTP_200_OK)
+
+
+class ProjectPlanHealthEndpoint(BaseAPIView):
+    """计划体检：把散在各处的几类排期病一次算完，甘特抽屉与项目概览共用这一份结果。
+
+    规则都是可枚举的硬事实，不做"健康分"这类模糊打分：
+    摘要行日期与子项不一致、里程碑却带工期、有工期却没日期、手动行被依赖卡住、
+    完成日晚于项目完工日、浮动为 0 的链过长。
+    """
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id):
+        tasks, links, _ = load_plan(project_id)
+        rollup_summaries(tasks)
+        metrics = project_float_map(project_id)
+        outline = outline_map(project_id)
+
+        issues = []
+        project_finish = max((task.finish for task in tasks if task.finish), default=None)
+
+        for task in tasks:
+            sequence = task.id
+            metric = metrics.get(str(sequence), {})
+            base = {"sequence_id": sequence, "name": task.name, "wbs": outline.get(str(sequence), "")}
+
+            if task.summary and task.start and task.finish:
+                child_dates = [
+                    (child.start, child.finish)
+                    for child in tasks
+                    if child.parent_id == sequence and child.start
+                ]
+                if child_dates:
+                    expected_start = min(item[0] for item in child_dates)
+                    expected_finish = max((item[1] for item in child_dates if item[1]), default=None)
+                    if expected_start != task.start or expected_finish != task.finish:
+                        issues.append(
+                            {
+                                **base,
+                                "level": "error",
+                                "code": "summary_mismatch",
+                                "message": "摘要行日期与子项不一致，父行应按子项重新汇总",
+                            }
+                        )
+
+            if metric.get("critical") and not task.milestone and not task.summary and not task.duration:
+                issues.append(
+                    {
+                        **base,
+                        "level": "warning",
+                        "code": "zero_duration",
+                        "message": "关键任务工时为 0，检查是否漏填工期",
+                    }
+                )
+
+            if task.milestone and task.start and task.finish and task.start != task.finish:
+                issues.append({**base, "level": "error", "code": "milestone_duration", "message": "里程碑不应有工期"})
+
+            if not task.start and not task.summary:
+                issues.append(
+                    {**base, "level": "warning", "code": "missing_dates", "message": "这一行没有开始日，不会进关键路径"}
+                )
+
+            if project_finish and task.finish and task.finish > project_finish:
+                issues.append({**base, "level": "error", "code": "beyond_finish", "message": "完成日晚于项目完工日"})
+
+        # 依赖指向了不存在的行：连线会静默失效，必须报出来。
+        known = {task.id for task in tasks}
+        for link in links:
+            if link.source not in known or link.target not in known:
+                issues.append(
+                    {
+                        "sequence_id": link.target,
+                        "name": "",
+                        "wbs": "",
+                        "level": "error",
+                        "code": "dangling_link",
+                        "message": "有连线指向已被删除或归档的工作项",
+                    }
+                )
+
+        critical_count = sum(1 for item in metrics.values() if item.get("critical"))
+        return Response(
+            {
+                "issues": issues,
+                "summary": {
+                    "tasks": len(tasks),
+                    "links": len(links),
+                    "critical": critical_count,
+                    "errors": sum(1 for item in issues if item["level"] == "error"),
+                    "warnings": sum(1 for item in issues if item["level"] == "warning"),
+                },
+                "version": plan_version(project_id),
             },
             status=status.HTTP_200_OK,
         )

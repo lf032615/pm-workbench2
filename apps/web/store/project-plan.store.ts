@@ -9,6 +9,7 @@ import { action, makeObservable, observable, runInAction } from "mobx";
 import type {
   IPlanChange,
   IPlanColumn,
+  IPlanBatch,
   IPlanConflict,
   IPlanConstraintResult,
   IPlanCustomField,
@@ -17,6 +18,7 @@ import type {
   IPlanDependencyUpdatePayload,
   IPlanDependencyWriteResult,
   IPlanDurationResult,
+  IPlanHealthResponse,
   IPlanMilestoneResult,
   IPlanPredecessorResult,
   IPlanResult,
@@ -49,6 +51,11 @@ type TProjectPlanState = {
   metrics: TPlanFloatMap;
   /** 最近一次写入产生的冲突：左栏红字与红色虚线都读这里。 */
   conflicts: IPlanConflict[];
+  /** 变更记录抽屉：最近 30 批写入，倒序。 */
+  batches: IPlanBatch[];
+  batchesLoaded: boolean;
+  /** 计划体检：甘特抽屉与项目概览卡片共用这份结果。 */
+  health: IPlanHealthResponse | null;
   /** Optimistic-lock token: every write is checked against the version the client last saw. */
   version: number;
   /** ClickUp 式字段库：项目自定义字段定义。 */
@@ -71,6 +78,9 @@ const emptyState = (): TProjectPlanState => ({
   metrics: {},
   conflicts: [],
   version: 0,
+  batches: [],
+  batchesLoaded: false,
+  health: null,
   fields: [],
   fieldValues: {},
   columns: [],
@@ -164,6 +174,10 @@ export interface IPlanStore {
   setPlanVersion: (projectId: string, version: number) => void;
   recalculate: (workspaceSlug: string, projectId: string, pull?: boolean) => Promise<IPlanResult>;
   undoBatch: (workspaceSlug: string, projectId: string, batchId: string) => Promise<void>;
+  getBatches: (projectId: string) => IPlanBatch[];
+  fetchBatches: (workspaceSlug: string, projectId: string, force?: boolean) => Promise<void>;
+  getHealth: (projectId: string) => IPlanHealthResponse | null;
+  fetchHealth: (workspaceSlug: string, projectId: string) => Promise<void>;
   getFields: (projectId: string) => IPlanCustomField[];
   getColumns: (projectId: string) => IPlanColumn[];
   getFieldValue: (projectId: string, issueId: string, fieldId: string) => unknown;
@@ -478,7 +492,32 @@ export class ProjectPlanStore implements IPlanStore {
     // 撤销回滚的日期由后端随响应带回，就地改缓存，别为了几个日期把整页列表重取一遍。
     this.applyChangesToIssues(result.changes as IPlanChange[] | undefined);
     await this.fetchPlan(workspaceSlug, projectId, true);
+    await this.fetchBatches(workspaceSlug, projectId, true);
     this.bumpVersion();
+  };
+
+  getBatches = (projectId: string) => this.planByProject[projectId]?.batches ?? [];
+
+  /** 抽屉打开时才拉：不打开「变更记录」的项目不该多一次请求。 */
+  fetchBatches = async (workspaceSlug: string, projectId: string, force = false) => {
+    const state = this.ensureState(projectId);
+    if (!force && state.batchesLoaded) return;
+    const response = await planService.getBatches(workspaceSlug, projectId);
+    runInAction(() => {
+      const next = this.ensureState(projectId);
+      next.batches = response?.batches ?? [];
+      next.batchesLoaded = true;
+    });
+  };
+
+  getHealth = (projectId: string) => this.planByProject[projectId]?.health ?? null;
+
+  /** 体检不缓存：它读的是当前库里的日期，缓存一份旧的没有意义。 */
+  fetchHealth = async (workspaceSlug: string, projectId: string) => {
+    const response = await planService.getHealth(workspaceSlug, projectId);
+    runInAction(() => {
+      this.ensureState(projectId).health = response ?? null;
+    });
   };
 
   getFields = (projectId: string) => this.planByProject[projectId]?.fields ?? [];

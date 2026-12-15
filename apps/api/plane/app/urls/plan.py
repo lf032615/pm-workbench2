@@ -15,6 +15,8 @@ from plane.app.views import (
     ProjectCustomFieldEndpoint,
     ProjectCustomFieldValuesEndpoint,
     ProjectPlanColumnsEndpoint,
+    ProjectPlanBatchesEndpoint,
+    ProjectPlanHealthEndpoint,
     ProjectPlanDependenciesEndpoint,
     ProjectPlanDependencyDetailEndpoint,
     ProjectPlanExportEndpoint,
@@ -23,6 +25,16 @@ from plane.app.views import (
 )
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/batches/",
+        ProjectPlanBatchesEndpoint.as_view(),
+        name="project-plan-batches",
+    ),
+    path(
+        "workspaces/<str:slug>/projects/<uuid:project_id>/plan/health/",
+        ProjectPlanHealthEndpoint.as_view(),
+        name="project-plan-health",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/plan/dependencies/",
         ProjectPlanDependenciesEndpoint.as_view(),
