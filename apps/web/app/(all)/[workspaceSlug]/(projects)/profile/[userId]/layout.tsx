@@ -14,12 +14,10 @@ import { useTranslation } from "@plane/i18n";
 import { EmptyStateDetailed } from "@plane/blocks/empty-state";
 import { AppHeader } from "@/components/core/app-header";
 import { ContentWrapper } from "@/components/core/content-wrapper";
-import { ProfileSidebar } from "@/components/profile/sidebar";
 // constants
 import { USER_PROFILE_PROJECT_SEGREGATION } from "@plane/constants";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
-import useSize from "@/hooks/use-window-size";
 // local components
 import { UserService } from "@/services/user.service";
 import type { Route } from "./+types/layout";
@@ -41,9 +39,6 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.WORKSPACE
   );
-
-  const windowSize = useSize();
-  const isSmallerScreen = windowSize[0] >= 768;
 
   const { data: userProjectsData } = useSWR(USER_PROFILE_PROJECT_SEGREGATION(workspaceSlug, userId), () =>
     userService.getUserProfileProjectsSegregation(workspaceSlug, userId)
@@ -73,6 +68,8 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
             mobileHeader={isIssuesTab && <ProfileIssuesMobileHeader />}
           />
           <ContentWrapper>
+            {/* 右半边那张个人资料卡（封面/头像/加入时间/时区）已删除：这是「我的工作」，
+                只谈所有项目的任务合集，个人信息属于设置页。 */}
             <div className="flex h-full w-full flex-row md:flex-col md:overflow-hidden">
               <div className="flex w-full flex-col md:h-full md:overflow-hidden">
                 <ProfileNavbar isAuthorized={!!isAuthorized} />
@@ -89,11 +86,9 @@ function UseProfileLayout({ params }: Route.ComponentProps) {
                   />
                 )}
               </div>
-              {!isSmallerScreen && <ProfileSidebar userProjectsData={userProjectsData} />}
             </div>
           </ContentWrapper>
         </div>
-        {isSmallerScreen && <ProfileSidebar userProjectsData={userProjectsData} />}
       </div>
     </>
   );

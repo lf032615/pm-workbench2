@@ -458,8 +458,26 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
             )
 
         with transaction.atomic():
+            previous = issue.plan_constraint or "ASAP"
             issue.plan_constraint = constraint
             issue.save(update_fields=["plan_constraint", "updated_at"])
+            batch_id = record_batch(
+                project_id,
+                "constraint",
+                build_batch_payload(
+                    None,
+                    _issue_map(project_id),
+                    fields=[
+                        {
+                            "issue_id": str(issue.id),
+                            "field": "plan_constraint",
+                            "before": previous,
+                            "after": constraint,
+                        }
+                    ],
+                ),
+                user=request.user,
+            )
             version = bump_plan_version(project_id)
 
         return Response(
@@ -467,6 +485,7 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
                 "constraint": constraint,
                 "anchor": issue.start_date.isoformat() if issue.start_date else None,
                 "constraints": constraint_map(project_id),
+                "batch_id": str(batch_id),
                 "version": version,
             },
             status=status.HTTP_200_OK,
@@ -513,14 +532,33 @@ class IssuePlanTaskModeEndpoint(BaseAPIView):
             return Response({"error": "先填上开始和截止日期，再改成手动计划"}, status=status.HTTP_400_BAD_REQUEST)
 
         with transaction.atomic():
+            previous_mode = issue.plan_task_mode or "AUTO"
             issue.plan_task_mode = mode
             issue.save(update_fields=["plan_task_mode", "updated_at"])
+            batch_id = record_batch(
+                project_id,
+                "task_mode",
+                build_batch_payload(
+                    None,
+                    _issue_map(project_id),
+                    fields=[
+                        {
+                            "issue_id": str(issue.id),
+                            "field": "plan_task_mode",
+                            "before": previous_mode,
+                            "after": mode,
+                        }
+                    ],
+                ),
+                user=request.user,
+            )
             version = bump_plan_version(project_id)
 
         return Response(
             {
                 "task_mode": mode,
                 "modes": task_mode_map(project_id),
+                "batch_id": str(batch_id),
                 "version": version,
             },
             status=status.HTTP_200_OK,
@@ -568,6 +606,8 @@ class IssuePlanMilestoneEndpoint(BaseAPIView):
 
         with transaction.atomic():
             update_fields = ["is_milestone", "updated_at"]
+            previous_milestone = bool(issue.is_milestone)
+            previous_finish = issue.target_date
             issue.is_milestone = raw
             if raw:
                 # 零工期：完成日跟开始日对齐。
@@ -575,12 +615,41 @@ class IssuePlanMilestoneEndpoint(BaseAPIView):
                 update_fields.append("target_date")
             issue.save(update_fields=update_fields)
             rollup_parent_chain(issue)
+            batch_id = record_batch(
+                project_id,
+                "milestone",
+                build_batch_payload(
+                    None,
+                    _issue_map(project_id),
+                    # 标记里程碑会顺手把完成日压到开始日，所以这里要带一条日期记录，
+                    # 否则撤销之后完成日还停在被压过的值上。
+                    dates=[
+                        {
+                            "issue_id": str(issue.id),
+                            "start": issue.start_date.isoformat() if issue.start_date else None,
+                            "finish": previous_finish.isoformat() if previous_finish else None,
+                            "after_start": issue.start_date.isoformat() if issue.start_date else None,
+                            "after_finish": issue.target_date.isoformat() if issue.target_date else None,
+                        }
+                    ],
+                    fields=[
+                        {
+                            "issue_id": str(issue.id),
+                            "field": "is_milestone",
+                            "before": previous_milestone,
+                            "after": raw,
+                        }
+                    ],
+                ),
+                user=request.user,
+            )
             version = bump_plan_version(project_id)
 
         return Response(
             {
                 "is_milestone": raw,
                 "milestones": milestone_map(project_id),
+                "batch_id": str(batch_id),
                 "version": version,
             },
             status=status.HTTP_200_OK,

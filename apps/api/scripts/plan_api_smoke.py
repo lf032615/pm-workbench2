@@ -230,8 +230,22 @@ def main():
         format="json",
     )
     check("PATCH constraint SNET", response.status_code == 200, f"{response.status_code} {response.content[:200]}")
+    constraint_batch = response.data.get("batch_id")
     check(
         "SNET returns the pinned set", (response.data.get("constraints") or {}).get("2") == "SNET", f"{response.data}"
+    )
+
+    # 开关也要能撤销：约束本身不在日期变更里，靠批次里的 fields 记录。
+    response = client.post(
+        f"{base}/batches/{constraint_batch}/undo/",
+        {"plan_version": plan_version_now(client, base)},
+        format="json",
+    )
+    constraint_after_undo = Issue.objects.get(pk=issues[1].id).plan_constraint
+    check(
+        "undo rolls the constraint back to ASAP",
+        response.status_code == 200 and constraint_after_undo == "ASAP",
+        f"{response.status_code} {constraint_after_undo}",
     )
 
     response = client.patch(

@@ -545,20 +545,24 @@ def dependency_snapshot(dependency):
     }
 
 
-def build_batch_payload(result, by_sequence, delete_ids=None, restore=None):
+def build_batch_payload(result, by_sequence, delete_ids=None, restore=None, fields=None, dates=None):
     """Everything needed to put the plan back exactly where it was.
 
     每条记录同时存两套日期：``start``/``finish`` 是写之前的（撤销时写回这两个），
     ``after_start``/``after_finish`` 是写之后的（撤销前拿它跟库里的现值比对，
     不一致说明这批之后有人改过，不能直接盖）。
+
+    ``fields`` 记标量开关（计划约束、任务模式、里程碑标记）：``{issue_id, field, before, after}``。
+    没有它，撤销只回滚日期，把这些开关留在改过的状态。
+    ``dates`` 给那些自己直接写了日期、引擎看不到的接口（例如标记里程碑把完成日压到开始日）。
     """
 
-    dates = []
-    for change in result.changes:
+    entries = list(dates or [])
+    for change in result.changes if result is not None else []:
         issue = by_sequence.get(change.task_id)
         if not issue:
             continue
-        dates.append(
+        entries.append(
             {
                 "issue_id": str(getattr(issue, "id", issue)),
                 "start": change.old_start.isoformat() if change.old_start else None,
@@ -569,9 +573,10 @@ def build_batch_payload(result, by_sequence, delete_ids=None, restore=None):
         )
 
     return {
-        "dates": dates,
+        "dates": entries,
         "delete_dependencies": [str(item) for item in (delete_ids or [])],
         "restore_dependencies": list(restore or []),
+        "fields": list(fields or []),
     }
 
 
@@ -627,6 +632,24 @@ def undo_batch(project_id, batch_id, expected_version=None):
         )
     }
     conflicts = []
+    # 标量开关（约束/任务模式/里程碑）单独比对：日期没漂，开关漂了也一样不能覆盖。
+    field_entries = [entry for entry in payload.get("fields", []) if entry.get("issue_id") and entry.get("field")]
+    if field_entries:
+        for entry in field_entries:
+            issue = Issue.objects.filter(pk=entry["issue_id"], project_id=project_id).first()
+            if issue is None:
+                continue
+            current = getattr(issue, entry["field"], None)
+            if current != entry.get("after"):
+                conflicts.append(
+                    {
+                        "issue_id": str(issue.pk),
+                        "sequence_id": issue.sequence_id,
+                        "field": entry["field"],
+                        "expected": entry.get("after"),
+                        "current": current,
+                    }
+                )
     # 撤销后每一行最终停在哪个日期：前端据此就地改缓存，不必重取整页列表（重取会让甘特闪一下）。
     restored = []
     for entry in date_entries:
@@ -673,6 +696,14 @@ def undo_batch(project_id, batch_id, expected_version=None):
 
         for dependency_id in payload.get("delete_dependencies", []):
             IssueScheduleDependency.objects.filter(pk=dependency_id, project_id=project_id).delete()
+
+        for entry in field_entries:
+            # 只回滚计划域自己的开关（约束/模式/里程碑），白名单挡住任意字段写入。
+            if entry["field"] not in ("plan_constraint", "plan_task_mode", "is_milestone"):
+                continue
+            Issue.objects.filter(pk=entry["issue_id"], project_id=project_id).update(
+                **{entry["field"]: entry.get("before")}
+            )
 
         for item in payload.get("restore_dependencies", []):
             source_id = item.get("source_issue_id")

@@ -14,11 +14,12 @@ import { ContentWrapper } from "@plane/blocks/layout";
 import { PageHead } from "@/components/core/page-title";
 import { ProfileActivity } from "@/components/profile/overview/activity";
 import { ProfilePriorityDistribution } from "@/components/profile/overview/priority-distribution";
+import { ProfileProjectBreakdown } from "@/components/profile/overview/projects";
 import { ProfileStateDistribution } from "@/components/profile/overview/state-distribution";
 import { ProfileStats } from "@/components/profile/overview/stats";
 import { ProfileWorkload } from "@/components/profile/overview/workload";
 // constants
-import { USER_PROFILE_DATA } from "@plane/constants";
+import { USER_PROFILE_DATA, USER_PROFILE_PROJECT_SEGREGATION } from "@plane/constants";
 // services
 import { UserService } from "@/services/user.service";
 import type { Route } from "./+types/page";
@@ -30,6 +31,9 @@ export default function ProfileOverviewPage({ params }: Route.ComponentProps) {
   const { t } = useTranslation();
   const { data: userProfile } = useSWR(USER_PROFILE_DATA(workspaceSlug, userId), () =>
     userService.getUserProfileData(workspaceSlug, userId)
+  );
+  const { data: userProjectsData } = useSWR(USER_PROFILE_PROJECT_SEGREGATION(workspaceSlug, userId), () =>
+    userService.getUserProfileProjectsSegregation(workspaceSlug, userId)
   );
 
   const stateDistribution: IUserStateDistribution[] = Object.keys(GROUP_CHOICES).map((key) => {
@@ -45,6 +49,7 @@ export default function ProfileOverviewPage({ params }: Route.ComponentProps) {
       <ContentWrapper className="space-y-7">
         <ProfileStats userProfile={userProfile} />
         <ProfileWorkload stateDistribution={stateDistribution} />
+        <ProfileProjectBreakdown userProjectsData={userProjectsData} />
         <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
           <ProfilePriorityDistribution userProfile={userProfile} />
           <ProfileStateDistribution stateDistribution={stateDistribution} userProfile={userProfile} />
