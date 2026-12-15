@@ -36,6 +36,21 @@ from plane.utils.project_calendar import ensure_default_calendar
 # Local imports
 from ..base import BaseViewSet
 
+# 旧模板的 payload.states 里存的是英文默认状态名（默认模板改中文之前生成的）。
+# 应用模板时先按这张表归一，否则英文名比不中中文默认行，会额外多建 5 个英文状态。
+LEGACY_STATE_ALIASES = {
+    "backlog": "待办池",
+    "todo": "待办",
+    "unstarted": "待办",
+    "in progress": "进行中",
+    "started": "进行中",
+    "done": "已完成",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "canceled": "已取消",
+    "triage": "待分流",
+}
+
 
 class WorkspaceTemplateViewSet(BaseViewSet):
     """Workspace level templates. Any member reads them; only admins write them."""
@@ -275,11 +290,16 @@ class WorkspaceTemplateViewSet(BaseViewSet):
             existing_state_names = {state["name"].lower() for state in DEFAULT_STATES}
             next_sequence = 70000
             for row in payload.get("states") or []:
-                if row["name"].lower() in existing_state_names:
-                    skipped["states"].append(row["name"])
+                raw_name = str(row.get("name") or "").strip()
+                if not raw_name:
+                    continue
+                # 旧模板的英文名先归一成中文，再与默认行比对
+                name = LEGACY_STATE_ALIASES.get(raw_name.lower(), raw_name)
+                if name.lower() in existing_state_names:
+                    skipped["states"].append(name)
                     continue
                 State.objects.create(
-                    name=row["name"],
+                    name=name,
                     color=row["color"],
                     group=row["group"],
                     project=project,
@@ -287,7 +307,7 @@ class WorkspaceTemplateViewSet(BaseViewSet):
                     sequence=next_sequence,
                     created_by=request.user,
                 )
-                existing_state_names.add(row["name"].lower())
+                existing_state_names.add(name.lower())
                 next_sequence += 500
                 applied["states"] += 1
 

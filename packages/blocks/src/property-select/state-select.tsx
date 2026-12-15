@@ -37,6 +37,13 @@ export type StateSelectProps = {
   onClose?: () => void;
   className?: string;
   /**
+   * Pins a "clear" row to the top of the list, for callers whose field is nullable (e.g. the
+   * gantt sidebar, where a work item may carry no state at all). Emits `""` on pick.
+   */
+  clearable?: boolean;
+  /** Label for that clear row, e.g. "No state". */
+  clearLabel?: string;
+  /**
    * When provided, only states whose id is in this set are shown. Pass `null` (or omit) to show all
    * states — used when workflows are disabled or unavailable.
    */
@@ -50,6 +57,9 @@ export type StateSelectProps = {
   /** Tab order of the trigger, for forms that sequence focus explicitly (e.g. the work item create modal). */
   tabIndex?: number;
 };
+
+/** Id of the clear row: an empty id maps to `null` in every caller (`id || null`). */
+const CLEAR_OPTION_ID = "";
 
 /**
  * Presentational, data-source-agnostic state picker built on the generic single-select `Select`.
@@ -66,6 +76,8 @@ export function StateSelect(props: StateSelectProps) {
     searchPlaceholder = "Search states...",
     onClose,
     className,
+    clearable = false,
+    clearLabel = "No state",
     allowedStateIds = null,
     showIdentifier = false,
     tooltip,
@@ -76,29 +88,33 @@ export function StateSelect(props: StateSelectProps) {
 
   const { variant } = props;
   const shouldFilterStates = allowedStateIds !== null;
+  const clearOption: StateOption = { id: CLEAR_OPTION_ID, name: clearLabel, color: "currentColor", group: "backlog" };
 
   return (
     <Select<StateOption>
       infinite
       getValues={getValues}
       value={value}
-      onChange={onChange}
+      onChange={(id) => onChange(id === CLEAR_OPTION_ID ? "" : id)}
       disabled={disabled}
       placeholder={placeholder}
       searchPlaceholder={searchPlaceholder}
       onClose={onClose}
       pinSelected={false}
+      headerItems={clearable ? [clearOption] : undefined}
       getOptionValue={(state) => state.id}
       getOptionLabel={(state) => state.name}
       filterOption={shouldFilterStates ? (state) => allowedStateIds.has(state.id) : undefined}
-      getOptionIcon={(state) => (
-        <StateGroupIcon
-          stateGroup={state.group}
-          color={state.color}
-          className="size-4 shrink-0"
-          percentage={state.order}
-        />
-      )}
+      getOptionIcon={(state) =>
+        state.id === CLEAR_OPTION_ID ? null : (
+          <StateGroupIcon
+            stateGroup={state.group}
+            color={state.color}
+            className="size-4 shrink-0"
+            percentage={state.order}
+          />
+        )
+      }
       getOptionTrailing={
         showIdentifier
           ? (state) => (state.identifier ? <ProjectIdentifierElement show identifier={state.identifier} /> : undefined)

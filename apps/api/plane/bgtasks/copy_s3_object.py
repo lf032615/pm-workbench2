@@ -3,6 +3,7 @@
 # See the LICENSE file for details.
 
 # Python imports
+import base64
 import uuid
 from bs4 import BeautifulSoup
 

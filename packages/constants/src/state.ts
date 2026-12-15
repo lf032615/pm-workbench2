@@ -11,6 +11,7 @@ export type TDraggableData = {
   id: string;
 };
 
+// 状态分组的中文名：单人中文版直接用中文，不再保留英文常量（与后端 DEFAULT_STATES 一一对应）。
 export const STATE_GROUPS: {
   [key in TStateGroups]: {
     key: TStateGroups;
@@ -21,32 +22,32 @@ export const STATE_GROUPS: {
 } = {
   backlog: {
     key: "backlog",
-    label: "Backlog",
-    defaultStateName: "Backlog",
+    label: "待办池",
+    defaultStateName: "待办池",
     color: "#d9d9d9",
   },
   unstarted: {
     key: "unstarted",
-    label: "Unstarted",
-    defaultStateName: "Todo",
+    label: "未开始",
+    defaultStateName: "待办",
     color: "#3f76ff",
   },
   started: {
     key: "started",
-    label: "Started",
-    defaultStateName: "In Progress",
+    label: "进行中",
+    defaultStateName: "进行中",
     color: "#f59e0b",
   },
   completed: {
     key: "completed",
-    label: "Completed",
-    defaultStateName: "Done",
+    label: "已完成",
+    defaultStateName: "已完成",
     color: "#16a34a",
   },
   cancelled: {
     key: "cancelled",
-    label: "Canceled",
-    defaultStateName: "Cancelled",
+    label: "已取消",
+    defaultStateName: "已取消",
     color: "#dc2626",
   },
 };
@@ -91,22 +92,22 @@ export const STATE_DISTRIBUTION = {
 export const PROGRESS_STATE_GROUPS_DETAILS = [
   {
     key: "completed_issues",
-    title: "Completed",
+    title: "已完成",
     color: "#16A34A",
   },
   {
     key: "started_issues",
-    title: "Started",
+    title: "进行中",
     color: "#F59E0B",
   },
   {
     key: "unstarted_issues",
-    title: "Unstarted",
+    title: "未开始",
     color: "#3A3A3A",
   },
   {
     key: "backlog_issues",
-    title: "Backlog",
+    title: "待办池",
     color: "#A3A3A3",
   },
 ];

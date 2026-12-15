@@ -92,7 +92,8 @@ class TestProjectAPIPost(TestProjectBase):
         # Verify default states were created
         states = State.objects.filter(project=project)
         assert states.count() == 5
-        expected_states = ["Backlog", "Todo", "In Progress", "Done", "Cancelled"]
+        # 默认状态用中文名（单人中文版）
+        expected_states = ["待办池", "待办", "进行中", "已完成", "已取消"]
         state_names = list(states.values_list("name", flat=True))
         assert set(state_names) == set(expected_states)
 

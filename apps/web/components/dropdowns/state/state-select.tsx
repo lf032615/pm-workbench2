@@ -29,6 +29,9 @@ type StateSelectWebProps = {
   placeholder?: string;
   onClose?: () => void;
   className?: string;
+  /** 允许清空（向可空字段提供一行「无状态」）：选中后回调 `stateId === ""`。 */
+  clearable?: boolean;
+  clearLabel?: string;
   tooltip?: SelectTooltip;
   appendElement?: ReactNode;
   /** Forwarded to the block's trigger — see `StateSelectProps["testId"]` doc comment. */
@@ -64,6 +67,8 @@ export const StateSelect = observer(function StateSelect(props: StateSelectWebPr
     placeholder,
     onClose,
     className,
+    clearable,
+    clearLabel,
     tooltip,
     appendElement,
     testId,
@@ -117,6 +122,8 @@ export const StateSelect = observer(function StateSelect(props: StateSelectWebPr
       placeholder={placeholder ?? t("state")}
       onClose={onClose}
       className={className}
+      clearable={clearable}
+      clearLabel={clearLabel ?? t("common.none")}
       tooltip={resolvedTooltip}
       appendElement={appendElement}
       testId={testId}

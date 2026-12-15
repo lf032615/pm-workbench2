@@ -6,14 +6,18 @@
 
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // plane imports
 import type { IGanttBlock, TIssue } from "@plane/types";
+import { DateSelect } from "@plane/blocks/property-select";
 import { Row } from "@plane/blocks/layout";
 import { setToast } from "@plane/blocks/toast";
-import { cn } from "@plane/utils";
+import { cn, getDate, renderFormattedPayloadDate } from "@plane/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
+import { MemberSelect } from "@/components/dropdowns/member/member-select";
+import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
+import { StateSelect } from "@/components/dropdowns/state/state-select";
 import { IssueGanttSidebarBlock } from "@/components/issues/issue-layouts/gantt/blocks";
 import { useIssueHierarchy } from "@/components/issues/issue-layouts/gantt/hierarchy-context";
 // hooks
@@ -23,6 +27,7 @@ import { useIssuesActions } from "@/hooks/use-issues-actions";
 import { useMember } from "@/hooks/store/use-member";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useProjectState } from "@/hooks/store/use-project-state";
+import { useUserProfile } from "@/hooks/store/user";
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 // local imports
@@ -31,14 +36,7 @@ import { getPlanColumnAlign } from "../plan-columns";
 
 // 左栏就地编辑：非日期字段直接打工作项接口；日期字段还要在写完后触发一次重排。
 // 写完必须就地更新工作项缓存，否则时间轴上的条不会跟着动（过去是靠整页重取来"刷"出来的，代价是整张甘特闪一下）。
-
-const PRIORITY_LABELS: Record<string, string> = {
-  urgent: "紧急",
-  high: "高",
-  medium: "中",
-  low: "低",
-  none: "无",
-};
+// 单元格一律复用工作项表格那套 property-select（状态/优先级/责任人/日期），样式和键盘行为与表格视图完全一致。
 
 type Props = {
   block: IGanttBlock;
@@ -59,8 +57,9 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const { updateActiveBlockId, isBlockActive, getNumberOfDaysFromPosition } = useTimeLineChartStore();
   const { childIdsByParent } = useIssueHierarchy();
   const { getIsIssuePeeked } = useIssueDetail();
-  const { getStateById, getProjectStates, fetchProjectStates } = useProjectState();
-  const { getUserDetails, getMemberIds, project: projectMemberStore } = useMember();
+  const { getProjectStates, fetchProjectStates } = useProjectState();
+  const { project: projectMemberStore } = useMember();
+  const { data: userProfile } = useUserProfile();
   const {
     getExpressionForSequence,
     getOutline,
@@ -265,10 +264,6 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
   const duration = serverDuration ?? widthDuration;
 
   const issue = { ...(block.data as Partial<TIssue> & { id: string }), ...draftOverride };
-  const issueState = issue.state_id ? getStateById(issue.state_id) : undefined;
-  const assigneeNames = (issue.assignee_ids ?? [])
-    .map((memberId) => getUserDetails(memberId)?.display_name)
-    .filter((name): name is string => Boolean(name));
   const handleSavePredecessors = async () => {
     const nextExpression = predecessorDraft.trim();
     setIsEditingPredecessors(false);
@@ -384,102 +379,78 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
                 );
               }
               return (
-                <div key={column.key} className={cellClass} style={widthStyle}>
-                  <PlanDateCell
-                    value={raw ? String(raw).slice(0, 10) : ""}
-                    align={getPlanColumnAlign(column.key)}
-                    onCommit={(next) =>
-                      void handleInlinePatch({ [column.key]: next || null } as Partial<TIssue>, fieldLabel, true)
+                <div key={column.key} className={cn(cellClass, "px-0")} style={widthStyle}>
+                  <DateSelect
+                    value={getDate(raw) ?? null}
+                    onChange={(next) =>
+                      void handleInlinePatch(
+                        { [column.key]: next ? renderFormattedPayloadDate(next) : null } as Partial<TIssue>,
+                        fieldLabel,
+                        true
+                      )
                     }
+                    placeholder="—"
+                    clearable
+                    clearLabel="清空日期"
+                    variant="table-cell"
+                    weekStartsOn={userProfile?.start_of_the_week}
+                    formatToken="yyyy-MM-dd"
+                    className="clickable h-full"
                   />
                 </div>
               );
             }
 
             if (column.key === "assignees") {
-              const projectMemberIds = projectId ? projectMemberStore.getProjectMemberIds(projectId, true) : null;
-              const memberIds = projectMemberIds?.length ? projectMemberIds : getMemberIds();
-              const first = assigneeNames[0];
               return (
-                <div key={column.key} className={cellClass} style={widthStyle}>
-                  <select
-                    className={cn(
-                      "h-6 w-full appearance-none truncate rounded-xs border border-transparent bg-transparent px-1 text-body-xs-regular outline-none hover:border-subtle focus:border-accent-strong",
-                      first ? "text-secondary" : "text-tertiary"
-                    )}
-                    value={issue.assignee_ids?.[0] ?? ""}
-                    title={assigneeNames.join("、")}
-                    onChange={(event) =>
-                      void handleInlinePatch(
-                        { assignee_ids: event.target.value ? [event.target.value] : [] } as Partial<TIssue>,
-                        "责任人"
-                      )
+                <div key={column.key} className={cn(cellClass, "px-0")} style={widthStyle}>
+                  <MemberSelect
+                    projectId={projectId}
+                    value={issue.assignee_ids?.[0] ?? null}
+                    onChange={(memberId) =>
+                      void handleInlinePatch({ assignee_ids: memberId ? [memberId] : [] } as Partial<TIssue>, "责任人")
                     }
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <option value="">—</option>
-                    {memberIds.map((memberId) => (
-                      <option key={memberId} value={memberId}>
-                        {getUserDetails(memberId)?.display_name ?? memberId}
-                      </option>
-                    ))}
-                  </select>
+                    multiple={false}
+                    variant="table-cell"
+                    showLabel={false}
+                    clearable
+                    clearLabel="不指定责任人"
+                    placeholder="—"
+                    className="clickable h-full"
+                  />
                 </div>
               );
             }
 
             if (column.key === "state") {
-              const states = (projectId ? getProjectStates(projectId) : undefined) ?? [];
               return (
-                <div key={column.key} className={cn(cellClass, "relative")} style={widthStyle}>
-                  {issueState && (
-                    <span
-                      className="pointer-events-none absolute left-1 z-10 size-2 flex-shrink-0 rounded-full"
-                      style={{ backgroundColor: issueState.color }}
-                    />
-                  )}
-                  <select
-                    className={cn(
-                      "h-6 w-full appearance-none truncate rounded-xs border border-transparent bg-transparent pr-1 pl-4 text-body-xs-regular outline-none hover:border-subtle focus:border-accent-strong",
-                      issueState ? "text-secondary" : "text-tertiary"
-                    )}
-                    value={issue.state_id ?? ""}
-                    onChange={(event) =>
-                      void handleInlinePatch({ state_id: event.target.value || null } as Partial<TIssue>, "状态")
+                <div key={column.key} className={cn(cellClass, "px-0")} style={widthStyle}>
+                  <StateSelect
+                    projectId={projectId}
+                    value={issue.state_id ?? null}
+                    onChange={(stateId) =>
+                      void handleInlinePatch({ state_id: stateId || null } as Partial<TIssue>, "状态")
                     }
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <option value="">—</option>
-                    {states.map((state) => (
-                      <option key={state.id} value={state.id}>
-                        {state.name}
-                      </option>
-                    ))}
-                  </select>
+                    variant="table-cell"
+                    placeholder="—"
+                    clearable
+                    clearLabel="无状态"
+                    className="clickable h-full"
+                  />
                 </div>
               );
             }
 
             if (column.key === "priority") {
               return (
-                <div key={column.key} className={cellClass} style={widthStyle}>
-                  <select
-                    className={cn(
-                      "h-6 w-full appearance-none truncate rounded-xs border border-transparent bg-transparent px-1 text-body-xs-regular outline-none hover:border-subtle focus:border-accent-strong",
-                      issue.priority && issue.priority !== "none" ? "text-secondary" : "text-tertiary"
-                    )}
-                    value={issue.priority ?? "none"}
-                    onChange={(event) =>
-                      void handleInlinePatch({ priority: event.target.value as TIssue["priority"] }, "优先级")
-                    }
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                <div key={column.key} className={cn(cellClass, "px-0")} style={widthStyle}>
+                  <PrioritySelect
+                    value={issue.priority ?? null}
+                    onChange={(priority) => void handleInlinePatch({ priority } as Partial<TIssue>, "优先级")}
+                    variant="table-cell"
+                    placeholder="—"
+                    className="clickable h-full"
+                  />
                 </div>
               );
             }
@@ -661,75 +632,6 @@ export const IssuesSidebarBlock = observer(function IssuesSidebarBlock(props: Pr
     </div>
   );
 });
-
-/**
- * 日期单元格：点开就是原生日期输入，选完即写，Esc 放弃。
- * 用 input 包住而不是自己拼弹层，滚动容器里也不会被裁掉。
- */
-function PlanDateCell(props: { value: string; align?: string; onCommit: (next: string) => void }) {
-  const { value, align = "left", onCommit } = props;
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!isEditing) return;
-    inputRef.current?.focus();
-    // 原生日期控件支持 showPicker 时直接弹出日历
-    try {
-      inputRef.current?.showPicker?.();
-    } catch {
-      // 部分浏览器要求真实用户手势，忽略即可
-    }
-  }, [isEditing]);
-
-  if (isEditing) {
-    return (
-      <input
-        ref={inputRef}
-        type="date"
-        className="h-6 w-full rounded-xs border border-subtle bg-surface-1 px-1 text-body-xs-regular text-primary outline-none focus:border-accent-strong"
-        value={draft}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          setIsEditing(false);
-          if (event.target.value !== value) onCommit(event.target.value);
-        }}
-        onBlur={() => setIsEditing(false)}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            setIsEditing(false);
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setIsEditing(false);
-          }
-        }}
-      />
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      title={value || "点击填写日期"}
-      className={cn(
-        "h-6 w-full truncate rounded-xs px-1 text-body-xs-regular tabular-nums hover:bg-layer-transparent-hover",
-        align === "right" ? "text-right" : "text-left",
-        value ? "text-secondary" : "text-tertiary"
-      )}
-      onClick={(event) => {
-        event.stopPropagation();
-        setDraft(value);
-        setIsEditing(true);
-      }}
-    >
-      {value || "—"}
-    </button>
-  );
-}
 
 /**
  * 自定义字段单元格：点一下就地编辑，回车／失焦提交，Esc 放弃。

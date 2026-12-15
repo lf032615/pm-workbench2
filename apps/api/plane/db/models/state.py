@@ -21,40 +21,42 @@ class StateGroup(models.TextChoices):
 
 
 # Default states
+# 单人中文版：默认状态直接用中文名，避免新建项目后到处是 "Todo / In Progress"。
+# 只影响"新建项目时的默认行"，已有项目的改名走迁移 0141。
 DEFAULT_STATES = [
     {
-        "name": "Backlog",
+        "name": "待办池",
         "color": "#60646C",
         "sequence": 15000,
         "group": StateGroup.BACKLOG.value,
         "default": True,
     },
     {
-        "name": "Todo",
+        "name": "待办",
         "color": "#60646C",
         "sequence": 25000,
         "group": StateGroup.UNSTARTED.value,
     },
     {
-        "name": "In Progress",
+        "name": "进行中",
         "color": "#F59E0B",
         "sequence": 35000,
         "group": StateGroup.STARTED.value,
     },
     {
-        "name": "Done",
+        "name": "已完成",
         "color": "#46A758",
         "sequence": 45000,
         "group": StateGroup.COMPLETED.value,
     },
     {
-        "name": "Cancelled",
+        "name": "已取消",
         "color": "#9AA4BC",
         "sequence": 55000,
         "group": StateGroup.CANCELLED.value,
     },
     {
-        "name": "Triage",
+        "name": "待分流",
         "color": "#4E5355",
         "sequence": 65000,
         "group": StateGroup.TRIAGE.value,
