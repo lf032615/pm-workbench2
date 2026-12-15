@@ -262,6 +262,22 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
   return (
     <div ref={layerRef} className="pointer-events-none absolute inset-0 z-[6]">
       <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        {/* 箭头画在**后置**那一端：连线方向看起来"反了"时，箭头是唯一不会误读的示意。
+            context-stroke 让箭头跟随线的颜色（关键/冲突两条色都能用）。 */}
+        <defs>
+          <marker
+            id="gantt-dependency-arrow"
+            viewBox="0 0 8 8"
+            refX="7.2"
+            refY="4"
+            markerWidth="8"
+            markerHeight="8"
+            markerUnits="userSpaceOnUse"
+            orient="auto"
+          >
+            <path d="M 0 0.6 L 7.2 4 L 0 7.4 Z" fill="context-stroke" />
+          </marker>
+        </defs>
         {dependencies.map((dependency) => {
           const source = boxBySequence.get(dependency.source_sequence_id);
           const target = boxBySequence.get(dependency.target_sequence_id);
@@ -279,6 +295,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 stroke="currentColor"
                 strokeWidth={1.5}
                 strokeDasharray={conflicted ? "4 3" : undefined}
+                markerEnd="url(#gantt-dependency-arrow)"
                 className={cn("pointer-events-none", conflicted ? "text-danger-primary" : "text-accent-primary")}
               />
               <path
