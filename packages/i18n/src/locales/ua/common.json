@@ -859,7 +859,7 @@
   "pin": "Закріпити",
   "unpin": "Відкріпити",
   "workspace_dashboards": "Дешборди",
-  "pi_chat": "ШІ Чат",
+  "pi_chat": "MCP",
   "in_app": "В-апп",
   "forms": "Форми",
   "milestones": "Віхи",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Без чату в застосунку. Ваш ШІ-клієнт підключається з токеном і використовує той самий API, що й інтерфейс."
 }

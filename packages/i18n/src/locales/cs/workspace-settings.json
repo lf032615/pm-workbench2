@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Služba MCP",
+        "description": "Tady není chat. Pracovní prostor je zdroj dat: váš AI klient (Claude Desktop, Cursor, skript) se připojí s tokenem a čte či mění plán přes stejné API jako rozhraní."
+      },
       "members": {
         "title": "Členové",
         "add_member": "Přidat člena",

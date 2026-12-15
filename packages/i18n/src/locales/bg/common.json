@@ -859,7 +859,7 @@
   "pin": "Закачи",
   "unpin": "Откачи",
   "workspace_dashboards": "Табла",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "В приложението",
   "forms": "Формуляри",
   "milestones": "Етапи",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Без чат в приложението. Вашият AI клиент се свързва с токен и използва същия API като интерфейса."
 }

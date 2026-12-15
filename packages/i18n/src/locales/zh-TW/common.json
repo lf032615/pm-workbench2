@@ -859,7 +859,7 @@
   "pin": "釘選",
   "unpin": "取消釘選",
   "workspace_dashboards": "儀表板",
-  "pi_chat": "AI 聊天",
+  "pi_chat": "MCP 服務",
   "in_app": "應用內",
   "forms": "表單",
   "milestones": "里程碑",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "站內不做對話。用自己的 AI 用戶端帶權杖連這裡，讀寫走和介面同一條介面。"
 }

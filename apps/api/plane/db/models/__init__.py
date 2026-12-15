@@ -58,6 +58,7 @@ from .plan import (
     ProjectPlan,
 )
 from .role import ResponsibleRole
+from .mcp import McpAccessToken
 from .notification import EmailNotificationLog, Notification, UserNotificationPreference
 from .page import Page, PageLabel, PageLog, ProjectPage, PageVersion
 from .project import (

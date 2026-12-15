@@ -859,7 +859,7 @@
   "pin": "Anheften",
   "unpin": "Lösen",
   "workspace_dashboards": "Dashboards",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "In-App",
   "forms": "Forms",
   "milestones": "Meilensteine",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Kein Chat in der App. Ein eigener KI-Client verbindet sich mit einem Token und nutzt dieselbe API wie die Oberfläche."
 }

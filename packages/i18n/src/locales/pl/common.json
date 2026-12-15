@@ -859,7 +859,7 @@
   "pin": "Przypnij",
   "unpin": "Odepnij",
   "workspace_dashboards": "Daszbord",
-  "pi_chat": "AI Czat",
+  "pi_chat": "MCP",
   "in_app": "W aplikacji",
   "forms": "Formularze",
   "milestones": "Kamienie milowe",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Bez czatu w aplikacji. Twój klient AI łączy się z tokenem i używa tego samego API co interfejs."
 }

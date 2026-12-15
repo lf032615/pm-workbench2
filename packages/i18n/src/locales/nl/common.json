@@ -859,7 +859,7 @@
   "pin": "Vastmaken",
   "unpin": "Losmaken",
   "workspace_dashboards": "Dashboards",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "In-app",
   "forms": "Formulieren",
   "milestones": "Mijlpalen",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Geen chat in de app. Je eigen AI-client verbindt met een token en gebruikt dezelfde API als de interface."
 }

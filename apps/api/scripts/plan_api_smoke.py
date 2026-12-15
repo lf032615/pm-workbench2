@@ -982,6 +982,117 @@ def main():
         f"{dropped.status_code}",
     )
 
+    # --- MCP 服务 --------------------------------------------------------
+    import hashlib  # noqa: E402
+    import json  # noqa: E402
+
+    from django.test import Client as DjangoClient  # noqa: E402
+
+    from plane.db.models import McpAccessToken  # noqa: E402
+
+    # 令牌按工作区 slug 区分：脚本崩在中途时残留的旧令牌不会撞唯一约束
+    raw_token = f"mc_smoke_{slug}"
+    McpAccessToken.objects.create(
+        workspace=workspace,
+        name="smoke",
+        prefix=raw_token[:10],
+        token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+        user=user,
+    )
+    mcp = DjangoClient()
+
+    def rpc(body, token=raw_token):
+        response = mcp.post(
+            "/mcp/",
+            data=json.dumps(body),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        return response.status_code, response.json()
+
+    status_code, init = rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    check(
+        "MCP initialize returns server info",
+        status_code == 200 and init["result"]["serverInfo"]["workspace"] == slug,
+        f"{status_code} {init}",
+    )
+
+    listed = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})[1]["result"]["tools"]
+    check(
+        "MCP exposes the 9 plan tools",
+        len(listed) == 9 and {tool["name"] for tool in listed} >= {"set_dates", "import_plan"},
+        f"{[tool['name'] for tool in listed]}",
+    )
+
+    created = rpc(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "create_work_item", "arguments": {"project_id": str(project.id), "name": "MCP 新建行"}},
+        }
+    )[1]["result"]["content"][0]["text"]
+    created_row = json.loads(created)
+    check(
+        "MCP create_work_item lands in the default plan",
+        created_row.get("plan_id") == str(internal_id),
+        f"{created}",
+    )
+
+    moved = rpc(
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "set_dates",
+                "arguments": {
+                    "project_id": str(project.id),
+                    "issue_id": created_row.get("id"),
+                    "start_date": "2027-05-04",
+                    "target_date": "2027-05-07",
+                },
+            },
+        }
+    )[1]["result"]["content"][0]["text"]
+    moved_row = json.loads(moved)["issue"]
+    check(
+        "MCP set_dates writes and reschedules",
+        moved_row.get("start_date") == "2027-05-04",
+        f"{moved[:200]}",
+    )
+
+    linked = rpc(
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "create_dependency",
+                "arguments": {
+                    "project_id": str(project.id),
+                    "predecessor_id": str(issues[0].id),
+                    "successor_id": created_row.get("id"),
+                    "relation_type": "FS",
+                    "lag_days": 0,
+                },
+            },
+        }
+    )[1]
+    check("MCP create_dependency goes through the plan engine", "result" in linked, f"{str(linked)[:200]}")
+
+    health = rpc(
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {"name": "run_health_check", "arguments": {"project_id": str(project.id)}},
+        }
+    )[1]["result"]["content"][0]["text"]
+    check("MCP run_health_check returns a report", "issues" in json.loads(health), f"{health[:200]}")
+
+    check("MCP rejects a bad token", rpc({"jsonrpc": "2.0", "id": 7, "method": "ping"}, token="mc_wrong")[0] == 401)
+
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
     workspace.delete(soft=False)

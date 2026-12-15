@@ -859,7 +859,7 @@
   "pin": "Pripnúť",
   "unpin": "Odopnúť",
   "workspace_dashboards": "Dešbordy",
-  "pi_chat": "AI Čet",
+  "pi_chat": "MCP",
   "in_app": "V aplikácii",
   "forms": "Formuláre",
   "milestones": "Míľniky",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Žiadny chat v aplikácii. Váš AI klient sa pripojí s tokenom a používa rovnaké API ako rozhranie."
 }

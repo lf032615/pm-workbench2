@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP hizmeti",
+        "description": "Burada sohbet yok. Çalışma alanı veri kaynağıdır: kendi AI istemciniz (Claude Desktop, Cursor, bir betik) token ile bağlanır ve planı arayüzle aynı API üzerinden okur veya değiştirir."
+      },
       "members": {
         "title": "Üyeler",
         "add_member": "Üye ekle",

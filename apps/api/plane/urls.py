@@ -12,12 +12,16 @@ from drf_spectacular.views import (
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
+from plane.mcp.server import mcp_endpoint
 from plane.web.views import serve_web_app
 
 handler404 = "plane.app.views.error_404.custom_404_view"
 
 urlpatterns = [
     path("api/", include("plane.app.urls")),
+    # 外部 AI 客户端（Claude Desktop / Cursor / 脚本）的唯一入口，用 Bearer 令牌鉴权，
+    # 不走会话中间件，所以挂在 /api/ 之外。
+    path("mcp/", mcp_endpoint, name="mcp"),
     path("api/instances/", include("plane.license.urls")),
     path("api/v1/", include("plane.api.urls")),
     path("auth/", include("plane.authentication.urls")),

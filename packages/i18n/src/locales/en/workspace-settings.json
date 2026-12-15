@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP service",
+        "description": "No chat box here. This workspace is the data source: point your own AI client (Claude Desktop, Cursor, a script) at this endpoint with a token, and it can read and change the plan through the same API the UI uses."
+      },
       "members": {
         "title": "Members",
         "add_member": "Add member",

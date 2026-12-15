@@ -11,6 +11,7 @@ from .cycle import urlpatterns as cycle_urls
 from .estimate import urlpatterns as estimate_urls
 from .external import urlpatterns as external_urls
 from .intake import urlpatterns as intake_urls
+from .mcp import urlpatterns as mcp_urls
 from .integrations import urlpatterns as integration_urls
 from .issue import urlpatterns as issue_urls
 from .module import urlpatterns as module_urls
@@ -45,6 +46,7 @@ urlpatterns = [
     *workspace_page_urls,
     *page_urls,
     *plan_urls,
+    *mcp_urls,
     *role_urls,
     *project_urls,
     *search_urls,

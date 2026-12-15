@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Usługa MCP",
+        "description": "Nie ma tu czatu. Obszar roboczy jest źródłem danych: własny klient AI (Claude Desktop, Cursor, skrypt) łączy się z tokenem i czyta lub zmienia plan przez to samo API co interfejs."
+      },
       "members": {
         "title": "Członkowie",
         "add_member": "Dodaj członka",

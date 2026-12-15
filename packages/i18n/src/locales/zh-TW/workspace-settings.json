@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP 服務",
+        "description": "這裡不放聊天框。工作台當資料來源：用自己的 AI 用戶端（Claude Desktop、Cursor、腳本）帶上權杖連這個位址，就能透過和介面同一條介面讀改計畫。"
+      },
       "members": {
         "title": "成員",
         "add_member": "新增成員",

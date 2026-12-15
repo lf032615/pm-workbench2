@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP-Dienst",
+        "description": "Hier gibt es keinen Chat. Dieser Workspace ist die Datenquelle: Ein eigener KI-Client (Claude Desktop, Cursor, Skript) verbindet sich mit einem Token und liest oder ändert den Plan über dieselbe API wie die Oberfläche."
+      },
       "members": {
         "title": "Mitglieder",
         "add_member": "Mitglied hinzufügen",

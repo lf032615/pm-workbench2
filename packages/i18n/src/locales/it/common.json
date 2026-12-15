@@ -859,7 +859,7 @@
   "pin": "Fissa",
   "unpin": "Sblocca",
   "workspace_dashboards": "Dashboard",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "In-app",
   "forms": "Moduli",
   "milestones": "Milestone",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Nessuna chat nell'app. Il tuo client IA si collega con un token e usa la stessa API dell'interfaccia."
 }

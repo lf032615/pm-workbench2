@@ -14,6 +14,7 @@ export type TWorkspaceSettingsTabs =
   | "general"
   | "members"
   | "roles"
+  | "mcp"
   | "export"
   | "webhooks"
   | "imports"

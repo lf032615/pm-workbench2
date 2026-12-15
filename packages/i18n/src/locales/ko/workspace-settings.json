@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP 서비스",
+        "description": "여기에는 채팅창이 없습니다. 워크스페이스가 데이터 소스입니다. 사용 중인 AI 클라이언트(Claude Desktop, Cursor, 스크립트)가 토큰으로 연결하면 화면과 동일한 API로 계획을 읽고 수정합니다."
+      },
       "members": {
         "title": "멤버",
         "add_member": "멤버 추가",

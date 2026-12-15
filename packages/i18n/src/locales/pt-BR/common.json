@@ -859,7 +859,7 @@
   "pin": "Fixar",
   "unpin": "Desafixar",
   "workspace_dashboards": "Dashboards",
-  "pi_chat": "Chat AI",
+  "pi_chat": "MCP",
   "in_app": "No aplicativo",
   "forms": "Formulários",
   "milestones": "Marcos",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Sem chat no aplicativo. Seu cliente de IA se conecta com um token e usa a mesma API da interface."
 }

@@ -859,7 +859,7 @@
   "pin": "Épingler",
   "unpin": "Désépingler",
   "workspace_dashboards": "Tableaux de bord",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "Dans l'application",
   "forms": "Formulaires",
   "milestones": "Jalons",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Pas de chat dans l'application. Votre client IA se connecte avec un jeton et utilise la même API que l'interface."
 }

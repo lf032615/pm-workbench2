@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Servizio MCP",
+        "description": "Qui non c'è una chat. Il workspace è la fonte dati: il tuo client IA (Claude Desktop, Cursor, uno script) si collega con un token e legge o modifica il piano tramite la stessa API dell'interfaccia."
+      },
       "members": {
         "title": "Membri",
         "add_member": "Aggiungi membro",

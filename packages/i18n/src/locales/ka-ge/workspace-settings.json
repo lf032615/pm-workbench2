@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP სერვისი",
+        "description": "აქ ჩატი არ არის. სამუშაო სივრცე მონაცემთა წყაროა: თქვენი AI კლიენტი (Claude Desktop, Cursor, სკრიპტი) ტოკენით უკავშირდება და გეგმას კითხულობს ან ცვლის იმავე API-ით, რასაც ინტერფეისი."
+      },
       "members": {
         "title": "წევრები",
         "add_member": "წევრის დამატება",

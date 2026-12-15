@@ -859,7 +859,7 @@
   "pin": "Закрепить",
   "unpin": "Открепить",
   "workspace_dashboards": "Дашборды",
-  "pi_chat": "AI Чат",
+  "pi_chat": "MCP",
   "in_app": "В приложении",
   "forms": "Формы",
   "milestones": "Вехи",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Без чата в приложении. Ваш ИИ-клиент подключается с токеном и использует тот же API, что и интерфейс."
 }

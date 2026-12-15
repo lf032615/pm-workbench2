@@ -55,6 +55,10 @@
         "activate": "启用",
         "inactive": "已停用"
       },
+      "mcp": {
+        "title": "MCP 服务",
+        "description": "这里不放聊天框。工作台当数据源：用自己的 AI 客户端（Claude Desktop、Cursor、脚本）带上令牌连这个地址，就能通过和界面同一条接口读改计划。"
+      },
       "members": {
         "title": "成员",
         "add_member": "添加成员",

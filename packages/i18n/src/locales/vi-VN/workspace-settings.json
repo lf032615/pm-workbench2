@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Dịch vụ MCP",
+        "description": "Không có khung chat ở đây. Không gian làm việc là nguồn dữ liệu: ứng dụng AI của bạn (Claude Desktop, Cursor, script) kết nối bằng token và đọc hoặc sửa kế hoạch qua cùng API với giao diện."
+      },
       "members": {
         "title": "Thành viên",
         "add_member": "Thêm thành viên",

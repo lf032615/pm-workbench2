@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Layanan MCP",
+        "description": "Tidak ada obrolan di sini. Workspace adalah sumber data: klien AI Anda (Claude Desktop, Cursor, skrip) terhubung dengan token dan membaca atau mengubah rencana lewat API yang sama dengan antarmuka."
+      },
       "members": {
         "title": "Anggota",
         "add_member": "Tambah anggota",

@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP-dienst",
+        "description": "Hier is geen chatvenster. De werkruimte is de databron: je eigen AI-client (Claude Desktop, Cursor, een script) maakt met een token verbinding en leest of wijzigt het plan via dezelfde API als de interface."
+      },
       "members": {
         "title": "Leden",
         "add_member": "Lid toevoegen",

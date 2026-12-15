@@ -859,7 +859,7 @@
   "pin": "고정",
   "unpin": "고정 해제",
   "workspace_dashboards": "대시보드",
-  "pi_chat": "인공지능 챗",
+  "pi_chat": "MCP",
   "in_app": "인앱",
   "forms": "폼스",
   "milestones": "마일스톤",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "앱 안에서는 대화하지 않습니다. 사용 중인 AI 클라이언트가 토큰으로 연결해 화면과 동일한 API로 읽고 씁니다."
 }

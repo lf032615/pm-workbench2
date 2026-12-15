@@ -859,7 +859,7 @@
   "pin": "置顶",
   "unpin": "取消置顶",
   "workspace_dashboards": "仪表板",
-  "pi_chat": "AI 聊天",
+  "pi_chat": "MCP 服务",
   "in_app": "应用内",
   "forms": "表单",
   "milestones": "里程碑",
@@ -943,5 +943,6 @@
     "milestone_label": "里程碑",
     "milestone_on": "零工期，菱形显示",
     "milestone_off": "普通任务"
-  }
+  },
+  "ai_placeholder_description": "站内不做对话。用自己的 AI 客户端带令牌连这里，读写走和界面同一条接口。"
 }

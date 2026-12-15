@@ -76,6 +76,13 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/roles/`,
   },
+  mcp: {
+    key: "mcp",
+    i18n_label: "workspace_settings.settings.mcp.title",
+    href: `/settings/mcp`,
+    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/mcp/`,
+  },
   page_labels: {
     key: "page_labels",
     i18n_label: "workspace_settings.settings.page_labels.title",
@@ -97,5 +104,9 @@ export const GROUPED_WORKSPACE_SETTINGS: Record<WORKSPACE_SETTINGS_CATEGORY, TWo
     WORKSPACE_SETTINGS["export"],
   ],
   [WORKSPACE_SETTINGS_CATEGORY.FEATURES]: [WORKSPACE_SETTINGS["integrations"], WORKSPACE_SETTINGS["page_labels"]],
-  [WORKSPACE_SETTINGS_CATEGORY.DEVELOPER]: [WORKSPACE_SETTINGS["imports"], WORKSPACE_SETTINGS["webhooks"]],
+  [WORKSPACE_SETTINGS_CATEGORY.DEVELOPER]: [
+    WORKSPACE_SETTINGS["imports"],
+    WORKSPACE_SETTINGS["mcp"],
+    WORKSPACE_SETTINGS["webhooks"],
+  ],
 };

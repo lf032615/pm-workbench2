@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Service MCP",
+        "description": "Pas de zone de chat ici. L'espace de travail est la source de données : votre propre client IA (Claude Desktop, Cursor, un script) s'y connecte avec un jeton et lit ou modifie le plan via la même API que l'interface."
+      },
       "members": {
         "title": "Membres",
         "add_member": "Ajouter un membre",

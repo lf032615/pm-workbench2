@@ -859,7 +859,7 @@
   "pin": "Sematkan",
   "unpin": "Lepas sematan",
   "workspace_dashboards": "Dasbor",
-  "pi_chat": "Obrolan AI",
+  "pi_chat": "MCP",
   "in_app": "Dalam Aplikasi",
   "forms": "Formulir",
   "milestones": "Tonggak",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Tanpa obrolan di aplikasi. Klien AI Anda terhubung dengan token dan memakai API yang sama dengan antarmuka."
 }

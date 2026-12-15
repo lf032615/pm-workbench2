@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "MCP サービス",
+        "description": "ここにチャット欄はありません。このワークスペースをデータソースとして、お使いの AI クライアント（Claude Desktop、Cursor、スクリプト）がトークンで接続し、画面と同じ API 経由で計画を読み書きできます。"
+      },
       "members": {
         "title": "メンバー",
         "add_member": "メンバーを追加",

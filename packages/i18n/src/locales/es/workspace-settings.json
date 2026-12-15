@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Servicio MCP",
+        "description": "Aquí no hay chat. El espacio de trabajo es la fuente de datos: tu propio cliente de IA (Claude Desktop, Cursor, un script) se conecta con un token y lee o modifica el plan con la misma API que la interfaz."
+      },
       "members": {
         "title": "Miembros",
         "add_member": "Agregar miembro",

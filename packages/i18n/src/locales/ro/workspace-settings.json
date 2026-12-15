@@ -55,6 +55,10 @@
         "activate": "Activate",
         "inactive": "Inactive"
       },
+      "mcp": {
+        "title": "Serviciu MCP",
+        "description": "Aici nu există chat. Spațiul de lucru este sursa de date: clientul tău AI (Claude Desktop, Cursor, un script) se conectează cu un token și citește sau modifică planul prin același API ca interfața."
+      },
       "members": {
         "title": "Membri",
         "add_member": "Adaugă membru",

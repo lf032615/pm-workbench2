@@ -859,7 +859,7 @@
   "pin": "Sabitle",
   "unpin": "Sabitlemeyi kaldır",
   "workspace_dashboards": "Dashbordlar",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "Uygulama İçi",
   "forms": "Formlar",
   "milestones": "Kilometre taşları",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "Uygulama içinde sohbet yok. AI istemciniz token ile bağlanır ve arayüzle aynı API'yi kullanır."
 }

@@ -859,7 +859,7 @@
   "pin": "Pin",
   "unpin": "Unpin",
   "workspace_dashboards": "Dashboards",
-  "pi_chat": "Plane AI",
+  "pi_chat": "MCP",
   "in_app": "In-app",
   "forms": "Forms",
   "milestones": "Milestones",
@@ -943,5 +943,6 @@
     "milestone_label": "Milestone",
     "milestone_on": "Zero duration, drawn as a diamond",
     "milestone_off": "Regular task"
-  }
+  },
+  "ai_placeholder_description": "აპლიკაციაში ჩატი არ არის. თქვენი AI კლიენტი ტოკენით უკავშირდება და იმავე API-ს იყენებს, რასაც ინტერფეისი."
 }
