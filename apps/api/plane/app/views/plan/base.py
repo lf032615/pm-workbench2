@@ -20,8 +20,10 @@ from plane.app.serializers.plan import (
     PlanDependencyWriteSerializer,
     PredecessorExpressionSerializer,
 )
-from plane.db.models import Issue, IssueScheduleDependency, PlanChangeBatch, Project
+from plane.db.models import Issue, IssueScheduleDependency, PlanChangeBatch, Project, ResponsibleRole
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
+from plane.utils.plan_excel_import import build_template as build_excel_template
+from plane.utils.plan_excel_import import parse_excel
 from plane.utils.plan_mspdi import build_mspdi
 from plane.utils.plan_mspdi_import import MspdiImportError, build_tree, parse_mspdi, summarise
 from plane.utils.plan_schedule import PlanChange, PlanOscillationError, rollup_summaries
@@ -820,23 +822,47 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
 
 
 class ProjectPlanImportEndpoint(BaseAPIView):
-    """导入 MS Project XML（MSPDI）。
+    """导入计划：MS Project XML（MSPDI）或固定模板 Excel（.xlsx）。
 
     先 ``dry_run=1`` 回一份规模摘要让用户确认，再正式写入。写入分三遍：
     建行 → 补父项/日期/里程碑/计划模式/约束 → 建前置关系，最后跑一次重算把摘要行补齐。
     正式导入是「追加」，不会删已有行；重复导入同一份文件会出现同名行，这是有意的安全取舍。
+    两种格式解析出来的行完全同形，所以写入这一段是共用的。
     """
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
+    def get(self, request, slug, project_id):
+        """下载 Excel 导入模板：表头 + 三行示例，用户照着填就不会对不上列。"""
+
+        response = HttpResponse(
+            build_excel_template(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="plan-import-template.xlsx"'
+        return response
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
     def post(self, request, slug, project_id):
         upload = request.FILES.get("file")
         if upload is None:
-            return Response({"error": "请先选择要导入的 MS Project XML 文件"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "请先选择要导入的文件"}, status=status.HTTP_400_BAD_REQUEST)
         if upload.size > 8 * 1024 * 1024:
             return Response({"error": "文件超过 8MB，请先精简计划"}, status=status.HTTP_400_BAD_REQUEST)
 
+        suffix = str(upload.name or "").rsplit(".", 1)[-1].lower()
         try:
-            rows = parse_mspdi(upload.read())
+            if suffix in ("xlsx", "xlsm"):
+                rows = parse_excel(upload.read())
+            elif suffix in ("xml", "mspdi"):
+                rows = parse_mspdi(upload.read())
+            else:
+                return Response(
+                    {
+                        "error": "只支持 MS Project XML（.xml）或计划模板 Excel（.xlsx）；"
+                        ".mpp 请先在 Project 里另存为 XML"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         except MspdiImportError as exception:
             return Response({"error": str(exception)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -846,10 +872,16 @@ class ProjectPlanImportEndpoint(BaseAPIView):
 
         project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
         parents = build_tree(rows)
+        # 责任角色按名字认：Excel 里写了「项目经理」就挂到同名词条上，没这个词条就留空，不新建。
+        roles = {
+            role.name.strip(): role
+            for role in ResponsibleRole.objects.filter(workspace=project.workspace, is_active=True)
+        }
 
         with transaction.atomic():
             created = {}
             for row in rows:
+                role_name = str(row.get("role") or "").strip()
                 issue = Issue(
                     name=row["name"][:255],
                     project=project,
@@ -857,6 +889,7 @@ class ProjectPlanImportEndpoint(BaseAPIView):
                     plan_task_mode="MANUAL" if row["manual"] else "AUTO",
                     plan_constraint=row["constraint"],
                     is_milestone=row["milestone"],
+                    responsible_role=roles.get(role_name) if role_name else None,
                 )
                 issue.save()
                 created[row["uid"]] = issue

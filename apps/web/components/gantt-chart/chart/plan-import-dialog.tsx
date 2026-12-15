@@ -47,13 +47,14 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
     setFile(picked);
     setPreview(null);
     if (!picked || !workspaceSlug || !projectId) return;
-    if (!picked.name.toLowerCase().endsWith(".xml")) {
-      setToast({ type: "error", title: "只支持 MS Project XML（.mpp 请先在 Project 里另存为 XML）" });
+    const name = picked.name.toLowerCase();
+    if (!name.endsWith(".xml") && !name.endsWith(".xlsx") && !name.endsWith(".xlsm")) {
+      setToast({ type: "error", title: "只支持 MS Project XML（.xml）或计划模板 Excel（.xlsx）" });
       return;
     }
     setBusy(true);
     try {
-      const result = await planService.importMspdi(String(workspaceSlug), String(projectId), picked, true);
+      const result = await planService.importPlan(String(workspaceSlug), String(projectId), picked, true);
       if (isError(result)) {
         setToast({ type: "error", title: result.error });
         return;
@@ -66,11 +67,26 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
     }
   };
 
+  const handleDownloadTemplate = async () => {
+    if (!workspaceSlug || !projectId) return;
+    try {
+      const blob = await planService.getImportTemplate(String(workspaceSlug), String(projectId));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "plan-import-template.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setToast({ type: "error", title: "模板下载失败" });
+    }
+  };
+
   const handleImport = async () => {
     if (!file || !workspaceSlug || !projectId) return;
     setBusy(true);
     try {
-      const result = await planService.importMspdi(String(workspaceSlug), String(projectId), file, false);
+      const result = await planService.importPlan(String(workspaceSlug), String(projectId), file, false);
       if (isError(result)) {
         setToast({ type: "error", title: result.error });
         return;
@@ -91,19 +107,32 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/60 p-4">
       <div className="flex w-[560px] max-w-full flex-col gap-4 rounded-lg border border-subtle bg-surface-1 p-5 shadow-raised-200">
         <div className="flex flex-col gap-1">
-          <span className="text-body-sm-medium text-primary">导入 MS Project 计划</span>
+          <span className="text-body-sm-medium text-primary">导入计划</span>
           <span className="text-caption-sm-regular text-tertiary">
-            支持 MS Project 另存的
-            XML（MSPDI）。层级、起止日、里程碑、自动/手动、前置关系都会带进来；导入是追加，不会清空现有行。
+            支持 MS Project 另存的 XML（.xml）与计划模板
+            Excel（.xlsx）。层级、起止日、里程碑、自动/手动、前置关系都会带进来；导入是追加，不会清空现有行。
+          </span>
+          <span className="text-caption-sm-regular text-tertiary">
+            Excel 列名：WBS 编号 / 名称 / 开始 / 完成 / 工期 / 前置 / 里程碑 / 计划模式 /
+            责任人。前置写成「3」「3SS」「3SS+2」。
           </span>
         </div>
 
-        <input
-          type="file"
-          accept=".xml,application/xml,text/xml"
-          onChange={(event) => void handlePick(event.target.files?.[0] ?? null)}
-          className="text-body-sm-regular text-secondary file:mr-3 file:rounded-md file:border file:border-subtle file:bg-surface-2 file:px-3 file:py-1.5 file:text-body-sm-regular file:text-secondary"
-        />
+        <div className="flex items-center gap-3">
+          <input
+            type="file"
+            accept=".xml,.xlsx,.xlsm,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={(event) => void handlePick(event.target.files?.[0] ?? null)}
+            className="text-body-sm-regular text-secondary file:mr-3 file:rounded-md file:border file:border-subtle file:bg-surface-2 file:px-3 file:py-1.5 file:text-body-sm-regular file:text-secondary"
+          />
+          <button
+            type="button"
+            onClick={() => void handleDownloadTemplate()}
+            className="shrink-0 text-caption-sm-regular text-accent-primary hover:underline"
+          >
+            下载 Excel 模板
+          </button>
+        </div>
 
         {preview && (
           <div className="flex flex-col gap-2 rounded-md border border-subtle bg-surface-2 p-3">

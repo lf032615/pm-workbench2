@@ -778,6 +778,116 @@ def main():
         f"{response.status_code} child_start={child_after.start_date} blocker_finish={blocker.target_date}",
     )
 
+    # --- Excel 导入 ------------------------------------------------------
+    template = client.get(f"{base}/import/")
+    check(
+        "GET import template returns an xlsx",
+        template.status_code == 200
+        and template["Content-Type"].startswith("application/vnd.openxmlformats")
+        and template.content[:2] == b"PK",
+        f"{template.status_code} {template.get('Content-Type')}",
+    )
+
+    import io  # noqa: E402
+
+    from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+    from openpyxl import Workbook  # noqa: E402
+
+    from plane.db.models import ResponsibleRole  # noqa: E402
+
+    ResponsibleRole.objects.create(workspace=workspace, name="结构工程师", position="研发")
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(("WBS 编号", "名称", "开始", "完成", "工期", "前置", "里程碑", "计划模式", "责任人", "约束"))
+    sheet.append(("1", "Excel 设计阶段", None, None, None, None, None, None, None, None))
+    sheet.append(("1.1", "Excel 结构设计", "2026-03-02", "2026-03-06", "5", None, None, None, "结构工程师", None))
+    sheet.append(("1.2", "Excel 固件", "2026-03-04", "2026-03-06", None, None, None, "手动", None, None))
+    sheet.append(("2", "Excel 样机评审", "2026-03-10", "2026-03-10", None, "1.1FS+2,1.2SS", "是", None, None, None))
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    workbook.close()
+
+    def xlsx_upload():
+        return SimpleUploadedFile(
+            "plan.xlsx",
+            buffer.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+
+    preview = client.post(f"{base}/import/", {"file": xlsx_upload(), "dry_run": "1"}, format="multipart")
+    check(
+        "POST import dry-run summarises the sheet",
+        preview.status_code == 200
+        and preview.data.get("tasks") == 4
+        and preview.data.get("summaries") == 1
+        and preview.data.get("milestones") == 1
+        and preview.data.get("links") == 2,
+        f"{preview.status_code} {preview.data}",
+    )
+    check(
+        "dry-run writes nothing",
+        not Issue.objects.filter(project=project, name="Excel 结构设计").exists(),
+        "",
+    )
+
+    imported = client.post(f"{base}/import/", {"file": xlsx_upload()}, format="multipart")
+    check(
+        "POST import writes rows and links",
+        imported.status_code == 201 and imported.data.get("imported") == 4 and imported.data.get("links") == 2,
+        f"{imported.status_code} {imported.content[:300]}",
+    )
+
+    excel_parent = Issue.objects.filter(project=project, name="Excel 设计阶段").first()
+    excel_child = Issue.objects.filter(project=project, name="Excel 结构设计").first()
+    excel_milestone = Issue.objects.filter(project=project, name="Excel 样机评审").first()
+    excel_manual = Issue.objects.filter(project=project, name="Excel 固件").first()
+    check(
+        "import restores the outline from WBS",
+        excel_parent is not None and excel_child is not None and excel_child.parent_id == excel_parent.id,
+        f"{getattr(excel_child, 'parent_id', None)} vs {getattr(excel_parent, 'id', None)}",
+    )
+    check(
+        "summary row dates come from its children",
+        excel_parent is not None and excel_parent.start_date == date(2026, 3, 2),
+        f"{getattr(excel_parent, 'start_date', None)}",
+    )
+    check(
+        "import keeps manual rows out of the engine",
+        excel_manual is not None and excel_manual.plan_task_mode == "MANUAL",
+        f"{getattr(excel_manual, 'plan_task_mode', None)}",
+    )
+    check(
+        "import turns the milestone column into a zero-length row",
+        excel_milestone is not None
+        and excel_milestone.is_milestone is True
+        and excel_milestone.start_date == excel_milestone.target_date,
+        f"{getattr(excel_milestone, 'start_date', None)}..{getattr(excel_milestone, 'target_date', None)}",
+    )
+    check(
+        "import binds the responsible role by name",
+        excel_child is not None and excel_child.responsible_role_id is not None,
+        f"{getattr(excel_child, 'responsible_role_id', None)}",
+    )
+
+    broken = client.post(
+        f"{base}/import/",
+        {
+            "file": SimpleUploadedFile(
+                "plan.xlsx", b"not really a workbook", content_type="application/octet-stream"
+            )
+        },
+        format="multipart",
+    )
+    check("import rejects a broken workbook with 400", broken.status_code == 400, f"{broken.status_code}")
+
+    unsupported = client.post(
+        f"{base}/import/",
+        {"file": SimpleUploadedFile("plan.mpp", b"\x00\x01", content_type="application/octet-stream")},
+        format="multipart",
+    )
+    check("import tells .mpp users to save as XML", unsupported.status_code == 400, f"{unsupported.status_code}")
+
     # --- teardown -------------------------------------------------------
     # 每次跑都建一个临时工作区；不收拾的话本地库里会堆一堆 smoke-* 项目。
     workspace.delete(soft=False)

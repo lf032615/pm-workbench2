@@ -242,7 +242,8 @@ export class ProjectPlanService extends APIService {
       });
   }
 
-  async importMspdi(
+  /** 导入计划：MS Project XML（.xml）或固定模板 Excel（.xlsx），`dryRun` 只回预览不落库。 */
+  async importPlan(
     workspaceSlug: string,
     projectId: string,
     file: File,
@@ -253,6 +254,15 @@ export class ProjectPlanService extends APIService {
     if (dryRun) form.append("dry_run", "1");
 
     return this.post(`${this.basePath(workspaceSlug, projectId)}/import/`, form, {})
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** Excel 导入模板：表头 + 三行示例。 */
+  async getImportTemplate(workspaceSlug: string, projectId: string): Promise<Blob> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/import/`, {}, { responseType: "blob" })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
