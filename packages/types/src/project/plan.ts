@@ -108,6 +108,31 @@ export interface IPlanHealthResponse {
   version: number;
 }
 
+/** MS Project XML 导入的试算结果：只回规模与前 20 行，不落库。 */
+export interface IPlanImportPreview {
+  dry_run: true;
+  tasks: number;
+  summaries: number;
+  milestones: number;
+  manual: number;
+  links: number;
+  preview: {
+    name: string;
+    level: number;
+    summary: boolean;
+    milestone: boolean;
+    start: string | null;
+    finish: string | null;
+  }[];
+}
+
+/** 正式导入的落库结果。 */
+export interface IPlanImportResult extends IPlanResult {
+  imported: number;
+  links: number;
+  version: number;
+}
+
 /** 一条关系冲突：哪一行、为什么、以及要标红的哪条连线。 */
 export interface IPlanConflict {
   task_id: number;

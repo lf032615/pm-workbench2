@@ -291,6 +291,7 @@ from .plan.base import (
     ProjectPlanExportEndpoint,
     ProjectPlanBatchesEndpoint,
     ProjectPlanHealthEndpoint,
+    ProjectPlanImportEndpoint,
     ProjectPlanRecalculateEndpoint,
     ProjectPlanUndoEndpoint,
 )

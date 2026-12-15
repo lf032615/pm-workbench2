@@ -23,6 +23,7 @@ from plane.app.serializers.plan import (
 from plane.db.models import Issue, IssueScheduleDependency, PlanChangeBatch, Project
 from plane.utils.plan_expression import PlanExpressionError, ensure_no_self_reference, format_expression
 from plane.utils.plan_mspdi import build_mspdi
+from plane.utils.plan_mspdi_import import MspdiImportError, build_tree, parse_mspdi, summarise
 from plane.utils.plan_schedule import PlanChange, PlanOscillationError, rollup_summaries
 from plane.utils.plan_service import (
     apply_reschedule,
@@ -815,6 +816,95 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
                 "changes": result.get("changes", []),
             },
             status=status.HTTP_200_OK,
+        )
+
+
+class ProjectPlanImportEndpoint(BaseAPIView):
+    """导入 MS Project XML（MSPDI）。
+
+    先 ``dry_run=1`` 回一份规模摘要让用户确认，再正式写入。写入分三遍：
+    建行 → 补父项/日期/里程碑/计划模式/约束 → 建前置关系，最后跑一次重算把摘要行补齐。
+    正式导入是「追加」，不会删已有行；重复导入同一份文件会出现同名行，这是有意的安全取舍。
+    """
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER])
+    def post(self, request, slug, project_id):
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response({"error": "请先选择要导入的 MS Project XML 文件"}, status=status.HTTP_400_BAD_REQUEST)
+        if upload.size > 8 * 1024 * 1024:
+            return Response({"error": "文件超过 8MB，请先精简计划"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            rows = parse_mspdi(upload.read())
+        except MspdiImportError as exception:
+            return Response({"error": str(exception)}, status=status.HTTP_400_BAD_REQUEST)
+
+        raw_dry_run = request.data.get("dry_run")
+        if str(raw_dry_run).lower() in ("1", "true", "yes", "on"):
+            return Response({"dry_run": True, **summarise(rows)}, status=status.HTTP_200_OK)
+
+        project = get_object_or_404(Project, pk=project_id, workspace__slug=slug)
+        parents = build_tree(rows)
+
+        with transaction.atomic():
+            created = {}
+            for row in rows:
+                issue = Issue(
+                    name=row["name"][:255],
+                    project=project,
+                    workspace=project.workspace,
+                    plan_task_mode="MANUAL" if row["manual"] else "AUTO",
+                    plan_constraint=row["constraint"],
+                    is_milestone=row["milestone"],
+                )
+                issue.save()
+                created[row["uid"]] = issue
+
+            for row in rows:
+                issue = created[row["uid"]]
+                parent_uid = parents.get(row["uid"])
+                parent = created.get(parent_uid) if parent_uid else None
+                if parent is not None:
+                    issue.parent = parent
+                # 摘要行的日期交给引擎汇总；明细行照抄 MS Project 的起止日。
+                if not row["summary"]:
+                    if row["start"]:
+                        issue.start_date = row["start"]
+                    if row["finish"]:
+                        issue.target_date = row["finish"]
+                issue.save()
+
+            links_created = 0
+            for row in rows:
+                target = created[row["uid"]]
+                for predecessor in row["predecessors"]:
+                    source = created.get(predecessor["uid"])
+                    if source is None or source.pk == target.pk:
+                        continue
+                    IssueScheduleDependency.objects.create(
+                        project=project,
+                        workspace=project.workspace,
+                        source_issue=source,
+                        target_issue=target,
+                        relation_type=predecessor["relation_type"],
+                        lag_days=predecessor["lag_days"],
+                    )
+                    links_created += 1
+            bump_plan_version(project_id)
+
+        # 导入后立刻重算一次：摘要行与手动行之外的日期要按依赖重新对齐。
+        result = apply_reschedule(project_id)
+        version = bump_plan_version(project_id)
+
+        return Response(
+            {
+                "imported": len(rows),
+                "links": links_created,
+                "version": version,
+                **_serialise_result(result),
+            },
+            status=status.HTTP_201_CREATED,
         )
 
 

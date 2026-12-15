@@ -20,6 +20,8 @@ import type {
   IPlanDependencyWriteResult,
   IPlanDurationResult,
   IPlanHealthResponse,
+  IPlanImportPreview,
+  IPlanImportResult,
   IPlanMetrics,
   IPlanMilestoneResult,
   IPlanPredecessorResult,
@@ -234,6 +236,23 @@ export class ProjectPlanService extends APIService {
     return this.post(`${this.basePath(workspaceSlug, projectId)}/batches/${batchId}/undo/`, {
       plan_version: planVersion,
     })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async importMspdi(
+    workspaceSlug: string,
+    projectId: string,
+    file: File,
+    dryRun = false
+  ): Promise<IPlanImportPreview | IPlanImportResult> {
+    const form = new FormData();
+    form.append("file", file);
+    if (dryRun) form.append("dry_run", "1");
+
+    return this.post(`${this.basePath(workspaceSlug, projectId)}/import/`, form, {})
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

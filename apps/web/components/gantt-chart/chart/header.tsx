@@ -27,6 +27,7 @@ import { MIN_CALENDAR_DAY_WIDTH } from "../blocks/bar-calendar-segments";
 import { GANTT_BREADCRUMBS_HEIGHT } from "../constants";
 import { PlanHistoryDrawer } from "./plan-history-drawer";
 import { PlanHealthDrawer } from "./plan-health-drawer";
+import { PlanImportDialog } from "./plan-import-dialog";
 
 type Props = {
   blockIds: string[];
@@ -60,6 +61,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const [isExporting, setIsExporting] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHealthOpen, setIsHealthOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   // chart hook
   const { currentView, currentViewData } = useTimeLineChartStore();
   // day-level shading only reads as days from the month view up, so the key follows the same rule
@@ -147,6 +149,23 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
             onClick={() => setIsHealthOpen(true)}
           />
           <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label="导入"
+            onClick={() => setIsImportOpen(true)}
+          />
+          <PlanImportDialog
+            open={isImportOpen}
+            onClose={() => setIsImportOpen(false)}
+            onImported={() => {
+              if (!workspaceSlug || !projectId) return;
+              // 导入新建了工作项，行集合也变了：整页重取一次最稳。
+              window.location.reload();
+            }}
+          />
         </>
       )}
 
