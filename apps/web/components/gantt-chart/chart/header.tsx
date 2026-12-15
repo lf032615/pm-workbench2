@@ -64,10 +64,11 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHealthOpen, setIsHealthOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isRecalculating, setIsRecalculating] = useState(false);
   // chart hook
   const { currentView, currentViewData } = useTimeLineChartStore();
   // 导出只导当前这份计划，不然客户计划会把内部计划的行一起带出去
-  const { getActivePlanId } = useProjectPlan();
+  const { getActivePlanId, recalculate, undoBatch } = useProjectPlan();
   // day-level shading only reads as days from the month view up, so the key follows the same rule
   const showCalendarKey = (currentViewData?.data.dayWidth ?? 0) >= MIN_CALENDAR_DAY_WIDTH;
 
@@ -92,6 +93,54 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       setToast({ type: "error", title: "导出失败，请确认排期数据完整" });
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  /**
+   * 整项目重算 = MS Project 的 F9：自动计划的行按依赖重新对齐，**既往下推也往上拉**。
+   *
+   * 拖动只推不拉（拖动是"我把它挪到这里"），所以一次拖动不会把下游的空档压扁；
+   * 但反过来说，任何比前置排得更晚的行（导入进来的、外部改过的）平时都没机会被拉回来，
+   * 必须有一个显式入口。这里就是那个入口，结果照例可以一键撤销。
+   */
+  const handleRecalculate = async () => {
+    if (!workspaceSlug || !projectId) return;
+    setIsRecalculating(true);
+    try {
+      const result = await recalculate(String(workspaceSlug), String(projectId), true);
+      const changed = result?.changes?.length ?? 0;
+      const conflicts = result?.conflicts ?? [];
+      const batchId = result?.batch_id;
+      setToast({
+        type: conflicts.length ? "warning" : "success",
+        title: conflicts.length
+          ? `已重算，仍有 ${conflicts.length} 处依赖无法落地`
+          : changed
+            ? `已按依赖对齐 ${changed} 项日期`
+            : "依赖已满足，无需调整",
+        message: conflicts[0]?.message,
+        actionItems:
+          changed && batchId
+            ? [
+                {
+                  label: "撤销",
+                  onClick: () => void undoBatch(String(workspaceSlug), String(projectId), batchId),
+                },
+              ]
+            : undefined,
+      });
+    } catch (error) {
+      const detail = error as { oscillated?: boolean; stale?: boolean; error?: string };
+      setToast({
+        type: detail?.stale ? "warning" : "error",
+        title: detail?.oscillated
+          ? "依赖形成环，日期未改动"
+          : detail?.stale
+            ? "计划已被他人修改，已刷新"
+            : (detail?.error ?? "重算失败"),
+      });
+    } finally {
+      setIsRecalculating(false);
     }
   };
 
@@ -149,6 +198,15 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
             onClick={() => setIsHistoryOpen(true)}
           />
           <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label={isRecalculating ? "重算中…" : "重算"}
+            disabled={isRecalculating}
+            onClick={() => void handleRecalculate()}
+          />
           <Button
             type="button"
             variant="secondary"
