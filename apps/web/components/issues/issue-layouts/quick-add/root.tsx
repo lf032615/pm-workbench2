@@ -18,6 +18,7 @@ import type { IProject, TIssue, EIssueLayoutTypes } from "@plane/types";
 import { cn, createIssuePayload } from "@plane/utils";
 // local imports
 import { QuickAddIssueFormRoot } from "./form";
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useCreateIssueToastActions } from "../../create-issue-toast-action-items";
 
 export type TQuickAddIssueForm = {
@@ -69,6 +70,8 @@ export const QuickAddIssueRoot = observer(function QuickAddIssueRoot(props: TQui
   const { workspaceSlug, projectId } = useParams();
   // propel: toast actions cross the boundary as data, never as JSX
   const buildCreateIssueToastActions = useCreateIssueToastActions();
+  // 列表 / 看板 / 日历的快捷新建没有单独传计划：落在当前激活的计划里，避免新建的行跑到默认计划去
+  const { getActivePlanId, isPlansLoaded } = useProjectPlan();
   // states
   const [isOpen, setIsOpen] = useState(isQuickAddOpen ?? false);
   // form info
@@ -104,9 +107,12 @@ export const QuickAddIssueRoot = observer(function QuickAddIssueRoot(props: TQui
 
     reset({ ...defaultValues });
 
-    const payload = createIssuePayload(projectId.toString(), {
+    const projectIdStr = projectId.toString();
+    const activePlanId = isPlansLoaded(projectIdStr) ? getActivePlanId(projectIdStr) : undefined;
+    const payload = createIssuePayload(projectIdStr, {
       // oxlint-disable-next-line unicorn/no-useless-fallback-in-spread
       ...(prePopulatedData ?? {}),
+      ...(activePlanId && !prePopulatedData?.plan_id ? { plan_id: activePlanId } : {}),
       ...formData,
     });
 

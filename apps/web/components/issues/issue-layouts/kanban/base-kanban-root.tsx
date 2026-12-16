@@ -20,6 +20,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 import { useGroupIssuesDragNDrop } from "@/hooks/use-group-dragndrop";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
+import { useActivePlanFilter } from "@/hooks/use-active-plan-filter";
 // store
 // ui
 // types
@@ -91,9 +92,13 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
 
   const orderBy = displayFilters?.order_by;
 
+  // 项目级看板只显示当前选中的计划的行，跟甘特同一口径
+  const { planId: activePlanId, plansReady } = useActivePlanFilter(storeType);
+
   useEffect(() => {
-    fetchIssues("init-loader", { canGroup: true, perPageCount: sub_group_by ? 10 : 30 }, viewId);
-  }, [fetchIssues, storeType, group_by, sub_group_by, viewId]);
+    if (!plansReady) return;
+    fetchIssues("init-loader", { canGroup: true, perPageCount: sub_group_by ? 10 : 30, planId: activePlanId }, viewId);
+  }, [fetchIssues, storeType, group_by, sub_group_by, viewId, activePlanId, plansReady]);
 
   const fetchMoreIssues = useCallback(
     (groupId?: string, subgroupId?: string) => {

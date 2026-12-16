@@ -19,6 +19,7 @@ import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
+import { useActivePlanFilter } from "@/hooks/use-active-plan-filter";
 // types
 import type { IQuickActionProps } from "../list/list-view-types";
 import { CalendarChart } from "./calendar";
@@ -73,6 +74,8 @@ export const BaseCalendarRoot = observer(function BaseCalendarRoot(props: IBaseC
   } = useIssuesActions(storeType);
 
   const issueCalendarView = useCalendarView();
+  // 项目级日历只显示当前选中的计划（内部 / 客户 / GPM）的行，跟甘特同一口径
+  const { planId: activePlanId, plansReady } = useActivePlanFilter(storeType);
 
   const isEditingAllowed = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
@@ -89,6 +92,7 @@ export const BaseCalendarRoot = observer(function BaseCalendarRoot(props: IBaseC
   const { startDate, endDate } = issueCalendarView.getStartAndEndDate(layout) ?? {};
 
   useEffect(() => {
+    if (!plansReady) return;
     if (startDate && endDate && layout) {
       fetchIssues(
         "init-loader",
@@ -98,11 +102,12 @@ export const BaseCalendarRoot = observer(function BaseCalendarRoot(props: IBaseC
           before: endDate,
           after: startDate,
           groupedBy: EIssueGroupByToServerOptions["target_date"],
+          planId: activePlanId,
         },
         viewId
       );
     }
-  }, [fetchIssues, storeType, startDate, endDate, layout, viewId]);
+  }, [fetchIssues, storeType, startDate, endDate, layout, viewId, activePlanId, plansReady]);
 
   const handleDragAndDrop = async (
     issueId: string | undefined,

@@ -21,6 +21,7 @@ import { useUserPermissions } from "@/hooks/store/user";
 import { useGroupIssuesDragNDrop } from "@/hooks/use-group-dragndrop";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
+import { useActivePlanFilter } from "@/hooks/use-active-plan-filter";
 // components
 import { IssueLayoutHOC } from "../issue-layout-HOC";
 import { List } from "./default";
@@ -86,9 +87,13 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
   const collapsedGroups =
     issuesFilter?.issueFilters?.kanbanFilters || ({ group_by: [], sub_group_by: [] } as TIssueKanbanFilters);
 
+  // 项目级列表只显示当前选中的计划的行，跟甘特同一口径
+  const { planId: activePlanId, plansReady } = useActivePlanFilter(storeType);
+
   useEffect(() => {
-    fetchIssues("init-loader", { canGroup: true, perPageCount: group_by ? 50 : 100 }, viewId);
-  }, [fetchIssues, storeType, group_by, viewId]);
+    if (!plansReady) return;
+    fetchIssues("init-loader", { canGroup: true, perPageCount: group_by ? 50 : 100, planId: activePlanId }, viewId);
+  }, [fetchIssues, storeType, group_by, viewId, activePlanId, plansReady]);
 
   const groupedIssueIds = issues?.groupedIssueIds as TGroupedIssues | undefined;
   // auth

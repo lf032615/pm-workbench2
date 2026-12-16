@@ -17,6 +17,7 @@ import { useIssues } from "@/hooks/store/use-issues";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
+import { useActivePlanFilter } from "@/hooks/use-active-plan-filter";
 // local imports
 import { IssueLayoutHOC } from "../issue-layout-HOC";
 import type { IQuickActionProps, TRenderQuickActions } from "../list/list-view-types";
@@ -66,9 +67,13 @@ export const BaseSpreadsheetRoot = observer(function BaseSpreadsheetRoot(props: 
     EUserPermissionsLevel.PROJECT
   );
 
+  // 项目级表格只显示当前选中的计划的行，跟甘特同一口径
+  const { planId: activePlanId, plansReady } = useActivePlanFilter(storeType);
+
   useEffect(() => {
-    fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
-  }, [fetchIssues, storeType, viewId]);
+    if (!plansReady) return;
+    fetchIssues("init-loader", { canGroup: false, perPageCount: 100, planId: activePlanId }, viewId);
+  }, [fetchIssues, storeType, viewId, activePlanId, plansReady]);
 
   const canEditProperties = useCallback(
     (projectId: string | undefined) => {

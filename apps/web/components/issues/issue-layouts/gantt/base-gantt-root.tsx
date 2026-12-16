@@ -266,7 +266,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
             }
             if (detail?.stale) {
               setToast({ type: "warning", title: "计划已被他人修改，已刷新" });
-              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100 }, viewId);
+              await fetchIssues("init-loader", { canGroup: false, perPageCount: 100, planId: activePlanId }, viewId);
             }
           }
         })
