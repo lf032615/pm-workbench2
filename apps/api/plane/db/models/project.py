@@ -344,6 +344,7 @@ class ProjectIdentifier(AuditModel):
         ordering = ("-created_at",)
 
 
+# 发布板（ProjectDeployBoard）已下架；这两个函数保留是因为历史迁移 0041 的字段 default 还引用它们。
 def get_anchor():
     return uuid4().hex
 
@@ -356,28 +357,6 @@ def get_default_views():
         "gantt": True,
         "spreadsheet": True,
     }
-
-
-# DEPRECATED TODO:
-# used to get the old anchors for the project deploy boards
-class ProjectDeployBoard(ProjectBaseModel):
-    anchor = models.CharField(max_length=255, default=get_anchor, unique=True, db_index=True)
-    comments = models.BooleanField(default=False)
-    reactions = models.BooleanField(default=False)
-    intake = models.ForeignKey("db.Intake", related_name="board_intake", on_delete=models.SET_NULL, null=True)
-    votes = models.BooleanField(default=False)
-    views = models.JSONField(default=get_default_views)
-
-    class Meta:
-        unique_together = ["project", "anchor"]
-        verbose_name = "Project Deploy Board"
-        verbose_name_plural = "Project Deploy Boards"
-        db_table = "project_deploy_boards"
-        ordering = ("-created_at",)
-
-    def __str__(self):
-        """Return project and anchor"""
-        return f"{self.anchor} <{self.project.name}>"
 
 
 class ProjectPublicMember(ProjectBaseModel):

@@ -50,10 +50,7 @@ export const coreRoutes: RouteConfigEntry[] = [
           ),
         ]),
 
-        // Active Cycles
-        layout("./(all)/[workspaceSlug]/(projects)/active-cycles/layout.tsx", [
-          route(":workspaceSlug/active-cycles", "./(all)/[workspaceSlug]/(projects)/active-cycles/page.tsx"),
-        ]),
+        // 活跃周期（active-cycles）已下架：原页面只是 Pro 升级占位，个人版没有这个能力。
 
         // Analytics
         layout("./(all)/[workspaceSlug]/(projects)/analytics/[tabId]/layout.tsx", [

@@ -18,7 +18,6 @@ from plane.db.models import (
     ProjectMember,
     ProjectMemberInvite,
     ProjectIdentifier,
-    DeployBoard,
     ProjectPublicMember,
     IssueSequence,
     WorkspaceMember,
@@ -129,7 +128,6 @@ class ProjectListSerializer(DynamicBaseSerializer):
     is_favorite = serializers.BooleanField(read_only=True)
     sort_order = serializers.FloatField(read_only=True)
     member_role = serializers.IntegerField(read_only=True)
-    anchor = serializers.CharField(read_only=True)
     members = serializers.SerializerMethodField()
     cover_image_url = serializers.CharField(read_only=True)
     inbox_view = serializers.BooleanField(read_only=True, source="intake_view")
@@ -159,7 +157,6 @@ class ProjectDetailSerializer(BaseSerializer):
     is_favorite = serializers.BooleanField(read_only=True)
     sort_order = serializers.FloatField(read_only=True)
     member_role = serializers.IntegerField(read_only=True)
-    anchor = serializers.CharField(read_only=True)
 
     class Meta:
         model = Project
@@ -256,23 +253,6 @@ class ProjectMemberLiteSerializer(BaseSerializer):
         model = ProjectMember
         fields = ["member", "id", "is_subscribed"]
         read_only_fields = fields
-
-
-class DeployBoardSerializer(BaseSerializer):
-    project_details = ProjectLiteSerializer(read_only=True, source="project")
-    workspace_detail = WorkspaceLiteSerializer(read_only=True, source="workspace")
-
-    class Meta:
-        model = DeployBoard
-        fields = "__all__"
-        # The published entity is fixed when the board is created from the URL project.
-        read_only_fields = ["workspace", "project", "anchor", "entity_identifier", "entity_name"]
-
-    def validate_intake(self, intake):
-        # A board can only publish an intake from its own project.
-        if intake and intake.project_id != getattr(self.instance, "project_id", None):
-            raise serializers.ValidationError("Intake is not valid please pass a valid intake")
-        return intake
 
 
 class ProjectPublicMemberSerializer(BaseSerializer):

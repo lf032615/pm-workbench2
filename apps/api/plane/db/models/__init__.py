@@ -9,7 +9,6 @@ from .base import BaseModel
 from .calendar import ProjectCalendar, ProjectCalendarException, PublicHolidaySource
 from .cycle import Cycle, CycleIssue, CycleUserProperties
 from .customer import Customer
-from .deploy_board import DeployBoard
 from .draft import (
     DraftIssue,
     DraftIssueAssignee,
@@ -103,8 +102,7 @@ from .recent_visit import UserRecentVisit
 
 from .label import Label
 
-from .device import Device, DeviceSession
-
 from .sticky import Sticky
 
 from .description import Description, DescriptionVersion
+

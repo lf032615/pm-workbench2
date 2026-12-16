@@ -26,7 +26,6 @@ from plane.db.models import (
     Intake,
     Module,
     Project,
-    DeployBoard,
     ProjectMember,
     State,
     DEFAULT_STATES,
@@ -145,15 +144,7 @@ class ProjectListCreateAPIEndpoint(BaseAPIView):
                     is_active=True,
                 ).values("role")
             )
-            .annotate(
-                is_deployed=Exists(
-                    DeployBoard.objects.filter(
-                        project_id=OuterRef("pk"),
-                        workspace__slug=self.kwargs.get("slug"),
-                    )
-                )
-            )
-            .order_by(self.kwargs.get("order_by", "-created_at"))
+                        .order_by(self.kwargs.get("order_by", "-created_at"))
             .distinct()
         )
 
@@ -500,15 +491,7 @@ class ProjectDetailAPIEndpoint(BaseAPIView):
                     is_active=True,
                 ).values("role")
             )
-            .annotate(
-                is_deployed=Exists(
-                    DeployBoard.objects.filter(
-                        project_id=OuterRef("pk"),
-                        workspace__slug=self.kwargs.get("slug"),
-                    )
-                )
-            )
-            .order_by(self.kwargs.get("order_by", "-created_at"))
+                        .order_by(self.kwargs.get("order_by", "-created_at"))
             .distinct()
         )
 
