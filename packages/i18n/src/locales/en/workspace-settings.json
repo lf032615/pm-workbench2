@@ -41,12 +41,12 @@
         }
       },
       "roles": {
-        "title": "Responsible roles",
-        "description": "A name and a job title, not an account. A work item's owner points here to answer \"which kind of person does this row\".",
+        "title": "Members",
+        "description": "Add a name and a job title without linking an account. A work item's owner is picked from this list.",
         "name": "Name",
         "position": "Job title",
-        "empty": "No responsible roles yet. Add a few job titles so work items can pick one.",
-        "add": "Add role",
+        "empty": "No members yet. Click \"Add member\" in the top right to start.",
+        "add": "Add member",
         "save": "Save",
         "cancel": "Cancel",
         "delete": "Delete",

@@ -10,10 +10,27 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
-import { Input } from "@makeplane/propel/components/input";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogHeading,
+  DialogMain,
+  DialogTitle,
+} from "@makeplane/propel/components/dialog";
+import { Icon } from "@makeplane/propel/components/icon";
+import { IconButton } from "@makeplane/propel/components/icon-button";
+import { Input, InputGroup } from "@makeplane/propel/components/input";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
+import { MoreHorizontalOutline, UserCircleOutline } from "@makeplane/propel/icons";
+import { setToast } from "@plane/blocks/toast";
+import { ConfirmDialog } from "@plane/blocks/dialog";
 import { useTranslation } from "@plane/i18n";
 import type { IResponsibleRole } from "@plane/types";
-import { setToast } from "@plane/blocks/toast";
+// components
+import { FormRow } from "@/components/core/form-row";
 // services
 import { RoleService, WORKSPACE_ROLES_SWR_KEY } from "@/services/role.service";
 
@@ -24,21 +41,26 @@ const errorText = (error: unknown, fallback: string) =>
     ? String((error as { error?: unknown }).error)
     : fallback;
 
+type TFormState = { name: string; position: string };
+
+const EMPTY_FORM: TFormState = { name: "", position: "" };
+
 /**
- * 责任角色管理列表：只有名字和岗位，不绑账号。
- * 工作区设置里的「责任角色」和项目里的「成员」共用这一份，保证两边是同一张表。
+ * 项目「成员」页：只有名字和岗位，不绑账号。
+ * 工作区里的责任角色和项目里的成员共用这一份，保证两边是同一张表。
  */
 export const ResponsibleRolesManager = observer(function ResponsibleRolesManager() {
   const { workspaceSlug } = useParams();
   const workspaceSlugString = workspaceSlug?.toString();
   const { t } = useTranslation();
 
-  const [newName, setNewName] = useState("");
-  const [newPosition, setNewPosition] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editPosition, setEditPosition] = useState("");
+  // states
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<IResponsibleRole | null>(null);
+  const [form, setForm] = useState<TFormState>(EMPTY_FORM);
   const [isSaving, setIsSaving] = useState(false);
+  const [deleting, setDeleting] = useState<IResponsibleRole | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const {
     data: roles,
@@ -50,34 +72,38 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
 
   const rows = roles ?? [];
 
-  const handleCreate = async () => {
-    if (!workspaceSlugString || !newName.trim()) return;
-    setIsSaving(true);
-    try {
-      await roleService.createRole(workspaceSlugString, { name: newName.trim(), position: newPosition.trim() });
-      setNewName("");
-      setNewPosition("");
-      await mutate();
-      setToast({ type: "success", title: "已新增角色" });
-    } catch (error) {
-      setToast({ type: "error", title: errorText(error, "新增失败") });
-    } finally {
-      setIsSaving(false);
-    }
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setDialogOpen(true);
   };
 
-  const handleUpdate = async (role: IResponsibleRole) => {
-    if (!workspaceSlugString || !editName.trim()) return;
+  const openEdit = (role: IResponsibleRole) => {
+    setEditing(role);
+    setForm({ name: role.name, position: role.position ?? "" });
+    setDialogOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!workspaceSlugString || !form.name.trim()) return;
     setIsSaving(true);
     try {
-      await roleService.updateRole(workspaceSlugString, role.id, {
-        name: editName.trim(),
-        position: editPosition.trim(),
-      });
-      setEditingId(null);
+      if (editing) {
+        await roleService.updateRole(workspaceSlugString, editing.id, {
+          name: form.name.trim(),
+          position: form.position.trim(),
+        });
+      } else {
+        await roleService.createRole(workspaceSlugString, {
+          name: form.name.trim(),
+          position: form.position.trim(),
+        });
+        setToast({ type: "success", title: "已添加成员" });
+      }
       await mutate();
+      setDialogOpen(false);
     } catch (error) {
-      setToast({ type: "error", title: errorText(error, "保存失败") });
+      setToast({ type: "error", title: errorText(error, editing ? "保存失败" : "添加失败") });
     } finally {
       setIsSaving(false);
     }
@@ -93,145 +119,168 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
     }
   };
 
-  const handleDelete = async (role: IResponsibleRole) => {
-    if (!workspaceSlugString) return;
+  const handleDelete = async () => {
+    if (!workspaceSlugString || !deleting) return;
+    setIsDeleting(true);
     try {
-      await roleService.deleteRole(workspaceSlugString, role.id);
+      await roleService.deleteRole(workspaceSlugString, deleting.id);
+      setDeleting(null);
       await mutate();
-      setToast({ type: "success", title: "已删除角色，相关行已解绑" });
+      setToast({ type: "success", title: "已删除成员，相关工作项已解绑" });
     } catch (error) {
       setToast({ type: "error", title: errorText(error, "删除失败") });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   return (
-    <div className="flex h-full flex-col gap-6">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="w-48">
-          <label className="mb-1 block text-caption-sm-regular text-tertiary" htmlFor="role-name">
-            {t("workspace_settings.settings.roles.name")}
-          </label>
-          <Input
-            id="role-name"
-            size="md"
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder="如：李工"
-          />
-        </div>
-        <div className="w-48">
-          <label className="mb-1 block text-caption-sm-regular text-tertiary" htmlFor="role-position">
-            {t("workspace_settings.settings.roles.position")}
-          </label>
-          <Input
-            id="role-position"
-            size="md"
-            value={newPosition}
-            onChange={(event) => setNewPosition(event.target.value)}
-            placeholder="如：硬件工程师"
-          />
+    <div className="flex h-full w-full flex-col gap-4 px-10 py-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-h4-semibold text-primary">{t("workspace_settings.settings.roles.title")}</h1>
+          <p className="mt-1 text-caption-md-regular text-tertiary">
+            {t("workspace_settings.settings.roles.description")}
+          </p>
         </div>
         <Button
-          type="button"
           variant="primary"
-          size="md"
+          size="sm"
           stretch="auto"
           label={t("workspace_settings.settings.roles.add")}
-          disabled={isSaving || !newName.trim()}
-          onClick={() => void handleCreate()}
+          onClick={openCreate}
         />
       </div>
 
       {isLoading ? (
-        <div className="text-body-sm-regular text-tertiary">{t("common.loading")}</div>
+        <div className="py-10 text-center text-body-sm-regular text-tertiary">{t("common.loading")}</div>
       ) : rows.length === 0 ? (
-        <div className="text-body-sm-regular text-tertiary">{t("workspace_settings.settings.roles.empty")}</div>
+        <div className="rounded-lg border border-subtle px-4 py-10 text-center">
+          <UserCircleOutline className="mx-auto size-6 text-tertiary" />
+          <div className="mt-2 text-body-sm-medium text-secondary">{t("workspace_settings.settings.roles.empty")}</div>
+        </div>
       ) : (
-        <div className="flex flex-col divide-y divide-subtle rounded-lg border border-subtle">
+        <div className="flex flex-col">
           {rows.map((role) => (
-            <div key={role.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              {editingId === role.id ? (
-                <>
-                  <div className="w-40">
-                    <Input size="md" value={editName} onChange={(event) => setEditName(event.target.value)} />
-                  </div>
-                  <div className="w-40">
-                    <Input
-                      size="md"
-                      value={editPosition}
-                      onChange={(event) => setEditPosition(event.target.value)}
-                      placeholder={t("workspace_settings.settings.roles.position")}
-                    />
-                  </div>
-                  <div className="ml-auto flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      stretch="auto"
-                      label={t("workspace_settings.settings.roles.save")}
-                      disabled={isSaving}
-                      onClick={() => void handleUpdate(role)}
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      stretch="auto"
-                      label={t("workspace_settings.settings.roles.cancel")}
-                      onClick={() => setEditingId(null)}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="text-body-sm-medium text-primary">{role.name}</span>
-                  <span className="text-body-sm-regular text-tertiary">{role.position || "—"}</span>
+            <div key={role.id} className="flex items-center gap-3 border-b border-subtle py-3 last:border-b-0">
+              <UserCircleOutline className="size-4 shrink-0 text-tertiary" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-body-sm-medium text-primary">{role.name}</span>
                   {!role.is_active && (
-                    <span className="rounded-sm bg-layer-2 px-1.5 py-0.5 text-caption-sm-regular text-tertiary">
+                    <span className="shrink-0 rounded-sm bg-layer-2 px-1.5 py-0.5 text-caption-sm-regular text-tertiary">
                       {t("workspace_settings.settings.roles.inactive")}
                     </span>
                   )}
-                  <div className="ml-auto flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
+                </div>
+                <div className="mt-1 truncate text-caption-sm-regular text-placeholder">{role.position || "—"}</div>
+              </div>
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <IconButton
+                      variant="ghost"
                       size="sm"
-                      stretch="auto"
-                      label={t("workspace_settings.settings.roles.edit")}
-                      onClick={() => {
-                        setEditingId(role.id);
-                        setEditName(role.name);
-                        setEditPosition(role.position);
-                      }}
+                      aria-label={t("aria_labels.common.more_actions")}
+                      icon={<Icon icon={MoreHorizontalOutline} />}
                     />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      stretch="auto"
-                      label={
-                        role.is_active
-                          ? t("workspace_settings.settings.roles.deactivate")
-                          : t("workspace_settings.settings.roles.activate")
-                      }
-                      onClick={() => void handleToggleActive(role)}
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      stretch="auto"
-                      label={t("workspace_settings.settings.roles.delete")}
-                      onClick={() => void handleDelete(role)}
-                    />
-                  </div>
-                </>
-              )}
+                  }
+                />
+                <MenuContent side="bottom" align="end">
+                  <MenuItem label={t("workspace_settings.settings.roles.edit")} onClick={() => openEdit(role)} />
+                  <MenuItem
+                    label={
+                      role.is_active
+                        ? t("workspace_settings.settings.roles.deactivate")
+                        : t("workspace_settings.settings.roles.activate")
+                    }
+                    onClick={() => void handleToggleActive(role)}
+                  />
+                  <MenuItem
+                    variant="danger"
+                    label={t("workspace_settings.settings.roles.delete")}
+                    onClick={() => setDeleting(role)}
+                  />
+                </MenuContent>
+              </Menu>
             </div>
           ))}
         </div>
       )}
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setDialogOpen(false);
+        }}
+      >
+        <DialogContent size="md">
+          <DialogMain>
+            <DialogHeader>
+              <DialogHeading>
+                <DialogTitle>
+                  {editing ? t("workspace_settings.settings.roles.edit") : t("workspace_settings.settings.roles.add")}
+                </DialogTitle>
+              </DialogHeading>
+            </DialogHeader>
+            <DialogBody tabIndex={0}>
+              <div className="space-y-4">
+                <FormRow label={t("workspace_settings.settings.roles.name")}>
+                  <InputGroup size="xl">
+                    <Input
+                      size="xl"
+                      value={form.name}
+                      onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                      placeholder="如：李工"
+                      aria-label={t("workspace_settings.settings.roles.name")}
+                    />
+                  </InputGroup>
+                </FormRow>
+                <FormRow label={t("workspace_settings.settings.roles.position")}>
+                  <InputGroup size="xl">
+                    <Input
+                      size="xl"
+                      value={form.position}
+                      onChange={(event) => setForm((prev) => ({ ...prev, position: event.target.value }))}
+                      placeholder="如：硬件工程师"
+                      aria-label={t("workspace_settings.settings.roles.position")}
+                    />
+                  </InputGroup>
+                </FormRow>
+              </div>
+            </DialogBody>
+          </DialogMain>
+          <DialogActions>
+            <Button
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label={t("common.cancel")}
+              onClick={() => setDialogOpen(false)}
+            />
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={editing ? t("common.save_changes") : t("workspace_settings.settings.roles.add")}
+              loading={isSaving}
+              disabled={!form.name.trim()}
+              onClick={() => void handleSubmit()}
+            />
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        isOpen={!!deleting}
+        handleClose={() => setDeleting(null)}
+        handleSubmit={() => handleDelete()}
+        title={`删除成员「${deleting?.name ?? ""}」`}
+        content="相关的工作项会解除与该成员的绑定，其他成员不受影响。"
+        variant="danger"
+        isSubmitting={isDeleting}
+        primaryButtonText={{ default: "删除", loading: "删除中…" }}
+      />
     </div>
   );
 });

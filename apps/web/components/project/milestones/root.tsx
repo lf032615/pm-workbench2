@@ -26,10 +26,12 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/comp
 import { TextArea, TextAreaGroup } from "@makeplane/propel/components/text-area";
 import { MilestoneOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
+import { ConfirmDialog } from "@plane/blocks/dialog";
+import { DateSelect } from "@plane/blocks/property-select";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import type { IMilestone, TMilestoneStatus } from "@plane/types";
-import { renderFormattedDate } from "@plane/utils";
+import { renderFormattedDate, renderFormattedPayloadDate } from "@plane/utils";
 // components
 import { FormRow } from "@/components/core/form-row";
 // hooks
@@ -49,6 +51,14 @@ type TFormState = { name: string; target_date: string; description: string };
 
 const EMPTY_FORM: TFormState = { name: "", target_date: "", description: "" };
 
+/** Parses a `yyyy-MM-dd` payload date as a local day (no UTC shift) for the shared date picker. */
+const parseLocalDate = (value: string): Date | null => {
+  if (!value) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  return new Date(year, month - 1, day);
+};
+
 /**
  * Project milestones: dated checkpoints, each work item may point at one from its sidebar.
  *
@@ -67,6 +77,8 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
   const [editing, setEditing] = useState<IMilestone | null>(null);
   const [form, setForm] = useState<TFormState>(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState<IMilestone | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { data, mutate } = useSWR<IMilestone[]>(
     workspaceSlugString && projectIdString ? `PROJECT_MILESTONES_${workspaceSlugString}_${projectIdString}` : null,
@@ -133,14 +145,18 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
     }
   };
 
-  const handleDelete = async (milestone: IMilestone) => {
-    if (!window.confirm(t("project_milestones.delete.description"))) return;
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setIsDeleting(true);
     try {
-      await milestoneService.deleteMilestone(workspaceSlugString, projectIdString, milestone.id);
+      await milestoneService.deleteMilestone(workspaceSlugString, projectIdString, deleting.id);
+      setDeleting(null);
       setToast({ type: "success", title: t("project_milestones.toasts.deleted") });
       await mutate();
     } catch {
       setToast({ type: "error", title: t("common.something_went_wrong") });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -169,10 +185,7 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
               ? Math.round((milestone.completed_issues / milestone.total_issues) * 100)
               : 0;
             return (
-              <div
-                key={milestone.id}
-                className="flex items-center gap-3 border-b border-subtle py-3 last:border-b-0"
-              >
+              <div key={milestone.id} className="flex items-center gap-3 border-b border-subtle py-3 last:border-b-0">
                 <MilestoneOutline className="size-4 shrink-0 text-tertiary" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -220,7 +233,7 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
                           onClick={() => void changeStatus(milestone, "completed")}
                         />
                       )}
-                      <MenuItem label={t("project_milestones.actions.delete")} onClick={() => void handleDelete(milestone)} />
+                      <MenuItem label={t("project_milestones.actions.delete")} onClick={() => setDeleting(milestone)} />
                     </MenuContent>
                   </Menu>
                 )}
@@ -259,15 +272,18 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
                   </InputGroup>
                 </FormRow>
                 <FormRow label={t("project_milestones.fields.target_date")}>
-                  <InputGroup size="xl">
-                    <Input
-                      size="xl"
-                      type="date"
-                      value={form.target_date}
-                      onChange={(event) => setForm((prev) => ({ ...prev, target_date: event.target.value }))}
-                      aria-label={t("project_milestones.fields.target_date")}
-                    />
-                  </InputGroup>
+                  <DateSelect
+                    value={parseLocalDate(form.target_date)}
+                    onChange={(date) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        target_date: date ? (renderFormattedPayloadDate(date) ?? "") : "",
+                      }))
+                    }
+                    placeholder={t("project_milestones.fields.target_date")}
+                    clearable
+                    variant="select-xl"
+                  />
                 </FormRow>
                 <FormRow label={t("project_milestones.fields.description")}>
                   <TextAreaGroup resize="none">
@@ -306,6 +322,17 @@ export const ProjectMilestonesPage = observer(function ProjectMilestonesPage() {
           </DialogActions>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        isOpen={!!deleting}
+        handleClose={() => setDeleting(null)}
+        handleSubmit={() => handleDelete()}
+        title={t("project_milestones.actions.delete")}
+        content={t("project_milestones.delete.description")}
+        variant="danger"
+        isSubmitting={isDeleting}
+        primaryButtonText={{ default: t("common.delete"), loading: t("common.deleting") }}
+      />
     </div>
   );
 });
