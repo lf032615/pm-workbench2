@@ -187,10 +187,20 @@ class PlanChangeBatch(ProjectBaseModel):
 
     排期写入是"改一个格子、动一串日期"，用户需要一次撤回整批影响而不是逐条拖回去。
     因此每次写入都把"旧日期 + 依赖增删的反向操作"存成一条批次记录，撤销时照单回放。
+
+    ``plan`` 把批次钉在具体某一份计划上：多计划下「变更记录」与「撤销」都只认当前计划，
+    否则在客户计划里点撤销，回放掉的可能是内部计划的日期。
     """
 
     batch_id = models.UUIDField(db_index=True)
     kind = models.CharField(max_length=32, choices=BATCH_KIND_CHOICES)
+    plan = models.ForeignKey(
+        "db.ProjectPlan",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="change_batches",
+    )
     payload = models.JSONField(default=dict, blank=True)
     undone_at = models.DateTimeField(null=True, blank=True)
 
@@ -201,6 +211,7 @@ class PlanChangeBatch(ProjectBaseModel):
         ordering = ("-created_at",)
         indexes = [
             models.Index(fields=["project", "batch_id"], name="idx_plan_batch_project"),
+            models.Index(fields=["project", "plan"], name="idx_plan_batch_plan"),
         ]
 
     def __str__(self):

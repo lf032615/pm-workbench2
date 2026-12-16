@@ -242,6 +242,7 @@ class ProjectPlanDependenciesEndpoint(BaseAPIView):
                         restore=[dependency_snapshot(existing)] if existing else [],
                     ),
                     user=request.user,
+                    plan_id=target.plan_id,
                 )
                 version = bump_plan_version(project_id)
         except PlanOscillationError:
@@ -298,6 +299,7 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
                     "dependency_update",
                     build_batch_payload(result, _issue_map(project_id), restore=[before]),
                     user=request.user,
+                    plan_id=dependency.target_issue.plan_id,
                 )
                 version = bump_plan_version(project_id)
         except PlanOscillationError:
@@ -321,6 +323,7 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
 
         dependency = self._get_dependency(slug, project_id, dependency_id)
         before = dependency_snapshot(dependency)
+        edge_plan_id = dependency.target_issue.plan_id
 
         with transaction.atomic():
             # Deleting an edge keeps dates where they are: the user asked to drop the
@@ -331,6 +334,7 @@ class ProjectPlanDependencyDetailEndpoint(BaseAPIView):
                 "dependency_delete",
                 build_batch_payload(_empty_result(), {}, restore=[before]),
                 user=request.user,
+                plan_id=edge_plan_id,
             )
             version = bump_plan_version(project_id)
 
@@ -421,6 +425,7 @@ class IssuePredecessorsEndpoint(BaseAPIView):
                         restore=previous,
                     ),
                     user=request.user,
+                    plan_id=issue.plan_id,
                 )
                 version = bump_plan_version(project_id)
         except PlanOscillationError:
@@ -508,6 +513,7 @@ class IssuePlanConstraintEndpoint(BaseAPIView):
                     ],
                 ),
                 user=request.user,
+                plan_id=issue.plan_id,
             )
             version = bump_plan_version(project_id)
 
@@ -582,6 +588,7 @@ class IssuePlanTaskModeEndpoint(BaseAPIView):
                     ],
                 ),
                 user=request.user,
+                plan_id=issue.plan_id,
             )
             version = bump_plan_version(project_id)
 
@@ -673,6 +680,7 @@ class IssuePlanMilestoneEndpoint(BaseAPIView):
                     ],
                 ),
                 user=request.user,
+                plan_id=issue.plan_id,
             )
             version = bump_plan_version(project_id)
 
@@ -768,6 +776,7 @@ class IssuePlanDurationEndpoint(BaseAPIView):
                     "duration_update",
                     build_batch_payload(result, _issue_map(project_id)),
                     user=request.user,
+                    plan_id=issue.plan_id,
                 )
                 version = bump_plan_version(project_id)
         except PlanOscillationError:
@@ -813,12 +822,19 @@ class ProjectPlanUndoEndpoint(BaseAPIView):
     def post(self, request, slug, project_id, batch_id):
         raw_version = request.data.get("plan_version")
         expected_version = int(raw_version) if raw_version is not None else None
-        result = undo_batch(project_id, batch_id, expected_version)
+        # 撤销只在当前计划内生效：带错计划的批次不存在的，批次属于别的计划也不允许回放。
+        plan_id = _plan_id_from(request)
+        result = undo_batch(project_id, batch_id, expected_version, plan_id=plan_id)
 
         if result["status"] == "missing":
             return Response(
                 {"error": "该批次不存在或已撤销", "version": plan_version(project_id)},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+        if result["status"] == "wrong_plan":
+            return Response(
+                {"error": "这批变更属于另一份计划，请先切到对应计划再撤销", "version": plan_version(project_id)},
+                status=status.HTTP_409_CONFLICT,
             )
         if result["status"] == "stale":
             return Response(
@@ -981,11 +997,12 @@ class ProjectPlanBatchesEndpoint(BaseAPIView):
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id):
-        batches = list(
-            PlanChangeBatch.objects.filter(project_id=project_id)
-            .select_related("created_by")
-            .order_by("-created_at")[:30]
-        )
+        # 多计划彻底隔离：变更记录只列当前计划的批次，别的计划的写入不在这里出现。
+        plan_id = _plan_id_from(request)
+        queryset = PlanChangeBatch.objects.filter(project_id=project_id).select_related("created_by", "plan")
+        if plan_id:
+            queryset = queryset.filter(plan_id=plan_id)
+        batches = list(queryset.order_by("-created_at")[:30])
 
         # 批次里存的是 issue id，界面要编号和名称，一次查完，别按条查。
         issue_ids = set()
@@ -1038,6 +1055,8 @@ class ProjectPlanBatchesEndpoint(BaseAPIView):
                 {
                     "batch_id": str(batch.batch_id),
                     "kind": batch.kind,
+                    "plan_id": str(batch.plan_id) if batch.plan_id else None,
+                    "plan_name": getattr(batch.plan, "name", None),
                     "created_at": batch.created_at.isoformat() if batch.created_at else None,
                     "created_by": getattr(batch.created_by, "display_name", None),
                     "undone": batch.undone_at is not None,
@@ -1199,6 +1218,7 @@ class ProjectPlanRecalculateEndpoint(BaseAPIView):
                         "reschedule",
                         build_batch_payload(result, _issue_map(project_id)),
                         user=request.user,
+                        plan_id=plan_id,
                     )
                 version = bump_plan_version(project_id) if batch_id else plan_version(project_id)
         except PlanOscillationError:

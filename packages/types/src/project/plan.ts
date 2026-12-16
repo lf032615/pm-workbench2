@@ -73,6 +73,9 @@ export interface IPlanBatchFieldEntry {
 export interface IPlanBatch {
   batch_id: string;
   kind: string;
+  /** 这批写入落在哪份计划上（多计划隔离；老数据可为空）。 */
+  plan_id?: string | null;
+  plan_name?: string | null;
   created_at: string | null;
   created_by: string | null;
   undone: boolean;

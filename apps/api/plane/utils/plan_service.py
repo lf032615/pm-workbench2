@@ -617,27 +617,47 @@ def build_batch_payload(result, by_sequence, delete_ids=None, restore=None, fiel
     }
 
 
-def record_batch(project_id, kind, payload, user=None, batch_id=None):
-    """Persist the undo receipt of one write and return its id."""
+def record_batch(project_id, kind, payload, user=None, batch_id=None, plan_id=None):
+    """Persist the undo receipt of one write and return its id.
+
+    ``plan_id`` 把批次钉在发生这次写入的计划上；调用方没给时从 payload 记的工作项反查，
+    再取不到就留空（老数据兼容，撤销时不做计划归属校验）。
+    """
 
     batch_id = batch_id or uuid.uuid4()
+    if plan_id is None:
+        issue_ids = []
+        for entry in [*((payload or {}).get("dates") or []), *((payload or {}).get("fields") or [])]:
+            raw = (entry or {}).get("issue_id")
+            if raw:
+                issue_ids.append(raw)
+        if issue_ids:
+            plan_id = (
+                Issue.objects.filter(pk__in=issue_ids, project_id=project_id)
+                .exclude(plan_id__isnull=True)
+                .values_list("plan_id", flat=True)
+                .first()
+            )
     PlanChangeBatch.objects.create(
         project_id=project_id,
         batch_id=batch_id,
         kind=kind,
+        plan_id=plan_id,
         payload=payload,
         created_by=user if getattr(user, "is_authenticated", False) else None,
     )
     return batch_id
 
 
-def undo_batch(project_id, batch_id, expected_version=None):
+def undo_batch(project_id, batch_id, expected_version=None, plan_id=None):
     """Replay a batch backwards: restore dates, drop added edges, rebuild removed ones.
 
     撤销是“把库改回旧样子”，必须先确认库还停在批次写完之后的状态：
     版本号过期，或某条工作项的日期已被别人改过，都返回冲突而不是静默覆盖。
+    给了 ``plan_id`` 时还要求批次就是这份计划写下的——多计划是彻底隔离的，
+    在 A 计划里点撤销绝不能回放 B 计划的日期。
 
-    返回 ``{"status": "ok"|"missing"|"stale"|"conflict", ...}``。
+    返回 ``{"status": "ok"|"missing"|"wrong_plan"|"stale"|"conflict", ...}``。
     """
 
     try:
@@ -652,6 +672,9 @@ def undo_batch(project_id, batch_id, expected_version=None):
     )
     if not batch:
         return {"status": "missing"}
+
+    if plan_id is not None and batch.plan_id is not None and str(batch.plan_id) != str(plan_id):
+        return {"status": "wrong_plan", "plan_id": str(batch.plan_id)}
 
     current_version = plan_version(project_id)
     if expected_version is not None and int(expected_version) != current_version:

@@ -152,17 +152,21 @@ type Props = {
  */
 export const PlanHistoryDrawer = observer(function PlanHistoryDrawer({ open, onClose }: Props) {
   const { workspaceSlug, projectId } = useParams();
-  const { getBatches, fetchBatches, undoBatch } = useProjectPlan();
+  const { getBatches, fetchBatches, undoBatch, getPlans, getActivePlanId } = useProjectPlan();
   const [undoingId, setUndoingId] = useState<string | null>(null);
 
   const batches = projectId ? getBatches(String(projectId)) : [];
+  const activePlanId = projectId ? getActivePlanId(String(projectId)) : undefined;
+  const activePlanName = projectId
+    ? getPlans(String(projectId)).find((plan) => plan.id === activePlanId)?.name
+    : undefined;
 
   useEffect(() => {
     if (!open || !workspaceSlug || !projectId) return;
     void fetchBatches(String(workspaceSlug), String(projectId), true).catch(() => {
       setToast({ type: "error", title: "读取变更记录失败" });
     });
-  }, [open, workspaceSlug, projectId, fetchBatches]);
+  }, [open, workspaceSlug, projectId, activePlanId, fetchBatches]);
 
   const handleUndo = async (batch: IPlanBatch) => {
     if (!workspaceSlug || !projectId) return;
@@ -187,7 +191,9 @@ export const PlanHistoryDrawer = observer(function PlanHistoryDrawer({ open, onC
     <div className="fixed inset-y-0 right-0 z-50 flex w-[420px] max-w-[92vw] flex-col border-l border-subtle bg-surface-1 shadow-raised-200">
       <div className="flex items-center gap-2 border-b border-subtle px-4 py-3">
         <span className="text-body-sm-medium text-primary">计划变更记录</span>
-        <span className="text-caption-sm-regular text-tertiary">最近 30 批</span>
+        <span className="text-caption-sm-regular text-tertiary">
+          {activePlanName ? `${activePlanName} · ` : ""}最近 30 批
+        </span>
         <div className="ml-auto">
           <IconButton
             type="button"

@@ -627,7 +627,7 @@ export class ProjectPlanStore implements IPlanStore {
   fetchBatches = async (workspaceSlug: string, projectId: string, force = false) => {
     const state = this.ensureState(projectId);
     if (!force && state.batchesLoaded) return;
-    const response = await planService.getBatches(workspaceSlug, projectId);
+    const response = await planService.getBatches(workspaceSlug, projectId, this.getActivePlanId(projectId));
     runInAction(() => {
       const next = this.ensureState(projectId);
       next.batches = response?.batches ?? [];
