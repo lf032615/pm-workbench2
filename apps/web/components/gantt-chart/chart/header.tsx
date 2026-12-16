@@ -23,7 +23,6 @@ import { ProjectPlanService } from "@/services/project/project-plan.service";
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
-import { MIN_CALENDAR_DAY_WIDTH } from "../blocks/bar-calendar-segments";
 import { PlanHistoryDrawer } from "./plan-history-drawer";
 import { PlanHealthDrawer } from "./plan-health-drawer";
 import { PlanImportDialog } from "./plan-import-dialog";
@@ -64,11 +63,9 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isRecalculating, setIsRecalculating] = useState(false);
   // chart hook
-  const { currentView, currentViewData } = useTimeLineChartStore();
+  const { currentView } = useTimeLineChartStore();
   // 导出只导当前这份计划，不然客户计划会把内部计划的行一起带出去
   const { getActivePlanId, recalculate, undoBatch } = useProjectPlan();
-  // day-level shading only reads as days from the month view up, so the key follows the same rule
-  const showCalendarKey = (currentViewData?.data.dayWidth ?? 0) >= MIN_CALENDAR_DAY_WIDTH;
 
   const handleExportPlan = async () => {
     if (!workspaceSlug || !projectId) return;
@@ -144,45 +141,30 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
 
   return (
     <div className="relative flex w-full flex-shrink-0 flex-col gap-1.5 border-b border-subtle bg-surface-1 px-3 py-2 whitespace-nowrap">
-      {/* 第一行：左边图例与行数，右边计划切换（内部 / 客户 / GPM 直接并列成页签） */}
+      {/* 第一行：左边只显示工作项数量（非工作日/补班说明按需去掉），右边是计划切换 */}
       <div className="flex w-full items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3 overflow-hidden text-caption-sm-regular text-tertiary">
-          {/* Calendar key: the grey gap is a non-working day, the blue rule marks a make-up day that still counts */}
-          {showCalendarKey && (
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex shrink-0 items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs border border-subtle bg-layer-1" />
-                {t("project_calendars.legend_non_working")}
-              </span>
-              <span className="flex shrink-0 items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-info-primary" />
-                {t("project_calendars.legend_makeup_note")}
-              </span>
-            </div>
-          )}
-          <div className="shrink-0 text-caption-sm-medium text-tertiary">
-            {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}
-          </div>
+        <div className="shrink-0 text-caption-sm-medium text-tertiary">
+          {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}
         </div>
         <div className="flex shrink-0 items-center gap-2">{showPlanActions && <PlanSwitcher />}</div>
       </div>
 
-      {/* 第二行：左边视图粒度，右边操作按钮；空间不够时只在操作区横向滚动，不再上下错位换行 */}
-      <div className="flex w-full items-center justify-between gap-3">
-        <Tabs value={currentView} variant="contained" stretch="auto">
-          <TabsList aria-label={t("common.view")}>
-            {VIEWS_LIST.map((chartView) => (
-              <Tab
-                key={chartView.key}
-                value={chartView.key}
-                label={t(chartView.i18n_title)}
-                onClick={() => handleChartView(chartView.key as TGanttViews)}
-              />
-            ))}
-          </TabsList>
-        </Tabs>
+      {/* 第二行：周/月/季度和操作按钮一起靠右，空间不够时只横向滚动 */}
+      <div className="flex w-full items-center justify-end gap-3">
+        <div className="flex min-w-0 items-center justify-end gap-2 overflow-x-auto">
+          <Tabs value={currentView} variant="contained" stretch="auto">
+            <TabsList aria-label={t("common.view")}>
+              {VIEWS_LIST.map((chartView) => (
+                <Tab
+                  key={chartView.key}
+                  value={chartView.key}
+                  label={t(chartView.i18n_title)}
+                  onClick={() => handleChartView(chartView.key as TGanttViews)}
+                />
+              ))}
+            </TabsList>
+          </Tabs>
 
-        <div className="flex min-w-0 items-center justify-end gap-1.5 overflow-x-auto">
           {showPlanActions && (
             <>
               <Button
