@@ -75,6 +75,10 @@ export type TBaseIssue = {
   responsible_role_id?: string | null;
   /** 计划分层：这一行属于哪一份计划（内部 / 客户 / GPM） */
   plan_id?: string | null;
+  /** MS Project 任务模式：自动计划按依赖排，手动计划保留人填的日期 */
+  plan_task_mode?: "AUTO" | "MANUAL";
+  /** 开始约束：ASAP 尽快开始 / SNET 锁定开始日 */
+  plan_constraint?: "ASAP" | "SNET";
 
   created_at: string;
   updated_at: string;

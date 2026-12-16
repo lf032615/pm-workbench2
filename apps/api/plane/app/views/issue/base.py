@@ -1204,6 +1204,8 @@ class IssueBulkUpdateDateEndpoint(BaseAPIView):
 
         # Bulk update issues
         Issue.objects.bulk_update(issues_to_update, ["start_date", "target_date"])
+        # 直接改子项日期时，父项的汇总区间要跟着重算（批量日期接口不经过 IssueCreateSerializer）。
+        rollup_after_child_change([issue.parent_id for issue in issues_to_update if issue.parent_id])
 
         return Response({"message": "Issues updated successfully"}, status=status.HTTP_200_OK)
 

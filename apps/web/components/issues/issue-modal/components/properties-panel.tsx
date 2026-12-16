@@ -39,6 +39,7 @@ import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifi
 import { ParentIssuesListModal } from "@/components/issues/parent-issues-list-modal";
 import { TemplatePicker } from "@/components/template/template-picker";
 // hooks
+import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -89,8 +90,15 @@ export const IssuePropertiesPanel = observer(function IssuePropertiesPanel(props
   const { getProjectById } = useProject();
   const { getProjectDefaultStateId } = useProjectState();
   const { data: userProfile } = useUserProfile();
+  const {
+    issue: { getIssueById },
+  } = useIssueDetail();
   // derived values
   const projectDetails = getProjectById(projectId);
+  const issueDetails = id ? getIssueById(id) : undefined;
+  // 自动计划的汇总行日期由子项汇总，编辑弹窗里也不能直接改
+  const isDerivedSummary =
+    (issueDetails?.sub_issues_count ?? 0) > 0 && (issueDetails?.plan_task_mode ?? "AUTO") !== "MANUAL";
 
   const minDate = getDate(startDate);
   const maxDate = getDate(targetDate);
@@ -196,6 +204,7 @@ export const IssuePropertiesPanel = observer(function IssuePropertiesPanel(props
                     handleFormChange();
                   }}
                   maxDate={maxDate ?? undefined}
+                  disabled={isDerivedSummary}
                   placeholder={t("common.add_start_date")}
                   weekStartsOn={userProfile?.start_of_the_week}
                   clearable
@@ -219,6 +228,7 @@ export const IssuePropertiesPanel = observer(function IssuePropertiesPanel(props
                     handleFormChange();
                   }}
                   minDate={minDate ?? undefined}
+                  disabled={isDerivedSummary}
                   placeholder={t("common.add_due_date")}
                   weekStartsOn={userProfile?.start_of_the_week}
                   clearable

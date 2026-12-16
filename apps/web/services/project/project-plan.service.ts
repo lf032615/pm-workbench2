@@ -139,6 +139,38 @@ export class ProjectPlanService extends APIService {
       });
   }
 
+  async getConstraint(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string
+  ): Promise<{ constraint: TPlanConstraint; anchor: string | null }> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/constraint/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getTaskMode(workspaceSlug: string, projectId: string, issueId: string): Promise<{ task_mode: TPlanTaskMode }> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/task-mode/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getDuration(
+    workspaceSlug: string,
+    projectId: string,
+    issueId: string
+  ): Promise<{ duration_days: number | null }> {
+    return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/duration/`)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
   async getPredecessors(workspaceSlug: string, projectId: string, issueId: string): Promise<{ expression: string }> {
     return this.get(`${this.basePath(workspaceSlug, projectId)}/work-items/${issueId}/predecessors/`)
       .then((response) => response?.data)

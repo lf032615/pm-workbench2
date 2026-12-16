@@ -552,6 +552,42 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
    * @param shouldSync If False then only issue is to be updated in the store not call API to update
    * @returns
    */
+  /**
+   * After changing a child's dates/parent, the backend rolls up the whole parent chain.
+   * Pull those summary rows back into the issue cache so the UI does not keep showing stale parent dates.
+   */
+  private async refreshSummaryAncestors(
+    workspaceSlug: string,
+    projectId: string,
+    parentIds: (string | null | undefined)[]
+  ) {
+    const collected = new Set<string>();
+    parentIds.forEach((id) => {
+      if (id) collected.add(id);
+    });
+    if (!collected.size) return;
+
+    let frontier = Array.from(collected);
+    for (let depth = 0; depth < 32 && frontier.length; depth++) {
+      const next: string[] = [];
+      frontier.forEach((id) => {
+        const cached = this.rootIssueStore.issues.getIssueById(id);
+        if (cached?.parent_id && !collected.has(cached.parent_id)) {
+          collected.add(cached.parent_id);
+          next.push(cached.parent_id);
+        }
+      });
+      frontier = next;
+    }
+
+    try {
+      const parents = await this.issueService.retrieveIssues(workspaceSlug, projectId, Array.from(collected));
+      if (parents?.length) this.rootIssueStore.issues.addIssue(parents);
+    } catch {
+      // Parent summary refresh is best-effort; the work item update itself already succeeded.
+    }
+  }
+
   async issueUpdate(
     workspaceSlug: string,
     projectId: string,
@@ -577,6 +613,12 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
       // call API to update the issue
       await this.issueService.patchIssue(workspaceSlug, projectId, issueId, data);
+
+      const dateOrParentChanged =
+        data.start_date !== undefined || data.target_date !== undefined || data.parent_id !== undefined;
+      if (dateOrParentChanged) {
+        await this.refreshSummaryAncestors(workspaceSlug, projectId, [issueBeforeUpdate?.parent_id, data.parent_id]);
+      }
 
       // call fetch Parent Stats
       this.fetchParentStats(workspaceSlug, projectId);

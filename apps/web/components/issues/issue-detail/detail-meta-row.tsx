@@ -53,6 +53,9 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
   const stateDetails = getStateById(issue.state_id);
   const minDate = getDate(issue.start_date) ?? undefined;
   const maxDate = getDate(issue.target_date) ?? undefined;
+  // 自动计划的汇总行日期由子项汇总，详细设置里也不允许直接改；手动计划才可编辑。
+  const isDerivedSummary = (issue.sub_issues_count ?? 0) > 0 && (issue.plan_task_mode ?? "AUTO") !== "MANUAL";
+  const dateDisabled = disabled || isDerivedSummary;
 
   return (
     <div className="-ml-3">
@@ -112,7 +115,7 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
               })
             }
             maxDate={maxDate}
-            disabled={disabled}
+            disabled={dateDisabled}
             clearable
             icon={<StartDateOutline />}
             weekStartsOn={userProfile?.start_of_the_week}
@@ -135,7 +138,7 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
               })
             }
             minDate={minDate}
-            disabled={disabled}
+            disabled={dateDisabled}
             clearable
             className={getIssueDueDateClassName(issue.target_date, stateDetails?.group)}
             icon={<DueDateOutline />}

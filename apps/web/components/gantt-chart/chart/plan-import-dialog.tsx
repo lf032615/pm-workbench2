@@ -120,14 +120,14 @@ export const PlanImportDialog = observer(function PlanImportDialog({ open, onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/60 p-4">
-      <div className="flex w-[560px] max-w-full flex-col gap-4 rounded-lg border border-subtle bg-surface-1 p-5 shadow-raised-200">
+      <div className="flex w-[600px] max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-lg border border-subtle bg-surface-1 p-5 shadow-raised-200">
         <div className="flex flex-col gap-1">
           <span className="text-body-sm-medium text-primary">导入计划</span>
-          <span className="text-caption-sm-regular text-tertiary">
+          <span className="min-w-0 text-caption-sm-regular break-words whitespace-normal text-tertiary">
             支持 MS Project 另存的 XML（.xml）与计划模板
             Excel（.xlsx）。层级、起止日、里程碑、自动/手动、前置关系都会带进来；导入是追加，不会清空现有行。
           </span>
-          <span className="text-caption-sm-regular text-tertiary">
+          <span className="min-w-0 text-caption-sm-regular break-words whitespace-normal text-tertiary">
             Excel 列名：WBS 编号 / 名称 / 开始 / 完成 / 工期 / 前置 / 里程碑 / 计划模式 /
             责任人。前置写成「3」「3SS」「3SS+2」。
           </span>

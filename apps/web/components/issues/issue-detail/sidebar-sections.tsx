@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import {
@@ -17,10 +17,12 @@ import {
   FlagOutline,
   HierarchyOutline,
   LabelsOutline,
+  LinkOutline,
   MilestoneOutline,
   ModuleOutline,
   ParentOutline,
   ReleaseTagOutline,
+  StartDateOutline,
   UpdatedAtOutline,
   UserOutline,
 } from "@makeplane/propel/icons";
@@ -30,7 +32,7 @@ import { Switch } from "@makeplane/propel/components/switch";
 import { setToast } from "@plane/blocks/toast";
 import { useTranslation } from "@plane/i18n";
 import { calculateTimeAgo, cn, renderFormattedDate } from "@plane/utils";
-import type { IPlanMetrics, IProjectCalendar, TIssue } from "@plane/types";
+import type { IPlanMetrics, IProjectCalendar, TIssue, TPlanConstraint, TPlanTaskMode } from "@plane/types";
 // components
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
@@ -301,6 +303,275 @@ const IssuePlanMetricsRows = observer(function IssuePlanMetricsRows(props: TPlan
   );
 });
 
+type TIssuePlanSettingsRowsProps = {
+  workspaceSlug: string;
+  projectId: string;
+  issue: TIssue;
+  issueOperations: TIssueOperations;
+  disabled?: boolean;
+};
+
+type TPlanOption = { id: string; name: string };
+
+const PLAN_MODE_OPTIONS: TPlanOption[] = [
+  { id: "AUTO", name: "自动计划" },
+  { id: "MANUAL", name: "手动计划" },
+];
+
+const PLAN_CONSTRAINT_OPTIONS: TPlanOption[] = [
+  { id: "ASAP", name: "尽快开始" },
+  { id: "SNET", name: "锁定开始日" },
+];
+
+/**
+ * MS Project-style scheduling properties on the work item detail panel:
+ * task mode, start constraint, working-day duration and predecessor expression.
+ */
+const IssuePlanSettingsRows = observer(function IssuePlanSettingsRows(props: TIssuePlanSettingsRowsProps) {
+  const { workspaceSlug, projectId, issue, issueOperations, disabled = false } = props;
+  const { t } = useTranslation();
+  const issueId = issue.id;
+  const [taskMode, setTaskMode] = useState<TPlanTaskMode>(issue.plan_task_mode ?? "AUTO");
+  const [constraint, setConstraint] = useState<TPlanConstraint>(issue.plan_constraint ?? "ASAP");
+  const [duration, setDuration] = useState<number | null>(null);
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
+  const [predecessors, setPredecessors] = useState("");
+  const [predecessorDraft, setPredecessorDraft] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const predecessorGuard = useRef(false);
+
+  const isDerivedSummary = (issue.sub_issues_count ?? 0) > 0 && taskMode === "AUTO";
+
+  useEffect(() => {
+    if (!issueId) return;
+    let cancelled = false;
+    void Promise.all([
+      planService.getTaskMode(workspaceSlug, projectId, issueId).catch(() => null),
+      planService.getConstraint(workspaceSlug, projectId, issueId).catch(() => null),
+      planService.getDuration(workspaceSlug, projectId, issueId).catch(() => null),
+      planService.getPredecessors(workspaceSlug, projectId, issueId).catch(() => null),
+    ]).then(([mode, constraintResult, durationResult, predecessorResult]) => {
+      if (cancelled) return;
+      if (mode?.task_mode) setTaskMode(mode.task_mode);
+      if (constraintResult?.constraint) setConstraint(constraintResult.constraint);
+      setDuration(durationResult?.duration_days ?? null);
+      setDurationDraft(null);
+      setPredecessors(predecessorResult?.expression ?? "");
+      setPredecessorDraft(predecessorResult?.expression ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceSlug, projectId, issueId, issue.start_date, issue.target_date, issue.updated_at]);
+
+  const handleModeChange = async (next: TPlanTaskMode) => {
+    if (!next || next === taskMode || busy) return;
+    setBusy("mode");
+    try {
+      const result = await planService.updateTaskMode(workspaceSlug, projectId, issueId, next);
+      setTaskMode(result?.task_mode ?? next);
+      await issueOperations.fetch(workspaceSlug, projectId, issueId);
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "计划模式未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleConstraintChange = async (next: TPlanConstraint) => {
+    if (!next || next === constraint || busy || isDerivedSummary) return;
+    setBusy("constraint");
+    try {
+      const result = await planService.updateConstraint(workspaceSlug, projectId, issueId, next);
+      setConstraint(result?.constraint ?? next);
+      await issueOperations.fetch(workspaceSlug, projectId, issueId);
+      setToast({
+        type: "success",
+        title: next === "SNET" ? "已锁定开始日" : "已解除开始日锁定",
+        message: next === "SNET" ? "依赖只能把它往后推，不会被拉早" : undefined,
+      });
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "开始约束未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const commitDuration = async () => {
+    const raw = durationDraft;
+    setDurationDraft(null);
+    if (raw === null || busy) return;
+    const days = Number.parseInt(raw, 10);
+    if (!Number.isFinite(days) || days < 1) {
+      setToast({ type: "warning", title: "工期要是正整数天", message: "例如 3 表示 3 个工作日" });
+      return;
+    }
+    if (days === duration) return;
+    setBusy("duration");
+    try {
+      const result = await planService.updateDuration(workspaceSlug, projectId, issueId, days);
+      setDuration(result?.duration_days ?? days);
+      await issueOperations.fetch(workspaceSlug, projectId, issueId);
+      setToast({ type: "success", title: `工期已改为 ${days} 个工作日` });
+    } catch (error) {
+      setToast({
+        type: "error",
+        title: "工期未保存",
+        message: (error as { error?: string })?.error ?? undefined,
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const commitPredecessors = async () => {
+    if (predecessorGuard.current || busy) return;
+    const next = predecessorDraft.trim();
+    if (next === predecessors) return;
+    predecessorGuard.current = true;
+    setBusy("predecessors");
+    try {
+      const result = await planService.updatePredecessors(workspaceSlug, projectId, issueId, next);
+      const expression = result?.expression ?? next;
+      setPredecessors(expression);
+      setPredecessorDraft(expression);
+      await issueOperations.fetch(workspaceSlug, projectId, issueId);
+      setToast({
+        type: "success",
+        title: expression ? "前置任务已更新" : "已清空前置任务",
+      });
+    } catch (error) {
+      setPredecessorDraft(predecessors);
+      setToast({
+        type: "error",
+        title: "前置任务未保存",
+        message: (error as { error?: string })?.error ?? "示例：3FS+2D,5SS",
+      });
+    } finally {
+      predecessorGuard.current = false;
+      setBusy(null);
+    }
+  };
+
+  const getModeValues = useCallback(() => PLAN_MODE_OPTIONS, []);
+  const getConstraintValues = useCallback(() => PLAN_CONSTRAINT_OPTIONS, []);
+  const modeValue = PLAN_MODE_OPTIONS.find((option) => option.id === taskMode) ?? null;
+  const constraintValue = PLAN_CONSTRAINT_OPTIONS.find((option) => option.id === constraint) ?? null;
+  const durationEditable = !disabled && !isDerivedSummary && !!issue.start_date && busy !== "duration";
+
+  return (
+    <>
+      <SidebarPropertyListItem icon={CalendarOutline} label={t("gantt_column.task_mode")}>
+        <Select<TPlanOption>
+          getValues={getModeValues}
+          value={modeValue}
+          onChange={(nextId) => void handleModeChange((nextId || "AUTO") as TPlanTaskMode)}
+          disabled={disabled || busy === "mode"}
+          getOptionValue={(option) => option.id}
+          getOptionLabel={(option) => option.name}
+          placeholder="自动计划"
+          emptyMessage=""
+          pinSelected={false}
+        >
+          <Select.Trigger<TPlanOption>
+            variant="select-ghost-md"
+            disabled={disabled || busy === "mode"}
+            className="h-8"
+            prependIcon={<CalendarOutline />}
+            label={(selectedOptions) => selectedOptions[0]?.name ?? "自动计划"}
+          >
+            {(selectedOptions) => (
+              <span className="min-w-0 grow truncate text-left">{selectedOptions[0]?.name ?? "自动计划"}</span>
+            )}
+          </Select.Trigger>
+        </Select>
+      </SidebarPropertyListItem>
+
+      <SidebarPropertyListItem icon={StartDateOutline} label={t("gantt_column.constraint")}>
+        <Select<TPlanOption>
+          getValues={getConstraintValues}
+          value={constraintValue}
+          onChange={(nextId) => void handleConstraintChange((nextId || "ASAP") as TPlanConstraint)}
+          disabled={disabled || isDerivedSummary || busy === "constraint"}
+          getOptionValue={(option) => option.id}
+          getOptionLabel={(option) => option.name}
+          placeholder="尽快开始"
+          emptyMessage=""
+          pinSelected={false}
+        >
+          <Select.Trigger<TPlanOption>
+            variant="select-ghost-md"
+            disabled={disabled || isDerivedSummary || busy === "constraint"}
+            className="h-8"
+            prependIcon={<StartDateOutline />}
+            label={(selectedOptions) => selectedOptions[0]?.name ?? "尽快开始"}
+          >
+            {(selectedOptions) => (
+              <span className="min-w-0 grow truncate text-left">{selectedOptions[0]?.name ?? "尽快开始"}</span>
+            )}
+          </Select.Trigger>
+        </Select>
+      </SidebarPropertyListItem>
+
+      <SidebarPropertyListItem icon={ClockOutline} label={t("gantt_column.duration")}>
+        {durationEditable ? (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <input
+              value={durationDraft ?? (duration !== null ? String(duration) : "")}
+              onFocus={() => setDurationDraft(duration !== null ? String(duration) : "")}
+              onChange={(event) => setDurationDraft(event.target.value.replace(/[^\d]/g, ""))}
+              onBlur={() => void commitDuration()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void commitDuration();
+                }
+                if (event.key === "Escape") setDurationDraft(null);
+              }}
+              inputMode="numeric"
+              placeholder="—"
+              aria-label="工期（工作日）"
+              className="h-8 w-20 rounded-md border border-subtle bg-surface-1 px-2 text-body-xs-regular text-primary outline-none focus:border-accent-strong"
+            />
+            <span className="text-body-xs-regular text-tertiary">天</span>
+          </div>
+        ) : (
+          <span className="truncate text-body-xs-regular text-secondary">
+            {duration !== null ? `${duration} 天` : "—"}
+          </span>
+        )}
+      </SidebarPropertyListItem>
+
+      <SidebarPropertyListItem icon={LinkOutline} label={t("gantt_column.predecessors")}>
+        <input
+          value={predecessorDraft}
+          onChange={(event) => setPredecessorDraft(event.target.value)}
+          onBlur={() => void commitPredecessors()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void commitPredecessors();
+            }
+            if (event.key === "Escape") setPredecessorDraft(predecessors);
+          }}
+          disabled={disabled || busy === "predecessors"}
+          placeholder="如 3FS+2D"
+          aria-label={t("gantt_column.predecessors")}
+          className="h-8 w-full min-w-0 rounded-md border border-subtle bg-surface-1 px-2 text-body-xs-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-tertiary"
+        />
+      </SidebarPropertyListItem>
+    </>
+  );
+});
+
 /**
  * Work item properties shared by the detail page sidebar and the peek overview: grouped into
  * collapsible "Details" and "Project structure" sections, followed by created/updated metadata.
@@ -396,6 +667,14 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
           <IssueMilestoneRow workspaceSlug={workspaceSlug} projectId={projectId} issue={issue} disabled={disabled} />
 
           <IssuePlanMetricsRows workspaceSlug={workspaceSlug} projectId={projectId} issue={issue} />
+
+          <IssuePlanSettingsRows
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            issue={issue}
+            issueOperations={issueOperations}
+            disabled={disabled}
+          />
 
           {projectId && areEstimateEnabledByProjectId(projectId) && (
             <SidebarPropertyListItem icon={EstimateOutline} label={t("common.estimate")}>

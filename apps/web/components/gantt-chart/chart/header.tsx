@@ -13,6 +13,7 @@ import { Tab, Tabs, TabsList } from "@makeplane/propel/components/tabs";
 import { ArrowCollapseOutline, ArrowExpandOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 // plane
+import { ConfirmDialog } from "@plane/blocks/dialog";
 import type { TGanttViews } from "@plane/types";
 import { setToast } from "@plane/blocks/toast";
 // components
@@ -58,6 +59,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
   const { workspaceSlug, projectId } = useParams();
   // states
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHealthOpen, setIsHealthOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -88,6 +90,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       setToast({ type: "error", title: "导出失败，请确认排期数据完整" });
     } finally {
       setIsExporting(false);
+      setIsExportOpen(false);
     }
   };
 
@@ -218,7 +221,18 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
                 stretch="auto"
                 label={isExporting ? "导出中…" : "导出 MS Project"}
                 disabled={isExporting}
-                onClick={() => void handleExportPlan()}
+                onClick={() => setIsExportOpen(true)}
+              />
+              <ConfirmDialog
+                isOpen={isExportOpen}
+                handleClose={() => setIsExportOpen(false)}
+                handleSubmit={() => void handleExportPlan()}
+                isSubmitting={isExporting}
+                primaryButtonText={{ loading: "导出中…", default: "确认导出" }}
+                secondaryButtonText="取消"
+                variant="primary"
+                title="导出 MS Project"
+                content="将把当前计划的全部工作项、层级、日期与依赖导出为 MS Project XML 文件，是否继续？"
               />
             </>
           )}
