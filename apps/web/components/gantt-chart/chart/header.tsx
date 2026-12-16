@@ -146,10 +146,10 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
 
   return (
     <Row
-      className="relative flex w-full flex-shrink-0 flex-wrap items-center gap-2 bg-surface-1 py-2 whitespace-nowrap"
-      style={{ height: `${GANTT_BREADCRUMBS_HEIGHT}px` }}
+      className="relative flex w-full flex-shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 bg-surface-1 px-2 py-1.5 whitespace-nowrap"
+      style={{ minHeight: `${GANTT_BREADCRUMBS_HEIGHT}px` }}
     >
-      <div className="ml-auto flex items-center gap-3 text-caption-sm-regular text-tertiary">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-caption-sm-regular text-tertiary">
         {/* Calendar key: the grey gap is a non-working day, the blue rule marks a make-up day that still counts */}
         {showCalendarKey && (
           <div className="flex items-center gap-3">
@@ -163,15 +163,12 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
             </span>
           </div>
         )}
-      </div>
-
-      <div className="ml-auto">
-        <div className="ml-auto text-caption-sm-medium text-tertiary">
+        <div className="text-caption-sm-medium text-tertiary">
           {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         {showPlanActions && <PlanSwitcher />}
         <Tabs value={currentView} variant="contained" stretch="auto">
           <TabsList aria-label={t("common.view")}>
@@ -185,89 +182,89 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
             ))}
           </TabsList>
         </Tabs>
+
+        {showPlanActions && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label="变更记录"
+              onClick={() => setIsHistoryOpen(true)}
+            />
+            <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label={isRecalculating ? "重算中…" : "重算"}
+              disabled={isRecalculating}
+              onClick={() => void handleRecalculate()}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label="计划体检"
+              onClick={() => setIsHealthOpen(true)}
+            />
+            <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label="导入"
+              onClick={() => setIsImportOpen(true)}
+            />
+            <PlanImportDialog
+              open={isImportOpen}
+              onClose={() => setIsImportOpen(false)}
+              onImported={() => {
+                if (!workspaceSlug || !projectId) return;
+                // 导入新建了工作项，行集合也变了：整页重取一次最稳。
+                window.location.reload();
+              }}
+            />
+          </>
+        )}
+
+        {showPlanActions && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label={isExporting ? "导出中…" : "导出 MS Project"}
+            disabled={isExporting}
+            onClick={() => void handleExportPlan()}
+          />
+        )}
+
+        {showToday && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            stretch="auto"
+            label={t("common.today")}
+            onClick={handleToday}
+          />
+        )}
+
+        <IconButton
+          type="button"
+          variant="secondary"
+          size="md"
+          aria-label={t("common.full_screen")}
+          aria-pressed={fullScreenMode}
+          onClick={toggleFullScreenMode}
+          icon={fullScreenMode ? <ArrowCollapseOutline /> : <ArrowExpandOutline />}
+        />
       </div>
-
-      {showPlanActions && (
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            stretch="auto"
-            label="变更记录"
-            onClick={() => setIsHistoryOpen(true)}
-          />
-          <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            stretch="auto"
-            label={isRecalculating ? "重算中…" : "重算"}
-            disabled={isRecalculating}
-            onClick={() => void handleRecalculate()}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            stretch="auto"
-            label="计划体检"
-            onClick={() => setIsHealthOpen(true)}
-          />
-          <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            stretch="auto"
-            label="导入"
-            onClick={() => setIsImportOpen(true)}
-          />
-          <PlanImportDialog
-            open={isImportOpen}
-            onClose={() => setIsImportOpen(false)}
-            onImported={() => {
-              if (!workspaceSlug || !projectId) return;
-              // 导入新建了工作项，行集合也变了：整页重取一次最稳。
-              window.location.reload();
-            }}
-          />
-        </>
-      )}
-
-      {showPlanActions && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          stretch="auto"
-          label={isExporting ? "导出中…" : "导出 MS Project"}
-          disabled={isExporting}
-          onClick={() => void handleExportPlan()}
-        />
-      )}
-
-      {showToday && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="md"
-          stretch="auto"
-          label={t("common.today")}
-          onClick={handleToday}
-        />
-      )}
-
-      <IconButton
-        type="button"
-        variant="secondary"
-        size="md"
-        aria-label={t("common.full_screen")}
-        aria-pressed={fullScreenMode}
-        onClick={toggleFullScreenMode}
-        icon={fullScreenMode ? <ArrowCollapseOutline /> : <ArrowExpandOutline />}
-      />
     </Row>
   );
 });

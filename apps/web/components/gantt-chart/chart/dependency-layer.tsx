@@ -304,13 +304,23 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                 stroke="transparent"
                 strokeWidth={12}
                 className="pointer-events-auto cursor-pointer"
-                onMouseEnter={() => {
-                  // 编辑条钉在两条之间的空隙，不跟鼠标跑，避免刚要点又飘走。
-                  // 悬停只出这一个 ×，不再弹 SS/FS 之类的说明浮层。
+                onMouseEnter={(event) => {
+                  // 悬停只出这一个 ×，并且跟着鼠标沿连线走，点 × 就删除。
+                  const rect = layerRef.current?.getBoundingClientRect();
+                  if (!rect) return;
                   openEditor({
                     dependencyId: dependency.id,
-                    x: ((source.left + source.right) / 2 + (target.left + target.right) / 2) / 2,
-                    y: (source.centerY + target.centerY) / 2,
+                    x: event.clientX - rect.left,
+                    y: event.clientY - rect.top,
+                  });
+                }}
+                onMouseMove={(event) => {
+                  const rect = layerRef.current?.getBoundingClientRect();
+                  if (!rect) return;
+                  openEditor({
+                    dependencyId: dependency.id,
+                    x: event.clientX - rect.left,
+                    y: event.clientY - rect.top,
                   });
                 }}
                 onMouseLeave={scheduleCloseEditor}
@@ -380,6 +390,14 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
           className="pointer-events-auto absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md border-[0.5px] border-strong bg-surface-1 px-1 py-0.5 shadow-raised-200"
           style={{ left: editor.x, top: editor.y }}
           onMouseEnter={clearEditorTimer}
+          onMouseMove={(event) => {
+            // 指针落在 × 上时也继续跟着鼠标走，不会因为盖住连线而停在原地。
+            const rect = layerRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            setEditor((current) => (current ? { ...current, x, y } : current));
+          }}
           onMouseLeave={scheduleCloseEditor}
         >
           <button

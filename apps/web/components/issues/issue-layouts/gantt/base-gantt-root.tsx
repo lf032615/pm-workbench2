@@ -57,7 +57,8 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
   const { initGantt, activeBlockId } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
-  const { createDependency, recalculate, getTaskMode, getActivePlanId, fetchPlans, isPlansLoaded } = useProjectPlan();
+  const { createDependency, recalculate, getTaskMode, getActivePlanId, fetchPlans, fetchPlan, isPlansLoaded } =
+    useProjectPlan();
   // store hooks
   const { allowPermissions } = useUserPermissions();
 
@@ -126,6 +127,10 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
       if (!quickAddIssue) return;
       const created = await quickAddIssue(targetProjectId, data);
       const resolvedProjectId = targetProjectId ?? created?.project_id ?? projectId;
+      if (created?.id && workspaceSlug && resolvedProjectId) {
+        // 新行拿到 sort_order 后 WBS 要立即按行序补上编号。
+        await fetchPlan(workspaceSlug, resolvedProjectId, true).catch(() => undefined);
+      }
       if (!created?.id || !previousId || previousId === created.id || !workspaceSlug || !resolvedProjectId)
         return created;
       try {
@@ -140,7 +145,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
       }
       return created;
     },
-    [visibleIssueIds, quickAddIssue, createDependency, workspaceSlug, projectId]
+    [visibleIssueIds, quickAddIssue, createDependency, workspaceSlug, projectId, fetchPlan]
   );
 
   const loadMoreIssues = useCallback(() => {
@@ -175,6 +180,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
         if (currentIssue.parent_id === previousId) return;
         try {
           await updateIssue(currentIssue.project_id, currentId, { parent_id: previousId });
+          if (projectId) await fetchPlan(String(workspaceSlug), String(projectId), true).catch(() => undefined);
         } catch {
           setToast({ type: "error", title: "缩进失败", message: "父项没有改成上一行，请刷新后重试" });
         }
@@ -188,11 +194,12 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
       const parent = issueMap[currentIssue.parent_id];
       try {
         await updateIssue(currentIssue.project_id, currentId, { parent_id: parent?.parent_id ?? null });
+        if (projectId) await fetchPlan(String(workspaceSlug), String(projectId), true).catch(() => undefined);
       } catch {
         setToast({ type: "error", title: "升级失败", message: "父项没有改回上一级，请刷新后重试" });
       }
     },
-    [activeBlockId, issueMap, visibleIssueIds, workspaceSlug, updateIssue]
+    [activeBlockId, issueMap, visibleIssueIds, workspaceSlug, updateIssue, projectId, fetchPlan]
   );
 
   useEffect(() => {
@@ -208,6 +215,10 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
     if (data.sort_order) payload.sort_order = data.sort_order.newSortOrder;
 
     updateIssue && (await updateIssue(issue.project_id, issue.id, payload));
+    // 行顺序变了，WBS 大纲号要按新的 sort_order 重排，重拉一次计划元数据。
+    if (data.sort_order && projectId) {
+      await fetchPlan(String(workspaceSlug), String(projectId), true).catch(() => undefined);
+    }
   };
 
   const isAllowed = allowPermissions([EUserPermissions.ADMIN, EUserPermissions.MEMBER], EUserPermissionsLevel.PROJECT);
@@ -322,7 +333,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
               enableBlockLeftResize={isAllowed}
               enableBlockRightResize={isAllowed}
               enableBlockMove={isAllowed}
-              enableReorder={appliedDisplayFilters?.order_by === "sort_order" && isAllowed}
+              enableReorder={isAllowed}
               enableAddBlock={isAllowed}
               enableSelection={isBulkOperationsEnabled && isAllowed}
               quickAdd={quickAdd}
@@ -347,10 +358,18 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
  */
 const getRootIssueIds = (issueIds: string[], issueMap: Record<string, TIssue>) => {
   const issueIdSet = new Set(issueIds);
-  return issueIds.filter((issueId) => {
-    const parentId = issueMap[issueId]?.parent_id;
-    return !parentId || !issueIdSet.has(parentId);
-  });
+  return issueIds
+    .filter((issueId) => {
+      const parentId = issueMap[issueId]?.parent_id;
+      return !parentId || !issueIdSet.has(parentId);
+    })
+    .sort((a, b) => {
+      const issueA = issueMap[a];
+      const issueB = issueMap[b];
+      return (
+        (issueA?.sort_order ?? 0) - (issueB?.sort_order ?? 0) || (issueA?.sequence_id ?? 0) - (issueB?.sequence_id ?? 0)
+      );
+    });
 };
 
 /**

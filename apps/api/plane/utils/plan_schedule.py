@@ -124,6 +124,8 @@ class PlanTask:
     """One schedulable row. Summaries are read-only aggregates."""
 
     id: int
+    # 行顺序（手动排序）优先于 sequence_id：WBS 与甘特左栏、导出文件保持同一套行序。
+    sort_order: float = None
     start: object = None
     finish: object = None
     duration: int = None

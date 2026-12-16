@@ -92,7 +92,7 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
         )}
 
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
-          <div className="flex w-full max-w-[713px] min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
             <ProjectOverviewStatus
               workspaceSlug={workspaceSlugString!}
               projectId={project.id}

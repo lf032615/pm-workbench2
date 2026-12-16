@@ -74,17 +74,21 @@ def _outline(tasks):
         else:
             children.setdefault(parent_id, []).append(task.id)
 
-    for bucket in children.values():
-        bucket.sort()
-
     outline = {}
+
+    def row_key(task_id):
+        task = by_id[task_id]
+        return (
+            task.sort_order if task.sort_order is not None else float(task.id),
+            task.id,
+        )
 
     def walk(task_id, level, prefix):
         outline[task_id] = (level, ".".join(prefix))
-        for index, child_id in enumerate(children.get(task_id, []), start=1):
+        for index, child_id in enumerate(sorted(children.get(task_id, []), key=row_key), start=1):
             walk(child_id, level + 1, prefix + [str(index)])
 
-    for index, root_id in enumerate(sorted(roots), start=1):
+    for index, root_id in enumerate(sorted(roots, key=row_key), start=1):
         walk(root_id, 1, [str(index)])
 
     return outline
@@ -254,7 +258,13 @@ def build_mspdi(tasks, links, calendar=None, project_name="项目计划", fields
     fields = list(fields or [])[:MAX_TEXT_FIELDS]
     field_values = field_values or {}
     field_id_by_key = {field.get("id"): TEXT_FIELD_ID_BASE + index for index, field in enumerate(fields)}
-    ordered = sorted(tasks, key=lambda task: task.id)
+    ordered = sorted(
+        tasks,
+        key=lambda task: (
+            task.sort_order if task.sort_order is not None else float(task.id),
+            task.id,
+        ),
+    )
     uid_by_id = {task.id: index for index, task in enumerate(ordered, start=1)}
     outline = _outline(ordered)
     predecessors = {}

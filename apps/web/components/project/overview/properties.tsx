@@ -47,7 +47,7 @@ export function ProjectOverviewProperties({ workspaceSlug, projectId, project, c
       : "—";
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-[296px]">
+    <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-[320px]">
       <div className="flex flex-col">
         <PropertyRow label={t("lead")}>
           {project.lead ? (

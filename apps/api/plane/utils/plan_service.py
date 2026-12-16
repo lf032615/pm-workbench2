@@ -120,6 +120,7 @@ def load_plan(project_id, plan_id=None):
         .only(
             "id",
             "sequence_id",
+            "sort_order",
             "name",
             "start_date",
             "target_date",
@@ -139,6 +140,7 @@ def load_plan(project_id, plan_id=None):
     tasks = [
         PlanTask(
             id=issue.sequence_id,
+            sort_order=issue.sort_order,
             start=issue.start_date,
             finish=issue.target_date,
             constraint=issue.plan_constraint or "ASAP",
@@ -263,9 +265,16 @@ def outline_map(project_id, plan_id=None):
     rows = (
         Issue.objects.filter(project_id=project_id, plan_id=plan_id, archived_at__isnull=True)
         .select_related("parent")
-        .only("id", "sequence_id", "parent_id", "parent__sequence_id")
+        .only("id", "sequence_id", "sort_order", "parent_id", "parent__sequence_id")
     )
-    tasks = [PlanTask(id=row.sequence_id, parent_id=row.parent.sequence_id if row.parent_id else None) for row in rows]
+    tasks = [
+        PlanTask(
+            id=row.sequence_id,
+            sort_order=row.sort_order,
+            parent_id=row.parent.sequence_id if row.parent_id else None,
+        )
+        for row in rows
+    ]
     return {task_id: number for task_id, (_, number) in outline_numbers(tasks).items()}
 
 

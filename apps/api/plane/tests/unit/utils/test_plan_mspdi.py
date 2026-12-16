@@ -4,7 +4,7 @@
 
 from datetime import date
 
-from plane.utils.plan_mspdi import build_mspdi
+from plane.utils.plan_mspdi import build_mspdi, outline_numbers
 from plane.utils.plan_schedule import PlanLink, PlanTask, WorkingCalendar
 
 
@@ -57,6 +57,19 @@ def test_outline_numbers_follow_the_parent_chain():
     assert "<OutlineNumber>1.1</OutlineNumber>" in document
     assert "<OutlineLevel>2</OutlineLevel>" in document
     assert "<Summary>1</Summary>" in document
+
+
+def test_outline_numbers_follow_manual_row_order():
+    # 行被拖到前面后，WBS 跟着 sort_order 重排，而不是死按 sequence_id 递增。
+    tasks = [
+        PlanTask(id=1, sort_order=300, name="后移的"),
+        PlanTask(id=2, sort_order=100, name="第一行"),
+        PlanTask(id=3, sort_order=200, name="中间行"),
+    ]
+    outline = outline_numbers(tasks)
+    assert outline[2][1] == "1"
+    assert outline[3][1] == "2"
+    assert outline[1][1] == "3"
 
 
 def test_manual_task_mode_is_exported_next_to_the_name():
