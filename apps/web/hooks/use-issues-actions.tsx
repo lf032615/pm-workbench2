@@ -22,6 +22,7 @@ import type {
 } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
 import { useIssues } from "./store/use-issues";
+import { useProjectPlan } from "./store/use-project-plan";
 
 export interface IssueActions {
   fetchIssues: (
@@ -86,6 +87,22 @@ const useProjectIssueActions = () => {
   const projectId = routerProjectId?.toString();
   // store hooks
   const { issues, issuesFilter } = useIssues(EIssuesStoreType.PROJECT);
+  const { getActivePlanId, isPlansLoaded } = useProjectPlan();
+
+  /**
+   * 计划分层：从项目页任何入口新建工作项（甘特行内新建、弹窗新建、列表快捷新建）都落进当前激活的计划。
+   * 不然行会被后端默认挂到「内部计划」，当前客户/GPM/新计划里看似多出来一行，一切计划重拉就消失。
+   */
+  const withActivePlan = useCallback(
+    <T extends Partial<TIssue>>(targetProjectId: string | undefined | null, data: T): T => {
+      if (!targetProjectId || data.plan_id) return data;
+      const targetId = String(targetProjectId);
+      if (!isPlansLoaded(targetId)) return data;
+      const planId = getActivePlanId(targetId);
+      return planId ? ({ ...data, plan_id: planId } as T) : data;
+    },
+    [getActivePlanId, isPlansLoaded]
+  );
 
   const fetchIssues = useCallback(
     async (loadType: TLoader, options: IssuePaginationOptions) => {
@@ -105,16 +122,16 @@ const useProjectIssueActions = () => {
   const createIssue = useCallback(
     async (projectId: string | undefined | null, data: Partial<TIssue>) => {
       if (!workspaceSlug || !projectId) return;
-      return await issues.createIssue(workspaceSlug, projectId, data);
+      return await issues.createIssue(workspaceSlug, projectId, withActivePlan(projectId, data));
     },
-    [issues.createIssue, workspaceSlug]
+    [issues.createIssue, workspaceSlug, withActivePlan]
   );
   const quickAddIssue = useCallback(
     async (projectId: string | undefined | null, data: TIssue) => {
       if (!workspaceSlug || !projectId) return;
-      return await issues.quickAddIssue(workspaceSlug, projectId, data);
+      return await issues.quickAddIssue(workspaceSlug, projectId, withActivePlan(projectId, data));
     },
-    [issues.quickAddIssue, workspaceSlug]
+    [issues.quickAddIssue, workspaceSlug, withActivePlan]
   );
   const updateIssue = useCallback(
     async (projectId: string | undefined | null, issueId: string, data: Partial<TIssue>) => {

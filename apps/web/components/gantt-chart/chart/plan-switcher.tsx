@@ -22,13 +22,6 @@ const KIND_LABEL: Record<TProjectPlanKind, string> = {
   custom: "自定义计划",
 };
 
-const CREATE_OPTIONS: { kind: TProjectPlanKind; label: string }[] = [
-  { kind: "internal", label: "内部计划" },
-  { kind: "client", label: "客户计划" },
-  { kind: "gpm", label: "GPM 计划" },
-  { kind: "custom", label: "自定义计划" },
-];
-
 /**
  * 计划切换器：内部 / 客户 / GPM 各是一份独立计划，点一下换的就是整张表。
  *
@@ -39,6 +32,7 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
   const { getPlans, getActivePlanId, fetchPlans, setActivePlan, createPlan, renamePlan, deletePlan } = useProjectPlan();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
     if (!workspaceSlug || !projectId) return;
@@ -55,18 +49,32 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
     void setActivePlan(String(workspaceSlug), String(projectId), planId);
   };
 
-  const handleCreate = async (kind: TProjectPlanKind) => {
+  // 新增就是一份全新的空白计划：不预设「客户 / GPM」类型，也不复制任何行。
+  // 建完立刻切过去并进入改名状态，用户马上能命名并往里加工作项。
+  const handleCreate = async () => {
+    if (isCreating) return;
+    setIsCreating(true);
     try {
-      await createPlan(String(workspaceSlug), String(projectId), {
-        name: KIND_LABEL[kind],
-        kind,
-      });
-      setToast({ type: "success", title: `已新建「${KIND_LABEL[kind]}」` });
+      const existingNames = new Set(projectsPlans.map((plan) => plan.name));
+      let index = projectsPlans.length + 1;
+      let name = `新计划 ${index}`;
+      while (existingNames.has(name)) {
+        index += 1;
+        name = `新计划 ${index}`;
+      }
+      const plan = await createPlan(String(workspaceSlug), String(projectId), { name, kind: "custom" });
+      setToast({ type: "success", title: `已新建「${name}」` });
+      if (plan?.id) {
+        setDraftName(plan.name ?? name);
+        setRenamingId(plan.id);
+      }
     } catch (error) {
       setToast({
         type: "error",
         title: (error as { error?: string })?.error ?? "新建计划失败",
       });
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -158,29 +166,16 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
         </Menu>
       )}
 
-      <Menu>
-        <MenuTrigger
-          render={
-            <button
-              type="button"
-              className="flex items-center rounded-sm px-1.5 py-1 text-tertiary hover:bg-layer-1 hover:text-secondary"
-              aria-label="新建计划"
-            >
-              <AddOutline className="size-3.5" />
-            </button>
-          }
-        />
-        <MenuContent side="bottom" align="end">
-          {CREATE_OPTIONS.map((option) => {
-            const exists = projectsPlans.some((plan) => plan.kind === option.kind);
-            // 内部/客户/GPM 各只留一份：重复建会让人分不清哪份是"正式那份"。
-            if (exists && option.kind !== "custom") {
-              return <MenuItem key={option.kind} label={`${option.label}（已有）`} onClick={() => {}} />;
-            }
-            return <MenuItem key={option.kind} label={option.label} onClick={() => void handleCreate(option.kind)} />;
-          })}
-        </MenuContent>
-      </Menu>
+      <button
+        type="button"
+        disabled={isCreating}
+        onClick={() => void handleCreate()}
+        title="新建计划"
+        aria-label="新建计划"
+        className="flex items-center rounded-sm px-1.5 py-1 text-tertiary transition-colors hover:bg-layer-1 hover:text-secondary disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <AddOutline className="size-3.5" />
+      </button>
     </div>
   );
 });

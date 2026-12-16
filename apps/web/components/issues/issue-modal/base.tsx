@@ -23,6 +23,7 @@ import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
+import { useProjectPlan } from "@/hooks/store/use-project-plan";
 // services
 import { FileService } from "@/services/file.service";
 const fileService = new FileService();
@@ -77,6 +78,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   const { issues } = useIssues(storeType);
   const { issues: projectIssues } = useIssues(EIssuesStoreType.PROJECT);
   const { issues: draftIssues } = useIssues(EIssuesStoreType.WORKSPACE_DRAFT);
+  const { getActivePlanId, isPlansLoaded } = useProjectPlan();
   const { fetchIssue } = useIssueDetail();
   const { allowedProjectIds, handleCreateUpdatePropertyValues, handleCreateSubWorkItem } = useIssueModal();
   const { getProjectByIdentifier } = useProject();
@@ -168,6 +170,13 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
   ): Promise<TIssue | undefined> => {
     if (!workspaceSlug || !payload.project_id) return;
 
+    // 计划分层：弹窗里新建的工作项归当前激活计划，不能默认沉到内部计划，否则切一下计划就“消失”。
+    if (!payload.plan_id) {
+      const targetProjectId = String(payload.project_id);
+      const planId = isPlansLoaded(targetProjectId) ? getActivePlanId(targetProjectId) : undefined;
+      if (planId) payload = { ...payload, plan_id: planId };
+    }
+
     try {
       let response: TIssue | undefined;
       // if draft issue, use draft issue store to create issue
@@ -181,7 +190,7 @@ export const CreateUpdateIssueModalBase = observer(function CreateUpdateIssueMod
         (payload.cycle_id !== cycleId && storeType === EIssuesStoreType.CYCLE) ||
         (!payload.module_ids?.includes(moduleId?.toString()) && storeType === EIssuesStoreType.MODULE)
       ) {
-        response = await projectIssues.createIssue(workspaceSlug.toString(), payload.project_id, payload);
+        response = await projectIssues.createIssue(workspaceSlug.toString(), payload.project_id!, payload);
       } // else just use the existing store type's create method
       else if (createIssue) {
         response = await createIssue(payload.project_id, payload);

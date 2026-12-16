@@ -454,6 +454,7 @@ class IssueViewSet(BaseViewSet):
                     "target_date",
                     "sequence_id",
                     "project_id",
+                    "plan_id",
                     "parent_id",
                     "calendar_id",
                     "cycle_id",
