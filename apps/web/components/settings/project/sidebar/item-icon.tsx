@@ -10,7 +10,6 @@ import {
   EstimateOutline,
   ImportsOutline,
   LabelsOutline,
-  MembersOutline,
   ModuleOutline,
   PagesOutline,
   StateOutline,
@@ -25,7 +24,6 @@ import { SettingIcon } from "@/components/icons/attachment";
 
 export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, IconGlyph | React.FC<ISvgIcons>> = {
   general: SettingIcon,
-  members: MembersOutline,
   features_cycles: CyclesOutline,
   features_modules: ModuleOutline,
   features_views: ViewsOutline,
@@ -36,4 +34,3 @@ export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, IconGlyph | Re
   automations: TriggerOutline,
   imports: ImportsOutline,
 };
-

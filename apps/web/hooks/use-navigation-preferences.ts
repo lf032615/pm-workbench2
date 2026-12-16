@@ -6,6 +6,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
+import { WORKSPACE_SIDEBAR_DEFAULT_PINNED_NAVIGATION_ITEM_KEYS } from "@plane/constants";
 import type {
   TPersonalNavigationItemKey,
   TPersonalNavigationPreferences,
@@ -183,6 +184,9 @@ export const useProjectNavigationPreferences = () => {
   };
 };
 
+export const isWorkspaceNavigationItemPinnedByDefault = (key: string): boolean =>
+  WORKSPACE_SIDEBAR_DEFAULT_PINNED_NAVIGATION_ITEM_KEYS.includes(key);
+
 export const useWorkspaceNavigationPreferences = () => {
   const { workspaceSlug } = useParams();
   const { getNavigationPreferences, updateBulkSidebarPreferences } = useWorkspace();
@@ -205,7 +209,10 @@ export const useWorkspaceNavigationPreferences = () => {
     async (key: string, isPinned: boolean) => {
       if (!workspaceSlug) return;
 
-      const currentItem = preferences.items[key] || { is_pinned: false, sort_order: 0 };
+      const currentItem = preferences.items[key] || {
+        is_pinned: isWorkspaceNavigationItemPinnedByDefault(key),
+        sort_order: 0,
+      };
 
       await updateBulkSidebarPreferences(workspaceSlug.toString(), [
         {
@@ -223,7 +230,10 @@ export const useWorkspaceNavigationPreferences = () => {
       if (!workspaceSlug) return;
 
       const bulkData = items.map((item) => {
-        const currentItem = preferences.items[item.key] || { is_pinned: true, sort_order: 0 };
+        const currentItem = preferences.items[item.key] || {
+          is_pinned: isWorkspaceNavigationItemPinnedByDefault(item.key),
+          sort_order: 0,
+        };
         return {
           key: item.key,
           is_pinned: currentItem.is_pinned,
@@ -237,7 +247,8 @@ export const useWorkspaceNavigationPreferences = () => {
   );
 
   const getWorkspaceItemState = useCallback(
-    (key: string): TWorkspaceNavigationItemState => preferences.items[key] || { is_pinned: false, sort_order: 0 },
+    (key: string): TWorkspaceNavigationItemState =>
+      preferences.items[key] || { is_pinned: isWorkspaceNavigationItemPinnedByDefault(key), sort_order: 0 },
     [preferences]
   );
 
@@ -253,7 +264,10 @@ export const useWorkspaceNavigationPreferences = () => {
     async (key: string, sortOrder: number) => {
       if (!workspaceSlug) return;
 
-      const currentItem = preferences.items[key] || { is_pinned: false, sort_order: 0 };
+      const currentItem = preferences.items[key] || {
+        is_pinned: isWorkspaceNavigationItemPinnedByDefault(key),
+        sort_order: 0,
+      };
 
       await updateBulkSidebarPreferences(workspaceSlug.toString(), [
         {

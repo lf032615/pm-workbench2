@@ -91,8 +91,8 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
           <p className="mt-2 text-body-sm-regular whitespace-pre-line text-secondary">{project.description}</p>
         )}
 
-        <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-3 xl:max-w-[713px]">
+        <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
+          <div className="flex w-full max-w-[713px] min-w-0 flex-col gap-3">
             <ProjectOverviewStatus
               workspaceSlug={workspaceSlugString!}
               projectId={project.id}
@@ -120,7 +120,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
             projectId={project.id}
             project={project}
             counts={overview.counts}
-            members={overview.members}
           />
         </div>
       </div>

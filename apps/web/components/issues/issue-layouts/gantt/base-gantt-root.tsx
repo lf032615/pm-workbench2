@@ -24,7 +24,7 @@ import { useProjectPlan } from "@/hooks/store/use-project-plan";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import { useIssuesActions } from "@/hooks/use-issues-actions";
-import { useTimeLineChart, useTimeLineChartStore } from "@/hooks/use-timeline-chart";
+import { useTimeLineChart } from "@/hooks/use-timeline-chart";
 import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 // local imports
 import { IssueLayoutHOC } from "../issue-layout-HOC";
@@ -55,9 +55,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   const storeType = useIssueStoreType() as GanttStoreType;
   const { issues, issuesFilter } = useIssues(storeType);
   const { fetchIssues, fetchNextIssues, updateIssue, quickAddIssue } = useIssuesActions(storeType);
-  const { initGantt } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
-  // 悬停即高亮那一行，大纲快捷键以它为目标
-  const { activeBlockId } = useTimeLineChartStore();
+  const { initGantt, activeBlockId } = useTimeLineChart(GANTT_TIMELINE_TYPE.ISSUE);
   // 计划层写入（建立/删除依赖、拖动工期）后服务端已重排日期，靠 version 触发本视图与列表视图重新拉取
   const { createDependency, recalculate, getTaskMode, getActivePlanId, fetchPlans, isPlansLoaded } = useProjectPlan();
   // store hooks

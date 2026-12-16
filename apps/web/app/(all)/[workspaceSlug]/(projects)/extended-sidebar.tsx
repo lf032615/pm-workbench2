@@ -26,7 +26,11 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
   // store hooks
   const { isExtendedSidebarOpened, toggleExtendedSidebar } = useAppTheme();
   const { allowPermissions } = useUserPermissions();
-  const { preferences: workspacePreferences, updateWorkspaceItemSortOrder } = useWorkspaceNavigationPreferences();
+  const {
+    preferences: workspacePreferences,
+    getWorkspaceItemState,
+    updateWorkspaceItemSortOrder,
+  } = useWorkspaceNavigationPreferences();
 
   // derived values
   const currentWorkspaceNavigationPreferences = workspacePreferences.items;
@@ -47,7 +51,7 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
           return {
             ...item,
             sort_order: preference?.sort_order ?? 0,
-            is_pinned: preference?.is_pinned ?? false,
+            is_pinned: preference ? preference.is_pinned : getWorkspaceItemState(item.key).is_pinned,
           };
         })
         // oxlint-disable-next-line unicorn/no-array-sort
@@ -60,7 +64,7 @@ export const ExtendedAppSidebar = observer(function ExtendedAppSidebar() {
           return a.sort_order - b.sort_order;
         })
     );
-  }, [workspaceSlug, currentWorkspaceNavigationPreferences, allowPermissions]);
+  }, [workspaceSlug, currentWorkspaceNavigationPreferences, allowPermissions, getWorkspaceItemState]);
 
   const sortedNavigationItemsKeys = sortedNavigationItems.map((item) => item.key);
 

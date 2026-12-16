@@ -220,12 +220,6 @@ export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS: Record<string, IWorkspa
   },
 };
 
-export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["views"],
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["analytics"],
-  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["archives"],
-];
-
 export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS: Record<string, IWorkspaceSidebarNavigationItem> = {
   home: {
     key: "home",
@@ -297,12 +291,22 @@ export const WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarN
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["home"],
 ];
 
-// 工作区级入口：Wiki／客户／模板库跟着「工作区」这一组走，不再和首页并排当全局项。
-export const WORKSPACE_SIDEBAR_STATIC_PINNED_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
+// 工作区入口默认固定：都在「更多」里可以取消固定隐藏，也能重新固定；没存过偏好的项视为已固定。
+export const WORKSPACE_SIDEBAR_DEFAULT_PINNED_NAVIGATION_ITEM_KEYS: string[] = [
+  "projects",
+  "wiki",
+  "customers",
+  "templates",
+];
+
+export const WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS_LINKS: IWorkspaceSidebarNavigationItem[] = [
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["projects"],
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["wiki"],
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["customers"],
   WORKSPACE_SIDEBAR_STATIC_NAVIGATION_ITEMS["templates"],
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["views"],
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["analytics"],
+  WORKSPACE_SIDEBAR_DYNAMIC_NAVIGATION_ITEMS["archives"],
 ];
 
 export const IS_FAVORITE_MENU_OPEN = "is_favorite_menu_open";

@@ -217,6 +217,14 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
           ]),
 
+          // Project Members
+          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/members/layout.tsx", [
+            route(
+              ":workspaceSlug/projects/:projectId/members",
+              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/members/page.tsx"
+            ),
+          ]),
+
           // Page Detail
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/pages/(detail)/layout.tsx", [
             route(

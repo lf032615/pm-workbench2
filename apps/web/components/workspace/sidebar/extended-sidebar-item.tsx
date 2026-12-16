@@ -61,10 +61,14 @@ export const ExtendedSidebarItem = observer(function ExtendedSidebarItem(props: 
   const { toggleExtendedSidebar } = useAppTheme();
   const { data } = useUser();
   const { allowPermissions } = useUserPermissions();
-  const { preferences: workspacePreferences, toggleWorkspaceItem } = useWorkspaceNavigationPreferences();
+  const {
+    preferences: workspacePreferences,
+    toggleWorkspaceItem,
+    isWorkspaceItemPinned,
+  } = useWorkspaceNavigationPreferences();
 
   // derived values
-  const isPinned = workspacePreferences.items[item.key]?.is_pinned ?? false;
+  const isPinned = workspacePreferences.items[item.key]?.is_pinned ?? isWorkspaceItemPinned(item.key);
 
   const handleLinkClick = () => toggleExtendedSidebar(true);
 

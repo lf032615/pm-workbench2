@@ -129,6 +129,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
   } = useProjectNavigationPreferences();
   const {
     preferences: workspacePreferences,
+    getWorkspaceItemState,
     toggleWorkspaceItem,
     updateWorkspaceItemOrder,
   } = useWorkspaceNavigationPreferences();
@@ -152,7 +153,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
     }).map((item) => {
       // Get pinned status and sort order from localStorage
       const preference = workspacePreferences.items[item.key];
-      const isPinned = preference?.is_pinned ?? false;
+      const isPinned = preference ? preference.is_pinned : getWorkspaceItemState(item.key).is_pinned;
       const sortOrder = preference?.sort_order ?? 0;
 
       return {
@@ -165,7 +166,7 @@ export const CustomizeNavigationDialog = observer(function CustomizeNavigationDi
 
     // oxlint-disable-next-line unicorn/no-array-sort
     return items.sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [workspaceSlug, allowPermissions, workspacePreferences]);
+  }, [workspaceSlug, allowPermissions, workspacePreferences, getWorkspaceItemState]);
 
   // Handle checkbox toggle
   const handleWorkspaceItemToggle = useCallback(

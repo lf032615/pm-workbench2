@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { useTranslation } from "@plane/i18n";
-import type { IProjectOverviewCounts, IProjectOverviewMeta, IProjectOverviewUser } from "@plane/types";
+import type { IProjectOverviewCounts, IProjectOverviewMeta } from "@plane/types";
 import { renderFormattedDate } from "@plane/utils";
 
 type TProps = {
@@ -18,7 +18,6 @@ type TProps = {
   projectId: string;
   project: IProjectOverviewMeta;
   counts: IProjectOverviewCounts;
-  members: IProjectOverviewUser[];
 };
 
 function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
@@ -30,7 +29,7 @@ function PropertyRow({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-export function ProjectOverviewProperties({ workspaceSlug, projectId, project, counts, members }: TProps) {
+export function ProjectOverviewProperties({ workspaceSlug, projectId, project, counts }: TProps) {
   const { t } = useTranslation();
 
   const countRows: { key: keyof IProjectOverviewCounts; labelKey: string; href: string }[] = [
@@ -67,24 +66,10 @@ export function ProjectOverviewProperties({ workspaceSlug, projectId, project, c
         </PropertyRow>
 
         <PropertyRow label={t("common.members")}>
-          {members.length === 0 ? (
+          {counts.members === 0 ? (
             <span className="text-tertiary">—</span>
           ) : (
-            <>
-              <div className="flex -space-x-1">
-                {members.slice(0, 5).map((member) => (
-                  <span key={member.id} className="ring-surface-1 rounded-full ring-2">
-                    <Avatar
-                      alt={member.display_name}
-                      fallback={member.display_name?.[0]?.toUpperCase()}
-                      src={member.avatar_url ?? undefined}
-                      size="xs"
-                    />
-                  </span>
-                ))}
-              </div>
-              <span className="tabular-nums">{counts.members}</span>
-            </>
+            <span className="tabular-nums">{counts.members}</span>
           )}
         </PropertyRow>
 

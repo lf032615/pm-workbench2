@@ -44,7 +44,7 @@ export const ProjectOverviewPlanHealth = observer(function ProjectOverviewPlanHe
           href={`/${workspaceSlug}/projects/${projectId}/issues/`}
           className="ml-auto text-caption-md-regular text-accent-primary hover:underline"
         >
-          去甘特看全量
+          去甘特图看全景
         </Link>
       </div>
 
@@ -77,7 +77,7 @@ export const ProjectOverviewPlanHealth = observer(function ProjectOverviewPlanHe
           ))}
           {health.issues.length > 5 && (
             <div className="px-4 py-2 text-caption-md-regular text-tertiary">
-              另有 {health.issues.length - 5} 条，去甘特「计划体检」看全量
+              另有 {health.issues.length - 5} 条，去甘特图「计划体检」看全景
             </div>
           )}
         </div>
