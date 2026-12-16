@@ -64,7 +64,7 @@ export const ResponsibleRoleSelect = observer(function ResponsibleRoleSelect({
       <MenuContent side="bottom" align="start">
         <MenuItem label={value ? "不指定" : "✔ 不指定"} onClick={() => onChange(null)} />
         {activeRoles.length === 0 ? (
-          <MenuItem label="还没有角色，去「设置 → 责任角色」添加" onClick={() => {}} />
+          <MenuItem label="还没有成员，去项目「成员」页添加" onClick={() => {}} />
         ) : (
           activeRoles.map((role) => (
             <MenuItem

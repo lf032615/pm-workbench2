@@ -69,13 +69,6 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     access: [EUserWorkspaceRoles.ADMIN],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/integrations/`,
   },
-  roles: {
-    key: "roles",
-    i18n_label: "workspace_settings.settings.roles.title",
-    href: `/settings/roles`,
-    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
-    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/roles/`,
-  },
   mcp: {
     key: "mcp",
     i18n_label: "workspace_settings.settings.mcp.title",

@@ -290,11 +290,7 @@ export const coreRoutes: RouteConfigEntry[] = [
             ":workspaceSlug/settings/members",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/members/page.tsx"
           ),
-          // Responsible roles: 单人版替代成员的责任角色列表（名字 + 岗位，不绑账号）
-          route(
-            ":workspaceSlug/settings/roles",
-            "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/roles/page.tsx"
-          ),
+          // 责任角色并入项目「成员」页统一管理，不再在设置里单独放一份。
           route(
             ":workspaceSlug/settings/exports",
             "./(all)/[workspaceSlug]/(settings)/settings/(workspace)/exports/page.tsx"
