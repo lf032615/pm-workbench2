@@ -44,13 +44,14 @@ export interface IProjectDetailsForm {
   workspaceSlug: string;
   projectId: string;
   isAdmin: boolean;
+  embedded?: boolean;
   onSaved?: () => void;
 }
 const projectService = new ProjectService();
 const customerService = new CustomerService();
 
 export function ProjectDetailsForm(props: IProjectDetailsForm) {
-  const { project, workspaceSlug, projectId, isAdmin, onSaved } = props;
+  const { project, workspaceSlug, projectId, isAdmin, embedded = false, onSaved } = props;
   const { t } = useTranslation();
   // states
   const [isOpen, setIsOpen] = useState(false);
@@ -72,7 +73,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     setValue,
     setError,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
     getValues,
   } = useForm<IProject>({
     defaultValues: {
@@ -109,6 +110,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
     if (!workspaceSlug || !project) return;
     return updateProject(workspaceSlug.toString(), project.id, payload)
       .then(() => {
+        reset({ ...getValues(), ...payload });
         // 项目归属变化会影响客户列表的项目计数与客户详情聚合，跨页失效这两类缓存
         void globalMutate(
           (key) =>
@@ -224,73 +226,75 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <div className="relative h-44 w-full">
-        <div className="absolute inset-0 rounded-md bg-gradient-to-t from-black/80 via-black/50 to-transparent" />
-        <CoverImage src={coverImage} alt="项目封面图片" className="h-44 w-full rounded-md" />
-        <div className="absolute bottom-4 z-5 flex w-full items-end justify-between gap-3 px-4">
-          <div className="flex flex-grow gap-3 truncate">
-            <Controller
-              control={control}
-              name="logo_props"
-              render={({ field: { value, onChange } }) => (
-                <EmojiPicker
-                  iconType="material"
-                  closeOnSelect={false}
-                  isOpen={isOpen}
-                  handleToggle={(val: boolean) => setIsOpen(val)}
-                  className="flex items-center justify-center"
-                  buttonClassName="flex size-[52px] shrink-0 items-center justify-center rounded-lg bg-layer-3/50"
-                  label={<Logo logo={value} size={28} />}
-                  // TODO: fix types
-                  onChange={(val: any) => {
-                    let logoValue = {};
-
-                    if (val?.type === "emoji")
-                      logoValue = {
-                        value: val.value,
-                      };
-                    else if (val?.type === "icon") logoValue = val.value;
-
-                    onChange({
-                      in_use: val?.type,
-                      [val?.type]: logoValue,
-                    });
-                    setIsOpen(false);
-                  }}
-                  defaultIconColor={value?.in_use && value.in_use === "icon" ? value?.icon?.color : undefined}
-                  defaultOpen={value.in_use && value.in_use === "emoji" ? "emoji" : "icon"}
-                  disabled={!isAdmin}
-                />
-              )}
-            />
-            <div className="flex flex-col gap-1 truncate text-on-color">
-              <span className="truncate text-body-md-semibold">{watch("name")}</span>
-              <span className="flex items-center gap-2 text-body-xs-regular">
-                <span>{watch("identifier")}</span>
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-shrink-0 justify-center">
-            <div>
+      {!embedded && (
+        <div className="relative h-44 w-full">
+          <div className="absolute inset-0 rounded-md bg-gradient-to-t from-black/80 via-black/50 to-transparent" />
+          <CoverImage src={coverImage} alt="项目封面图片" className="h-44 w-full rounded-md" />
+          <div className="absolute bottom-4 z-5 flex w-full items-end justify-between gap-3 px-4">
+            <div className="flex flex-grow gap-3 truncate">
               <Controller
                 control={control}
-                name="cover_image_url"
+                name="logo_props"
                 render={({ field: { value, onChange } }) => (
-                  <ImagePickerPopover
-                    label={t("change_cover")}
-                    control={control}
-                    onChange={onChange}
-                    value={value ?? null}
+                  <EmojiPicker
+                    iconType="material"
+                    closeOnSelect={false}
+                    isOpen={isOpen}
+                    handleToggle={(val: boolean) => setIsOpen(val)}
+                    className="flex items-center justify-center"
+                    buttonClassName="flex size-[52px] shrink-0 items-center justify-center rounded-lg bg-layer-3/50"
+                    label={<Logo logo={value} size={28} />}
+                    // TODO: fix types
+                    onChange={(val: any) => {
+                      let logoValue = {};
+
+                      if (val?.type === "emoji")
+                        logoValue = {
+                          value: val.value,
+                        };
+                      else if (val?.type === "icon") logoValue = val.value;
+
+                      onChange({
+                        in_use: val?.type,
+                        [val?.type]: logoValue,
+                      });
+                      setIsOpen(false);
+                    }}
+                    defaultIconColor={value?.in_use && value.in_use === "icon" ? value?.icon?.color : undefined}
+                    defaultOpen={value.in_use && value.in_use === "emoji" ? "emoji" : "icon"}
                     disabled={!isAdmin}
-                    projectId={project.id}
                   />
                 )}
               />
+              <div className="flex flex-col gap-1 truncate text-on-color">
+                <span className="truncate text-body-md-semibold">{watch("name")}</span>
+                <span className="flex items-center gap-2 text-body-xs-regular">
+                  <span>{watch("identifier")}</span>
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-shrink-0 justify-center">
+              <div>
+                <Controller
+                  control={control}
+                  name="cover_image_url"
+                  render={({ field: { value, onChange } }) => (
+                    <ImagePickerPopover
+                      label={t("change_cover")}
+                      control={control}
+                      onChange={onChange}
+                      value={value ?? null}
+                      disabled={!isAdmin}
+                      projectId={project.id}
+                    />
+                  )}
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div className="mt-8 flex flex-col gap-8">
+      )}
+      <div className={embedded ? "flex flex-col gap-4" : "mt-8 flex flex-col gap-8"}>
         <Controller
           control={control}
           name="name"
@@ -303,7 +307,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           }}
           render={({ field: { value, onChange, ref } }) => (
             <InputField
-              size="lg"
+              size={embedded ? "md" : "lg"}
               orientation="vertical"
               id="name"
               name="name"
@@ -326,7 +330,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
               size="lg"
               resize="none"
               autoResize
-              maxRows={8}
+              maxRows={embedded ? 4 : 8}
               id="description"
               name="description"
               label={t("description")}
@@ -338,7 +342,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             />
           )}
         />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className={embedded ? "grid grid-cols-1 gap-4 md:grid-cols-2" : "grid grid-cols-1 gap-6 md:grid-cols-2"}>
           <div>
             <Controller
               control={control}
@@ -357,7 +361,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
               }}
               render={({ field: { value, ref } }) => (
                 <InputField
-                  size="lg"
+                  size={embedded ? "md" : "lg"}
                   orientation="vertical"
                   id="identifier"
                   name="identifier"
@@ -387,7 +391,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <FieldLabel size="lg" inset={false} htmlFor="project-customer">
+            <FieldLabel size={embedded ? "md" : "lg"} inset={false} htmlFor="project-customer">
               {t("customer.project_field")}
             </FieldLabel>
             <Controller
@@ -405,7 +409,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                 >
                   <SelectTrigger
                     id="project-customer"
-                    size="lg"
+                    size={embedded ? "md" : "lg"}
                     variant="secondary"
                     placeholder={t("customer.no_customer")}
                     disabled={!isAdmin}
@@ -422,22 +426,26 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             />
           </div>
         </div>
-        <div className="flex items-center justify-between py-2">
-          <>
+        {(!embedded || isAdmin) && (
+          <div
+            className={embedded ? "flex items-center justify-end gap-3 pt-1" : "flex items-center justify-between py-2"}
+          >
+            {!embedded && (
+              <span className="text-body-xs-regular text-placeholder italic">
+                {t("common.created_on")} {renderFormattedDate(project?.created_at)}
+              </span>
+            )}
             <Button
               variant="primary"
-              size="md"
+              size={embedded ? "sm" : "md"}
               stretch="auto"
               type="submit"
-              label={isLoading ? t("updating") : t("common.update_project")}
+              label={isLoading ? t("updating") : embedded ? "保存项目信息" : t("common.update_project")}
               loading={isLoading}
-              disabled={!isAdmin}
+              disabled={!isAdmin || (embedded && !isDirty)}
             />
-            <span className="text-body-xs-regular text-placeholder italic">
-              {t("common.created_on")} {renderFormattedDate(project?.created_at)}
-            </span>
-          </>
-        </div>
+          </div>
+        )}
       </div>
     </form>
   );

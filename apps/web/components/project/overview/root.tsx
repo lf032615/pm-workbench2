@@ -6,13 +6,12 @@
 
 "use client";
 
-import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
-import { ArchiveOutline, EditOutline, LinkOutline, ProjectsOutline } from "@makeplane/propel/icons";
+import { ArchiveOutline, LinkOutline, ProjectsOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -45,8 +44,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
   // plane hooks
   const { t } = useTranslation();
   const router = useAppRouter();
-  // states
-  const [isEditingInfo, setIsEditingInfo] = useState(false);
   // store hooks
   const { allowPermissions } = useUserPermissions();
   const { getProjectById } = useProject();
@@ -123,16 +120,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               label="复制链接"
               onClick={() => void handleCopyLink()}
             />
-            {isAdmin && projectDetails && workspaceSlugString && (
-              <Button
-                variant="secondary"
-                size="sm"
-                stretch="auto"
-                icon={<Icon icon={EditOutline} />}
-                label={isEditingInfo ? "收起项目信息" : "项目信息"}
-                onClick={() => setIsEditingInfo((prev) => !prev)}
-              />
-            )}
             <Button
               variant="secondary"
               size="sm"
@@ -144,27 +131,21 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
           </div>
         </div>
 
-        {project.description && !isEditingInfo && (
-          <p className="mt-2 text-body-sm-regular whitespace-pre-line text-secondary">{project.description}</p>
-        )}
-
-        {isEditingInfo && projectDetails && workspaceSlugString && (
-          <div className="mt-4 rounded-xl border border-subtle bg-surface-1 p-5">
-            <ProjectDetailsForm
-              project={projectDetails}
-              workspaceSlug={workspaceSlugString}
-              projectId={project.id}
-              isAdmin={isAdmin}
-              onSaved={() => {
-                void mutate();
-                setIsEditingInfo(false);
-              }}
-            />
-          </div>
-        )}
-
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
+            {projectDetails && workspaceSlugString && (
+              <section className="rounded-xl border border-subtle bg-surface-1 p-5">
+                <h2 className="mb-4 text-body-md-semibold text-primary">项目信息</h2>
+                <ProjectDetailsForm
+                  embedded
+                  project={projectDetails}
+                  workspaceSlug={workspaceSlugString}
+                  projectId={project.id}
+                  isAdmin={isAdmin}
+                  onSaved={() => void mutate()}
+                />
+              </section>
+            )}
             <ProjectOverviewStatus
               workspaceSlug={workspaceSlugString!}
               projectId={project.id}
