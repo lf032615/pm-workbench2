@@ -131,21 +131,22 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
           </div>
         </div>
 
+        {projectDetails && workspaceSlugString && (
+          <section className="mt-6 rounded-xl border border-subtle bg-surface-1 p-5">
+            <h2 className="mb-4 text-body-md-semibold text-primary">项目信息</h2>
+            <ProjectDetailsForm
+              embedded
+              project={projectDetails}
+              workspaceSlug={workspaceSlugString}
+              projectId={project.id}
+              isAdmin={isAdmin}
+              onSaved={() => void mutate()}
+            />
+          </section>
+        )}
+
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            {projectDetails && workspaceSlugString && (
-              <section className="rounded-xl border border-subtle bg-surface-1 p-5">
-                <h2 className="mb-4 text-body-md-semibold text-primary">项目信息</h2>
-                <ProjectDetailsForm
-                  embedded
-                  project={projectDetails}
-                  workspaceSlug={workspaceSlugString}
-                  projectId={project.id}
-                  isAdmin={isAdmin}
-                  onSaved={() => void mutate()}
-                />
-              </section>
-            )}
             <ProjectOverviewStatus
               workspaceSlug={workspaceSlugString!}
               projectId={project.id}
