@@ -34,6 +34,7 @@ import {
 } from "@makeplane/propel/icons";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
+import { cn } from "@plane/utils";
 import type { IProjectCalendar, IProjectCalendarException, TCalendarExceptionInput } from "@plane/types";
 // components
 import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
@@ -48,7 +49,12 @@ import { PublicHolidayDialog } from "./public-holiday-dialog";
 import { formatWorkingDays, enumerateDateKeys } from "./helper";
 import { WorkingDaysEditor } from "./working-days-editor";
 
-export const CalendarRoot = observer(function CalendarRoot() {
+type TCalendarRootProps = {
+  embedded?: boolean;
+};
+
+export const CalendarRoot = observer(function CalendarRoot(props: TCalendarRootProps) {
+  const { embedded = false } = props;
   const { workspaceSlug, projectId } = useParams();
   const ws = workspaceSlug?.toString() ?? "";
   const pid = projectId?.toString() ?? "";
@@ -224,7 +230,12 @@ export const CalendarRoot = observer(function CalendarRoot() {
 
   if (!loader && !error && calendars.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center gap-3 p-8 text-center",
+          embedded ? "min-h-[220px]" : "h-full"
+        )}
+      >
         <CalendarOutline className="size-6 text-tertiary" />
         <p className="text-body-sm-medium text-primary">{t("project_calendars.no_calendars_title")}</p>
         <p className="text-body-xs-regular text-tertiary">{t("project_calendars.no_calendars_description")}</p>
@@ -250,7 +261,7 @@ export const CalendarRoot = observer(function CalendarRoot() {
   }
 
   return (
-    <div className="flex h-full min-h-0 gap-4 p-4 lg:p-6">
+    <div className={cn("flex min-h-0 gap-4", embedded ? "min-h-[520px]" : "h-full p-4 lg:p-6")}>
       {/* Calendar list */}
       <aside className="hidden w-60 shrink-0 flex-col gap-3 lg:flex">
         <div className="flex items-center justify-between px-2">

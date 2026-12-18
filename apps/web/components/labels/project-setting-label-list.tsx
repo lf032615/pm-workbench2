@@ -16,6 +16,7 @@ import { InputField } from "@makeplane/propel/components/input-field";
 import { SearchOutline } from "@makeplane/propel/icons";
 import { EmptyStateCompact } from "@plane/blocks/empty-state";
 import type { IIssueLabel } from "@plane/types";
+import { cn } from "@plane/utils";
 import { Loader } from "@plane/blocks/skeleton";
 import type { TLabelOperationsCallbacks } from "@/components/labels";
 import {
@@ -30,7 +31,14 @@ import { useUserPermissions } from "@/hooks/store/user";
 // local imports
 import { SettingsHeading } from "../settings/heading";
 
-export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelList() {
+type TProjectSettingsLabelListProps = {
+  embedded?: boolean;
+};
+
+export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelList(
+  props: TProjectSettingsLabelListProps
+) {
+  const { embedded = false } = props;
   // router
   const { workspaceSlug, projectId } = useParams();
   // refs
@@ -92,12 +100,19 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
         data={selectDeleteLabel ?? null}
         onClose={() => setSelectDeleteLabel(null)}
       />
-      <SettingsHeading
-        title={t("project_settings.labels.heading")}
-        description={t("project_settings.labels.description")}
-        docHref={SETTINGS_DOCS_URLS.labels}
-      />
-      <div className="sticky top-0 z-10 flex flex-col gap-3 bg-surface-1 pt-6 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      {!embedded && (
+        <SettingsHeading
+          title={t("project_settings.labels.heading")}
+          description={t("project_settings.labels.description")}
+          docHref={SETTINGS_DOCS_URLS.labels}
+        />
+      )}
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+          embedded ? "pb-2" : "sticky top-0 z-10 bg-surface-1 pt-6 pb-4"
+        )}
+      >
         <div className="w-full sm:w-72">
           <InputField
             type="search"
@@ -137,7 +152,7 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
               },
             ]}
             align="start"
-            rootClassName="py-20"
+            rootClassName={embedded ? "py-8" : "py-20"}
           />
         ) : (
           <section className="flex flex-col gap-3 rounded-md border border-subtle-1 bg-layer-1 p-3">

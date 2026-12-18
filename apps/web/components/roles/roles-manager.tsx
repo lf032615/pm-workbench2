@@ -29,6 +29,7 @@ import { setToast } from "@plane/blocks/toast";
 import { ConfirmDialog } from "@plane/blocks/dialog";
 import { useTranslation } from "@plane/i18n";
 import type { IResponsibleRole } from "@plane/types";
+import { cn } from "@plane/utils";
 // components
 import { FormRow } from "@/components/core/form-row";
 // services
@@ -49,7 +50,12 @@ const EMPTY_FORM: TFormState = { name: "", position: "" };
  * 项目「成员」页：只有名字和岗位，不绑账号。
  * 工作区里的责任角色和项目里的成员共用这一份，保证两边是同一张表。
  */
-export const ResponsibleRolesManager = observer(function ResponsibleRolesManager() {
+type TResponsibleRolesManagerProps = {
+  embedded?: boolean;
+};
+
+export const ResponsibleRolesManager = observer(function ResponsibleRolesManager(props: TResponsibleRolesManagerProps) {
+  const { embedded = false } = props;
   const { workspaceSlug } = useParams();
   const workspaceSlugString = workspaceSlug?.toString();
   const { t } = useTranslation();
@@ -135,14 +141,20 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
   };
 
   return (
-    <div className="flex h-full w-full flex-col gap-4 px-10 py-6">
+    <div className={cn("flex w-full flex-col gap-4", embedded ? "" : "h-full px-10 py-6")}>
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-h4-semibold text-primary">{t("workspace_settings.settings.roles.title")}</h1>
-          <p className="mt-1 text-caption-md-regular text-tertiary">
-            {t("workspace_settings.settings.roles.description")}
-          </p>
-        </div>
+        {embedded ? (
+          <span className="text-caption-md-regular text-tertiary">
+            {rows.length ? `${rows.length} 位成员` : "还没有成员"}
+          </span>
+        ) : (
+          <div>
+            <h1 className="text-h4-semibold text-primary">{t("workspace_settings.settings.roles.title")}</h1>
+            <p className="mt-1 text-caption-md-regular text-tertiary">
+              {t("workspace_settings.settings.roles.description")}
+            </p>
+          </div>
+        )}
         <Button
           variant="primary"
           size="sm"
@@ -155,7 +167,7 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
       {isLoading ? (
         <div className="py-10 text-center text-body-sm-regular text-tertiary">{t("common.loading")}</div>
       ) : rows.length === 0 ? (
-        <div className="rounded-lg border border-subtle px-4 py-10 text-center">
+        <div className={cn("rounded-lg border border-subtle text-center", embedded ? "px-4 py-6" : "px-4 py-10")}>
           <UserCircleOutline className="mx-auto size-6 text-tertiary" />
           <div className="mt-2 text-body-sm-medium text-secondary">{t("workspace_settings.settings.roles.empty")}</div>
         </div>

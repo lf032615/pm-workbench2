@@ -25,6 +25,7 @@ type Props = {
   workspaceSlug: string;
   projectId: string;
   isAdmin: boolean;
+  embedded?: boolean;
 };
 
 const PROJECT_FEATURES_LIST = {
@@ -76,7 +77,7 @@ const PROJECT_FEATURES_LIST = {
 };
 
 export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: Props) {
-  const { workspaceSlug, projectId, isAdmin } = props;
+  const { workspaceSlug, projectId, isAdmin, embedded = false } = props;
   // store hooks
   const { t } = useTranslation();
   const { getProjectById, updateProject } = useProject();
@@ -107,11 +108,13 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
 
   return (
     <section className="flex flex-col gap-y-4">
-      <SettingsHeading
-        title={t("projects_and_issues")}
-        description={t("projects_and_issues_description")}
-        variant="h5"
-      />
+      {!embedded && (
+        <SettingsHeading
+          title={t("projects_and_issues")}
+          description={t("projects_and_issues_description")}
+          variant="h5"
+        />
+      )}
       {Object.entries(PROJECT_FEATURES_LIST).map(([featureItemKey, featureItem]) => (
         <SettingsBoxedControlItem
           key={featureItemKey}
