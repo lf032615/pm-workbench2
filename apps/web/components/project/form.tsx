@@ -44,12 +44,13 @@ export interface IProjectDetailsForm {
   workspaceSlug: string;
   projectId: string;
   isAdmin: boolean;
+  onSaved?: () => void;
 }
 const projectService = new ProjectService();
 const customerService = new CustomerService();
 
 export function ProjectDetailsForm(props: IProjectDetailsForm) {
-  const { project, workspaceSlug, projectId, isAdmin } = props;
+  const { project, workspaceSlug, projectId, isAdmin, onSaved } = props;
   const { t } = useTranslation();
   // states
   const [isOpen, setIsOpen] = useState(false);
@@ -119,6 +120,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
           title: t("toast.success"),
           message: t("project_settings.general.toast.success"),
         });
+        onSaved?.();
       })
       .catch((err) => {
         try {
