@@ -110,13 +110,13 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
       <div
         className={cn(
           "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
-          embedded ? "pb-2" : "sticky top-0 z-10 bg-surface-1 pt-6 pb-4"
+          embedded ? "flex-col gap-2" : "sticky top-0 z-10 bg-surface-1 pt-6 pb-4"
         )}
       >
-        <div className="w-full sm:w-72">
+        <div className={cn("w-full", embedded ? "" : "sm:w-72")}>
           <InputField
             type="search"
-            size="lg"
+            size={embedded ? "md" : "lg"}
             orientation="vertical"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -126,7 +126,13 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
           />
         </div>
         {isEditable && (
-          <Button variant="primary" size="md" stretch="auto" onClick={newLabel} label={t("common.add_label")} />
+          <Button
+            variant="primary"
+            size={embedded ? "sm" : "md"}
+            stretch="auto"
+            onClick={newLabel}
+            label={t("common.add_label")}
+          />
         )}
       </div>
       <div className="w-full">
@@ -155,7 +161,12 @@ export const ProjectSettingsLabelList = observer(function ProjectSettingsLabelLi
             rootClassName={embedded ? "py-8" : "py-20"}
           />
         ) : (
-          <section className="flex flex-col gap-3 rounded-md border border-subtle-1 bg-layer-1 p-3">
+          <section
+            className={cn(
+              "flex flex-col rounded-md border border-subtle-1 bg-layer-1",
+              embedded ? "gap-1.5 p-2" : "gap-3 p-3"
+            )}
+          >
             {showLabelForm && (
               <div className="w-full rounded-md border border-subtle-1 bg-layer-2 px-3 py-2.5">
                 <CreateUpdateLabelInline

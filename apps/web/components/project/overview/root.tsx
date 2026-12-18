@@ -23,7 +23,6 @@ import { ProjectOverviewAttention } from "@/components/project/overview/attentio
 import { ProjectOverviewLinks } from "@/components/project/overview/links";
 import { ProjectOverviewPlanHealth } from "@/components/project/overview/plan-health";
 import { ProjectOverviewProperties } from "@/components/project/overview/properties";
-import { ProjectOverviewSettings } from "@/components/project/overview/settings";
 import { ProjectOverviewStatus } from "@/components/project/overview/status";
 // hooks
 import { useUserPermissions } from "@/hooks/store/user";
@@ -43,12 +42,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
   // derived values
   const canEditAttachments = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
-    EUserPermissionsLevel.PROJECT,
-    workspaceSlugString,
-    projectIdString
-  );
-  const isAdmin = allowPermissions(
-    [EUserPermissions.ADMIN],
     EUserPermissionsLevel.PROJECT,
     workspaceSlugString,
     projectIdString
@@ -129,8 +122,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
             counts={overview.counts}
           />
         </div>
-
-        <ProjectOverviewSettings workspaceSlug={workspaceSlugString!} projectId={project.id} isAdmin={isAdmin} />
       </div>
     </>
   );

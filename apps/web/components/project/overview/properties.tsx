@@ -12,6 +12,8 @@ import { Avatar } from "@makeplane/propel/components/avatar";
 import { useTranslation } from "@plane/i18n";
 import type { IProjectOverviewCounts, IProjectOverviewMeta } from "@plane/types";
 import { renderFormattedDate } from "@plane/utils";
+// components
+import { ProjectOverviewSettings } from "@/components/project/overview/settings";
 
 type TProps = {
   workspaceSlug: string;
@@ -107,24 +109,7 @@ export function ProjectOverviewProperties({ workspaceSlug, projectId, project, c
         </PropertyRow>
       </div>
 
-      <div className="flex flex-col border-t border-subtle pt-3">
-        <span className="mb-1 px-2 text-caption-md-medium text-tertiary">项目设置</span>
-        {[
-          { id: "overview-members", label: "成员" },
-          { id: "overview-states", label: "状态" },
-          { id: "overview-labels", label: "标签" },
-          { id: "overview-calendars", label: "日历" },
-          { id: "overview-features", label: "功能开关" },
-        ].map((section) => (
-          <a
-            key={section.id}
-            href={`#${section.id}`}
-            className="-mx-2 flex h-8 items-center rounded-md px-2 text-caption-md-regular text-secondary hover:bg-surface-2 hover:text-primary"
-          >
-            {section.label}
-          </a>
-        ))}
-      </div>
+      <ProjectOverviewSettings workspaceSlug={workspaceSlug} projectId={projectId} />
     </aside>
   );
 }

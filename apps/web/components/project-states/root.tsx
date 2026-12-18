@@ -19,10 +19,11 @@ import { useUserPermissions } from "@/hooks/store/user";
 type TProjectState = {
   workspaceSlug: string;
   projectId: string;
+  compact?: boolean;
 };
 
 export const ProjectStateRoot = observer(function ProjectStateRoot(props: TProjectState) {
-  const { workspaceSlug, projectId } = props;
+  const { workspaceSlug, projectId, compact = false } = props;
   // hooks
   const {
     groupedProjectStates,
@@ -71,6 +72,9 @@ export const ProjectStateRoot = observer(function ProjectStateRoot(props: TProje
       groupedStates={groupedProjectStates}
       stateOperationsCallbacks={stateOperationsCallbacks}
       isEditable={isEditable}
+      groupListClassName={compact ? "space-y-1.5" : undefined}
+      groupItemClassName={compact ? "rounded-md" : undefined}
+      stateItemClassName={compact ? "px-2 py-1.5" : undefined}
     />
   );
 });

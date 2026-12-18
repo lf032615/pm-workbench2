@@ -106,15 +106,36 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
     });
   };
 
+  if (embedded) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        {Object.entries(PROJECT_FEATURES_LIST).map(([featureItemKey, featureItem]) => (
+          <div
+            key={featureItemKey}
+            className="flex items-center justify-between gap-2 rounded-md border border-subtle bg-layer-1 px-2.5 py-1.5"
+          >
+            <span className="min-w-0 truncate text-body-xs-medium text-primary">{featureItem.title}</span>
+            <ProjectFeatureToggle
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              featureItem={featureItem}
+              value={Boolean(currentProjectDetails?.[featureItem.property as keyof IProject])}
+              handleSubmit={handleSubmit}
+              disabled={!isAdmin}
+            />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <section className="flex flex-col gap-y-4">
-      {!embedded && (
-        <SettingsHeading
-          title={t("projects_and_issues")}
-          description={t("projects_and_issues_description")}
-          variant="h5"
-        />
-      )}
+      <SettingsHeading
+        title={t("projects_and_issues")}
+        description={t("projects_and_issues_description")}
+        variant="h5"
+      />
       {Object.entries(PROJECT_FEATURES_LIST).map(([featureItemKey, featureItem]) => (
         <SettingsBoxedControlItem
           key={featureItemKey}
