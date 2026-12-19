@@ -10,6 +10,7 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
+import { CheckboxField } from "@makeplane/propel/components/checkbox-field";
 import {
   Dialog,
   DialogActions,
@@ -32,6 +33,8 @@ import type { IResponsibleRole } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
 import { FormRow } from "@/components/core/form-row";
+// hooks
+import { useAppRouter } from "@/hooks/use-app-router";
 // services
 import { RoleService, WORKSPACE_ROLES_SWR_KEY } from "@/services/role.service";
 
@@ -60,6 +63,8 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
   const workspaceSlugString = workspaceSlug?.toString();
   const projectIdString = projectId?.toString();
   const { t } = useTranslation();
+  const router = useAppRouter();
+  const isProjectScoped = !!projectIdString;
 
   // states
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -68,6 +73,9 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
   const [isSaving, setIsSaving] = useState(false);
   const [deleting, setDeleting] = useState<IResponsibleRole | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [isAdding, setIsAdding] = useState(false);
 
   const {
     data: roles,
@@ -77,8 +85,43 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
     workspaceSlugString ? [WORKSPACE_ROLES_SWR_KEY, workspaceSlugString, projectIdString] : null,
     () => roleService.getRoles(workspaceSlugString!, projectIdString)
   );
+  const { data: libraryRoles, mutate: mutateLibrary } = useSWR<IResponsibleRole[]>(
+    workspaceSlugString && isProjectScoped ? [WORKSPACE_ROLES_SWR_KEY, workspaceSlugString, "library"] : null,
+    () => roleService.getRoles(workspaceSlugString!)
+  );
 
   const rows = roles ?? [];
+  const availableLibraryRoles = (libraryRoles ?? []).filter(
+    (role) => role.is_active && !rows.some((row) => row.id === role.id)
+  );
+
+  const goToMemberLibrary = () => {
+    if (!workspaceSlugString) return;
+    setPickerOpen(false);
+    router.push(`/${workspaceSlugString}/templates/?tab=members`);
+  };
+
+  const openPicker = () => {
+    setSelectedRoleIds([]);
+    setPickerOpen(true);
+  };
+
+  const handleAddFromLibrary = async () => {
+    if (!workspaceSlugString || !projectIdString || selectedRoleIds.length === 0) return;
+    setIsAdding(true);
+    try {
+      await roleService.addRolesToProject(workspaceSlugString, projectIdString, selectedRoleIds);
+      await mutate();
+      await mutateLibrary();
+      setToast({ type: "success", title: `已加入 ${selectedRoleIds.length} 位成员` });
+      setPickerOpen(false);
+      setSelectedRoleIds([]);
+    } catch (error) {
+      setToast({ type: "error", title: errorText(error, "添加失败") });
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -135,7 +178,11 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
       await roleService.deleteRole(workspaceSlugString, deleting.id, projectIdString);
       setDeleting(null);
       await mutate();
-      setToast({ type: "success", title: "已删除成员，相关工作项已解绑" });
+      if (isProjectScoped) await mutateLibrary();
+      setToast({
+        type: "success",
+        title: isProjectScoped ? "已从项目移除成员，并解绑本项目工作项" : "已删除成员，相关工作项已解绑",
+      });
     } catch (error) {
       setToast({ type: "error", title: errorText(error, "删除失败") });
     } finally {
@@ -158,13 +205,20 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
             </p>
           </div>
         )}
-        <Button
-          variant="primary"
-          size="sm"
-          stretch="auto"
-          label={t("workspace_settings.settings.roles.add")}
-          onClick={openCreate}
-        />
+        {isProjectScoped ? (
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" stretch="auto" label="管理成员库" onClick={goToMemberLibrary} />
+            <Button variant="primary" size="sm" stretch="auto" label="从成员库选择" onClick={openPicker} />
+          </div>
+        ) : (
+          <Button
+            variant="primary"
+            size="sm"
+            stretch="auto"
+            label={t("workspace_settings.settings.roles.add")}
+            onClick={openCreate}
+          />
+        )}
       </div>
 
       {isLoading ? (
@@ -203,17 +257,19 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
                 />
                 <MenuContent side="bottom" align="end">
                   <MenuItem label={t("workspace_settings.settings.roles.edit")} onClick={() => openEdit(role)} />
-                  <MenuItem
-                    label={
-                      role.is_active
-                        ? t("workspace_settings.settings.roles.deactivate")
-                        : t("workspace_settings.settings.roles.activate")
-                    }
-                    onClick={() => void handleToggleActive(role)}
-                  />
+                  {!isProjectScoped && (
+                    <MenuItem
+                      label={
+                        role.is_active
+                          ? t("workspace_settings.settings.roles.deactivate")
+                          : t("workspace_settings.settings.roles.activate")
+                      }
+                      onClick={() => void handleToggleActive(role)}
+                    />
+                  )}
                   <MenuItem
                     variant="danger"
-                    label={t("workspace_settings.settings.roles.delete")}
+                    label={isProjectScoped ? "移出项目" : t("workspace_settings.settings.roles.delete")}
                     onClick={() => setDeleting(role)}
                   />
                 </MenuContent>
@@ -222,6 +278,73 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
           ))}
         </div>
       )}
+
+      <Dialog
+        open={pickerOpen}
+        onOpenChange={(open) => {
+          if (!open) setPickerOpen(false);
+        }}
+      >
+        <DialogContent size="md">
+          <DialogMain>
+            <DialogHeader>
+              <DialogHeading>
+                <DialogTitle>从成员库选择成员</DialogTitle>
+              </DialogHeading>
+            </DialogHeader>
+            <DialogBody tabIndex={0}>
+              {availableLibraryRoles.length === 0 ? (
+                <div className="rounded-md border border-subtle px-4 py-6 text-center">
+                  <p className="text-body-sm-regular text-secondary">成员库里没有可添加的成员</p>
+                  <div className="mt-3 flex justify-center">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      stretch="auto"
+                      label="去成员库添加"
+                      onClick={goToMemberLibrary}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
+                  {availableLibraryRoles.map((role) => (
+                    <CheckboxField
+                      key={role.id}
+                      size="md"
+                      label={role.position ? `${role.name}（${role.position}）` : role.name}
+                      checked={selectedRoleIds.includes(role.id)}
+                      onCheckedChange={(checked) =>
+                        setSelectedRoleIds((current) =>
+                          checked ? [...current, role.id] : current.filter((id) => id !== role.id)
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </DialogBody>
+          </DialogMain>
+          <DialogActions>
+            <Button
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label={t("common.cancel")}
+              onClick={() => setPickerOpen(false)}
+            />
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={selectedRoleIds.length ? `加入项目（${selectedRoleIds.length}）` : "加入项目"}
+              loading={isAdding}
+              disabled={selectedRoleIds.length === 0}
+              onClick={() => void handleAddFromLibrary()}
+            />
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={dialogOpen}
@@ -290,11 +413,17 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
         isOpen={!!deleting}
         handleClose={() => setDeleting(null)}
         handleSubmit={() => handleDelete()}
-        title={`删除成员「${deleting?.name ?? ""}」`}
-        content="相关的工作项会解除与该成员的绑定，其他成员不受影响。"
+        title={isProjectScoped ? `移出项目成员「${deleting?.name ?? ""}」` : `删除成员「${deleting?.name ?? ""}」`}
+        content={
+          isProjectScoped
+            ? "仅从当前项目移除，并解绑本项目工作项；成员库里的记录与其他项目不受影响。"
+            : "相关的工作项会解除与该成员的绑定，并从所有项目中移除。"
+        }
         variant="danger"
         isSubmitting={isDeleting}
-        primaryButtonText={{ default: "删除", loading: "删除中…" }}
+        primaryButtonText={
+          isProjectScoped ? { default: "移出项目", loading: "移出中…" } : { default: "删除", loading: "删除中…" }
+        }
       />
     </div>
   );

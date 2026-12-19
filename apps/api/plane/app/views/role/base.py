@@ -52,14 +52,28 @@ class WorkspaceRoleEndpoint(BaseAPIView):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER], level="WORKSPACE")
     def post(self, request, slug):
         workspace = get_object_or_404(Workspace, slug=slug)
-        name = (request.data.get("name") or "").strip()
-        if not name:
-            return Response({"error": "名字不能为空"}, status=status.HTTP_400_BAD_REQUEST)
-
         project_id = request.data.get("project_id")
         project = _get_project(slug, project_id) if project_id else None
         if project_id and not project:
             return Response({"error": "项目不存在"}, status=status.HTTP_404_NOT_FOUND)
+
+        # 从成员库挑选已有成员加入项目：只建立项目关联，不改动成员本身。
+        role_ids = request.data.get("role_ids")
+        if isinstance(role_ids, list):
+            if not project:
+                return Response({"error": "缺少项目"}, status=status.HTTP_400_BAD_REQUEST)
+            roles = list(
+                ResponsibleRole.objects.filter(
+                    workspace=workspace, deleted_at__isnull=True, pk__in=role_ids
+                ).order_by("sort_order", "name")
+            )
+            for role in roles:
+                role.projects.add(project)
+            return Response({"roles": [_serialise(role) for role in roles]}, status=status.HTTP_200_OK)
+
+        name = (request.data.get("name") or "").strip()
+        if not name:
+            return Response({"error": "名字不能为空"}, status=status.HTTP_400_BAD_REQUEST)
 
         # 同工作区同名角色复用同一行，再关联到本项目：词表共享，项目成员各管各的。
         role = ResponsibleRole.objects.filter(
@@ -119,12 +133,11 @@ class WorkspaceRoleDetailEndpoint(BaseAPIView):
             project = _get_project(slug, project_id)
             if not project:
                 return Response({"error": "项目不存在"}, status=status.HTTP_404_NOT_FOUND)
-            # 只从当前项目移除成员，并解绑本项目工作项；其他项目仍在用时保留角色。
+            # 只从当前项目移除成员，并解绑本项目工作项；成员库里的角色保留，供其他项目选用。
             Issue.objects.filter(project=project, responsible_role=role).update(responsible_role=None)
             role.projects.remove(project)
-            if role.projects.exists():
-                return Response(status=status.HTTP_204_NO_CONTENT)
-        # 已不属于任何项目（或未指定项目）：解绑全部并软删。
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        # 从成员库彻底删除：解绑全部项目与工作项后软删。
         Issue.objects.filter(responsible_role=role).update(responsible_role=None)
         role.projects.clear()
         role.delete()

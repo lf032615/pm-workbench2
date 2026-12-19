@@ -17,9 +17,6 @@ import {
   DialogTitle,
 } from "@makeplane/propel/components/dialog";
 import { Input, InputGroup } from "@makeplane/propel/components/input";
-import { Icon } from "@makeplane/propel/components/icon";
-import { IconButton } from "@makeplane/propel/components/icon-button";
-import { AddOutline, DeleteOutline } from "@makeplane/propel/icons";
 import { Select, SelectContent, SelectItem, SelectList, SelectTrigger } from "@makeplane/propel/components/select";
 import { TextArea, TextAreaGroup } from "@makeplane/propel/components/text-area";
 import { setToast } from "@plane/blocks/toast";
@@ -60,7 +57,6 @@ export const TemplateFormDialog = function TemplateFormDialog(props: Props) {
   const [defaultTitle, setDefaultTitle] = useState("");
   const [defaultContent, setDefaultContent] = useState("");
   const [priority, setPriority] = useState("none");
-  const [projectMembers, setProjectMembers] = useState<{ name: string; position: string }[]>([]);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -76,12 +72,6 @@ export const TemplateFormDialog = function TemplateFormDialog(props: Props) {
     setDefaultTitle(template?.payload?.name ?? "");
     setDefaultContent(template?.payload?.description_html ?? "");
     setPriority(template?.payload?.priority ?? "none");
-    setProjectMembers(
-      (template?.payload?.members ?? []).map((member) => ({
-        name: member.name ?? "",
-        position: member.position ?? "",
-      }))
-    );
     setErrorKey(null);
   }, [isOpen, template]);
 
@@ -101,12 +91,7 @@ export const TemplateFormDialog = function TemplateFormDialog(props: Props) {
         name: name.trim(),
         description: description.trim(),
         payload: isProject
-          ? {
-              ...(template?.payload ?? {}),
-              members: projectMembers
-                .map((member) => ({ name: member.name.trim(), position: member.position.trim() }))
-                .filter((member) => member.name),
-            }
+          ? { ...(template?.payload ?? {}) }
           : {
               name: defaultTitle.trim(),
               description_html: defaultContent,
@@ -176,74 +161,7 @@ export const TemplateFormDialog = function TemplateFormDialog(props: Props) {
                 </TextAreaGroup>
               </FormRow>
 
-              {isProject ? (
-                <FormRow label="模板成员" hint="从模板创建项目时可以勾选这里列出的成员加入新项目。">
-                  <div className="flex flex-col gap-2">
-                    {projectMembers.length === 0 ? (
-                      <p className="text-caption-md-regular text-tertiary">还没有成员，点击下方按钮添加。</p>
-                    ) : (
-                      projectMembers.map((member, index) => (
-                        <div key={index} className="flex items-center gap-2">
-                          <div className="min-w-0 flex-1">
-                            <InputGroup size="xl">
-                              <Input
-                                size="xl"
-                                value={member.name}
-                                placeholder="姓名"
-                                aria-label="成员姓名"
-                                onChange={(event) =>
-                                  setProjectMembers((rows) =>
-                                    rows.map((row, rowIndex) =>
-                                      rowIndex === index ? { ...row, name: event.target.value } : row
-                                    )
-                                  )
-                                }
-                              />
-                            </InputGroup>
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <InputGroup size="xl">
-                              <Input
-                                size="xl"
-                                value={member.position}
-                                placeholder="岗位"
-                                aria-label="成员岗位"
-                                onChange={(event) =>
-                                  setProjectMembers((rows) =>
-                                    rows.map((row, rowIndex) =>
-                                      rowIndex === index ? { ...row, position: event.target.value } : row
-                                    )
-                                  )
-                                }
-                              />
-                            </InputGroup>
-                          </div>
-                          <IconButton
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            icon={<Icon icon={DeleteOutline} />}
-                            aria-label="移除成员"
-                            onClick={() =>
-                              setProjectMembers((rows) => rows.filter((_, rowIndex) => rowIndex !== index))
-                            }
-                          />
-                        </div>
-                      ))
-                    )}
-                    <div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        stretch="auto"
-                        label="添加成员"
-                        icon={<Icon icon={AddOutline} />}
-                        onClick={() => setProjectMembers((rows) => [...rows, { name: "", position: "" }])}
-                      />
-                    </div>
-                  </div>
-                </FormRow>
-              ) : (
+              {!isProject && (
                 <>
                   <FormRow label={t("templates.list.fields.default_title")}>
                     <InputGroup size="xl">

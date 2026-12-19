@@ -38,6 +38,18 @@ export class RoleService extends APIService {
       });
   }
 
+  /** 从工作区成员库挑选已有成员加入项目。 */
+  async addRolesToProject(workspaceSlug: string, projectId: string, roleIds: string[]): Promise<IResponsibleRole[]> {
+    return this.post(`/api/workspaces/${workspaceSlug}/roles/`, {
+      project_id: projectId,
+      role_ids: roleIds,
+    })
+      .then((response) => response?.data?.roles ?? [])
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
   async updateRole(
     workspaceSlug: string,
     roleId: string,

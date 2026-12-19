@@ -93,11 +93,11 @@ export class TemplateService extends APIService {
   async createProjectFromTemplate(
     workspaceSlug: string,
     templateId: string,
-    data: { name: string; identifier: string; members?: string[] }
+    data: { name: string; identifier: string }
   ): Promise<{
     project: { id: string; name: string; identifier: string };
-    applied: { states: number; labels: number; pages: number; members: number };
-    skipped: { states: string[]; labels: string[]; pages: string[]; members: string[] };
+    applied: { states: number; labels: number; pages: number };
+    skipped: { states: string[]; labels: string[]; pages: string[] };
   }> {
     return this.post(`${this.basePath(workspaceSlug)}/${templateId}/create-project/`, data)
       .then((response) => response?.data)

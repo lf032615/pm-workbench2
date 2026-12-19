@@ -100,27 +100,9 @@ export const TemplateRow = observer(function TemplateRow(props: Props) {
         </span>
       }
       appendTitleElement={
-        <>
-          {template.description ? (
-            <span className="max-w-md truncate text-caption-sm-regular text-tertiary">{template.description}</span>
-          ) : null}
-          {isProjectTemplate
-            ? (() => {
-                const members = template.payload?.members ?? [];
-                const text = members
-                  .map((member) => (member.position ? `${member.name}（${member.position}）` : member.name))
-                  .join("、");
-                return (
-                  <span
-                    className="max-w-md truncate text-caption-sm-regular text-tertiary"
-                    title={text ? `模板成员：${text}` : "模板成员：未设置"}
-                  >
-                    {members.length > 0 ? `成员：${text}` : "成员：未设置"}
-                  </span>
-                );
-              })()
-            : null}
-        </>
+        template.description ? (
+          <span className="max-w-md truncate text-caption-sm-regular text-tertiary">{template.description}</span>
+        ) : undefined
       }
       actionableItems={
         <>

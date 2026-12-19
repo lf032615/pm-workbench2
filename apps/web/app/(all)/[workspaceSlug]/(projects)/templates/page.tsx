@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
@@ -19,6 +19,7 @@ import { useTranslation } from "@plane/i18n";
 import type { IWorkspaceTemplate, TWorkspaceTemplateType } from "@plane/types";
 // components
 import { PageHead } from "@/components/core/page-title";
+import { ResponsibleRolesManager } from "@/components/roles/roles-manager";
 import { ProjectFromTemplateDialog } from "@/components/template/project-from-template-dialog";
 import { SaveProjectTemplateDialog } from "@/components/template/save-project-template-dialog";
 import { TemplateFormDialog } from "@/components/template/template-form-dialog";
@@ -28,7 +29,7 @@ import { TemplateService, WORKSPACE_TEMPLATES_SWR_KEY } from "@/services/templat
 
 const templateService = new TemplateService();
 
-type TTemplateTab = "all" | "work_item" | "page" | "project" | "archived";
+type TTemplateTab = "all" | "work_item" | "page" | "project" | "archived" | "members";
 
 const TEMPLATE_TABS: { key: TTemplateTab; labelKey: string }[] = [
   { key: "all", labelKey: "templates.list.tabs.all" },
@@ -36,6 +37,7 @@ const TEMPLATE_TABS: { key: TTemplateTab; labelKey: string }[] = [
   { key: "page", labelKey: "templates.list.tabs.page" },
   { key: "project", labelKey: "templates.list.tabs.project" },
   { key: "archived", labelKey: "templates.list.tabs.archived" },
+  { key: "members", labelKey: "" },
 ];
 
 /**
@@ -48,11 +50,14 @@ const TEMPLATE_TABS: { key: TTemplateTab; labelKey: string }[] = [
  */
 function TemplatesPage() {
   const { workspaceSlug } = useParams();
+  const searchParams = useSearchParams();
   const workspaceSlugString = workspaceSlug?.toString();
   // plane hooks
   const { t } = useTranslation();
   // states
-  const [activeTab, setActiveTab] = useState<TTemplateTab>("all");
+  const [activeTab, setActiveTab] = useState<TTemplateTab>(() =>
+    searchParams.get("tab") === "members" ? "members" : "all"
+  );
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<IWorkspaceTemplate | null>(null);
   const [formType, setFormType] = useState<TWorkspaceTemplateType>("work_item");
@@ -60,14 +65,18 @@ function TemplatesPage() {
   const [usingTemplate, setUsingTemplate] = useState<IWorkspaceTemplate | null>(null);
 
   const isArchivedTab = activeTab === "archived";
-  const typeFilter = activeTab === "all" || isArchivedTab ? "all" : activeTab;
+  const isMembersTab = activeTab === "members";
+  const typeFilter = activeTab === "all" || isArchivedTab || isMembersTab ? "all" : activeTab;
 
   const {
     data: templates,
     isLoading,
     mutate,
-  } = useSWR(workspaceSlugString ? [WORKSPACE_TEMPLATES_SWR_KEY, workspaceSlugString, typeFilter, isArchivedTab] : null, () =>
-    templateService.getTemplates(workspaceSlugString!, { type: typeFilter, archived: isArchivedTab })
+  } = useSWR(
+    workspaceSlugString && !isMembersTab
+      ? [WORKSPACE_TEMPLATES_SWR_KEY, workspaceSlugString, typeFilter, isArchivedTab]
+      : null,
+    () => templateService.getTemplates(workspaceSlugString!, { type: typeFilter, archived: isArchivedTab })
   );
 
   const rows = templates ?? [];
@@ -88,51 +97,60 @@ function TemplatesPage() {
     <>
       <PageHead title={t("templates.settings.title")} />
       <div className="flex h-full w-full flex-col overflow-hidden">
-        <div className="flex h-11 w-full items-center justify-end gap-3 border-b border-subtle px-5 py-3">
-          <Menu>
-            <MenuTrigger
-              render={
-                <Button
-                  variant="primary"
-                  size="md"
-                  stretch="auto"
-                  label={t("templates.settings.create_template.label")}
-                  icon={<Icon icon={AddOutline} />}
+        {!isMembersTab && (
+          <div className="flex h-11 w-full items-center justify-end gap-3 border-b border-subtle px-5 py-3">
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="primary"
+                    size="md"
+                    stretch="auto"
+                    label={t("templates.settings.create_template.label")}
+                    icon={<Icon icon={AddOutline} />}
+                  />
+                }
+              />
+              <MenuContent side="bottom" align="end">
+                <MenuItem
+                  icon={<Icon icon={WorkItemsOutline} />}
+                  label={t("templates.settings.new_work_item_template")}
+                  onClick={() => openCreate("work_item")}
                 />
-              }
-            />
-            <MenuContent side="bottom" align="end">
-              <MenuItem
-                icon={<Icon icon={WorkItemsOutline} />}
-                label={t("templates.settings.new_work_item_template")}
-                onClick={() => openCreate("work_item")}
-              />
-              <MenuItem
-                icon={<Icon icon={PagesOutline} />}
-                label={t("templates.settings.new_page_template")}
-                onClick={() => openCreate("page")}
-              />
-              <MenuItem
-                icon={<Icon icon={ProjectsOutline} />}
-                label={t("templates.list.actions.create_from_project")}
-                onClick={() => setIsSaveFromProjectOpen(true)}
-              />
-            </MenuContent>
-          </Menu>
-        </div>
+                <MenuItem
+                  icon={<Icon icon={PagesOutline} />}
+                  label={t("templates.settings.new_page_template")}
+                  onClick={() => openCreate("page")}
+                />
+                <MenuItem
+                  icon={<Icon icon={ProjectsOutline} />}
+                  label={t("templates.list.actions.create_from_project")}
+                  onClick={() => setIsSaveFromProjectOpen(true)}
+                />
+              </MenuContent>
+            </Menu>
+          </div>
+        )}
 
         <div className="flex w-full items-center gap-4 border-b border-subtle px-5">
           <Tabs variant="underline" value={activeTab} onValueChange={(value) => setActiveTab(value as TTemplateTab)}>
             <TabsList>
               {TEMPLATE_TABS.map((tab) => (
-                <Tab key={tab.key} value={tab.key} label={t(tab.labelKey)} />
+                <Tab key={tab.key} value={tab.key} label={tab.key === "members" ? "成员库" : t(tab.labelKey)} />
               ))}
             </TabsList>
           </Tabs>
         </div>
 
         <div className="vertical-scrollbar scrollbar-lg flex h-full w-full flex-col overflow-y-auto px-5 py-3">
-          {isLoading ? (
+          {isMembersTab ? (
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+              <p className="text-caption-md-regular text-tertiary">
+                统一维护工作区所有成员（姓名 + 岗位）；项目「成员」页可以从这里选择成员加入。
+              </p>
+              <ResponsibleRolesManager embedded />
+            </div>
+          ) : isLoading ? (
             <div />
           ) : rows.length === 0 ? (
             <EmptyStateDetailed
