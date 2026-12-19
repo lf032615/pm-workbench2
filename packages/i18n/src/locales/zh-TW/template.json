@@ -344,7 +344,8 @@
         "work_item": "工作項目",
         "page": "頁面",
         "archived": "已封存",
-        "project": "專案"
+        "project": "專案",
+        "members": "成員庫"
       },
       "type": {
         "work_item": "工作項目",

@@ -344,7 +344,8 @@
         "work_item": "Elemente de lucru",
         "page": "Pagini",
         "archived": "Arhivate",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Membri"
       },
       "type": {
         "work_item": "Element de lucru",

@@ -344,7 +344,8 @@
         "work_item": "Arbeitselemente",
         "page": "Seiten",
         "archived": "Archiviert",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Mitglieder"
       },
       "type": {
         "work_item": "Arbeitselement",

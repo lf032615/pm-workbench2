@@ -344,7 +344,8 @@
         "work_item": "作業項目",
         "page": "ページ",
         "archived": "アーカイブ済み",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "メンバー"
       },
       "type": {
         "work_item": "作業項目",

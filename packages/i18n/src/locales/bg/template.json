@@ -344,7 +344,8 @@
         "work_item": "Работни елементи",
         "page": "Страници",
         "archived": "Архивирани",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Членове"
       },
       "type": {
         "work_item": "Работен елемент",

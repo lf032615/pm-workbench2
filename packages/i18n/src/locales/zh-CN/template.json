@@ -344,7 +344,8 @@
         "work_item": "工作项",
         "page": "页面",
         "archived": "已归档",
-        "project": "项目"
+        "project": "项目",
+        "members": "成员库"
       },
       "type": {
         "work_item": "工作项",

@@ -344,7 +344,8 @@
         "work_item": "작업 항목",
         "page": "페이지",
         "archived": "보관됨",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "멤버"
       },
       "type": {
         "work_item": "작업 항목",

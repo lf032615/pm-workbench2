@@ -344,7 +344,8 @@
         "work_item": "İş öğeleri",
         "page": "Sayfalar",
         "archived": "Arşivlenmiş",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Üyeler"
       },
       "type": {
         "work_item": "İş öğesi",

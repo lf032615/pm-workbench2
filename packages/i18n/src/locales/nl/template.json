@@ -344,7 +344,8 @@
         "work_item": "Werkitems",
         "page": "Pagina's",
         "archived": "Gearchiveerd",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Leden"
       },
       "type": {
         "work_item": "Werkitem",

@@ -344,7 +344,8 @@
         "work_item": "Робочі елементи",
         "page": "Сторінки",
         "archived": "В архіві",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Учасники"
       },
       "type": {
         "work_item": "Робочий елемент",

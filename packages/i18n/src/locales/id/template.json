@@ -344,7 +344,8 @@
         "work_item": "Item kerja",
         "page": "Halaman",
         "archived": "Diarsipkan",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Anggota"
       },
       "type": {
         "work_item": "Item kerja",

@@ -344,7 +344,8 @@
         "work_item": "Pracovné položky",
         "page": "Stránky",
         "archived": "Archivované",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "Členovia"
       },
       "type": {
         "work_item": "Pracovná položka",

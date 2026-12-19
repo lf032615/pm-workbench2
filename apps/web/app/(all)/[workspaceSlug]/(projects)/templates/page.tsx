@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, useSearchParams } from "next/navigation";
 import useSWR from "swr";
@@ -19,6 +19,7 @@ import { useTranslation } from "@plane/i18n";
 import type { IWorkspaceTemplate, TWorkspaceTemplateType } from "@plane/types";
 // components
 import { PageHead } from "@/components/core/page-title";
+import type { ResponsibleRolesManagerHandle } from "@/components/roles/roles-manager";
 import { ResponsibleRolesManager } from "@/components/roles/roles-manager";
 import { ProjectFromTemplateDialog } from "@/components/template/project-from-template-dialog";
 import { SaveProjectTemplateDialog } from "@/components/template/save-project-template-dialog";
@@ -36,8 +37,8 @@ const TEMPLATE_TABS: { key: TTemplateTab; labelKey: string }[] = [
   { key: "work_item", labelKey: "templates.list.tabs.work_item" },
   { key: "page", labelKey: "templates.list.tabs.page" },
   { key: "project", labelKey: "templates.list.tabs.project" },
+  { key: "members", labelKey: "templates.list.tabs.members" },
   { key: "archived", labelKey: "templates.list.tabs.archived" },
-  { key: "members", labelKey: "" },
 ];
 
 /**
@@ -63,6 +64,7 @@ function TemplatesPage() {
   const [formType, setFormType] = useState<TWorkspaceTemplateType>("work_item");
   const [isSaveFromProjectOpen, setIsSaveFromProjectOpen] = useState(false);
   const [usingTemplate, setUsingTemplate] = useState<IWorkspaceTemplate | null>(null);
+  const membersManagerRef = useRef<ResponsibleRolesManagerHandle>(null);
 
   const isArchivedTab = activeTab === "archived";
   const isMembersTab = activeTab === "members";
@@ -97,8 +99,17 @@ function TemplatesPage() {
     <>
       <PageHead title={t("templates.settings.title")} />
       <div className="flex h-full w-full flex-col overflow-hidden">
-        {!isMembersTab && (
-          <div className="flex h-11 w-full items-center justify-end gap-3 border-b border-subtle px-5 py-3">
+        <div className="flex h-11 w-full items-center justify-end gap-3 border-b border-subtle px-5 py-3">
+          {isMembersTab ? (
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={t("workspace_settings.settings.roles.add")}
+              icon={<Icon icon={AddOutline} />}
+              onClick={() => membersManagerRef.current?.openCreate()}
+            />
+          ) : (
             <Menu>
               <MenuTrigger
                 render={
@@ -129,14 +140,14 @@ function TemplatesPage() {
                 />
               </MenuContent>
             </Menu>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="flex w-full items-center gap-4 border-b border-subtle px-5">
           <Tabs variant="underline" value={activeTab} onValueChange={(value) => setActiveTab(value as TTemplateTab)}>
             <TabsList>
               {TEMPLATE_TABS.map((tab) => (
-                <Tab key={tab.key} value={tab.key} label={tab.key === "members" ? "成员库" : t(tab.labelKey)} />
+                <Tab key={tab.key} value={tab.key} label={t(tab.labelKey)} />
               ))}
             </TabsList>
           </Tabs>
@@ -144,12 +155,7 @@ function TemplatesPage() {
 
         <div className="vertical-scrollbar scrollbar-lg flex h-full w-full flex-col overflow-y-auto px-5 py-3">
           {isMembersTab ? (
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-              <p className="text-caption-md-regular text-tertiary">
-                统一维护工作区所有成员（姓名 + 岗位）；项目「成员」页可以从这里选择成员加入。
-              </p>
-              <ResponsibleRolesManager embedded />
-            </div>
+            <ResponsibleRolesManager ref={membersManagerRef} embedded />
           ) : isLoading ? (
             <div />
           ) : rows.length === 0 ? (

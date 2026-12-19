@@ -344,7 +344,8 @@
         "work_item": "სამუშაო ერთეულები",
         "page": "გვერდები",
         "archived": "დაარქივებული",
-        "project": "Projects"
+        "project": "Projects",
+        "members": "წევრები"
       },
       "type": {
         "work_item": "სამუშაო ერთეული",
