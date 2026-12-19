@@ -6,11 +6,7 @@
 
 // plane imports
 import { API_BASE_URL } from "@plane/constants";
-import type {
-  IWorkspaceTemplate,
-  IWorkspaceTemplateFilters,
-  TWorkspaceTemplateWritePayload,
-} from "@plane/types";
+import type { IWorkspaceTemplate, IWorkspaceTemplateFilters, TWorkspaceTemplateWritePayload } from "@plane/types";
 import { APIService } from "@/services/api.service";
 
 export const WORKSPACE_TEMPLATES_SWR_KEY = "WORKSPACE_TEMPLATES";
@@ -65,11 +61,7 @@ export class TemplateService extends APIService {
       });
   }
 
-  async duplicateTemplate(
-    workspaceSlug: string,
-    templateId: string,
-    name: string
-  ): Promise<IWorkspaceTemplate> {
+  async duplicateTemplate(workspaceSlug: string, templateId: string, name: string): Promise<IWorkspaceTemplate> {
     return this.post(`${this.basePath(workspaceSlug)}/${templateId}/duplicate/`, { name })
       .then((response) => response?.data)
       .catch((error) => {
@@ -101,11 +93,11 @@ export class TemplateService extends APIService {
   async createProjectFromTemplate(
     workspaceSlug: string,
     templateId: string,
-    data: { name: string; identifier: string }
+    data: { name: string; identifier: string; members?: string[] }
   ): Promise<{
     project: { id: string; name: string; identifier: string };
-    applied: { states: number; labels: number; pages: number };
-    skipped: { states: string[]; labels: string[]; pages: string[] };
+    applied: { states: number; labels: number; pages: number; members: number };
+    skipped: { states: string[]; labels: string[]; pages: string[]; members: string[] };
   }> {
     return this.post(`${this.basePath(workspaceSlug)}/${templateId}/create-project/`, data)
       .then((response) => response?.data)

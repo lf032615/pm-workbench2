@@ -921,7 +921,9 @@ class ProjectPlanImportEndpoint(BaseAPIView):
         # 责任角色按名字认：Excel 里写了「项目经理」就挂到同名词条上，没这个词条就留空，不新建。
         roles = {
             role.name.strip(): role
-            for role in ResponsibleRole.objects.filter(workspace=project.workspace, is_active=True)
+            for role in ResponsibleRole.objects.filter(
+                workspace=project.workspace, is_active=True, projects=project
+            ).distinct()
         }
 
         with transaction.atomic():

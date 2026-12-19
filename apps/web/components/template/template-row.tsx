@@ -94,15 +94,22 @@ export const TemplateRow = observer(function TemplateRow(props: Props) {
               <WorkItemsOutline className="size-4 text-tertiary" />
             )}
           </span>
-          <span className="text-caption-sm-regular shrink-0 rounded-sm border border-subtle px-1.5 py-0.5 text-tertiary">
+          <span className="shrink-0 rounded-sm border border-subtle px-1.5 py-0.5 text-caption-sm-regular text-tertiary">
             {t(`templates.list.type.${template.template_type}`)}
           </span>
         </span>
       }
       appendTitleElement={
-        template.description ? (
-          <span className="text-caption-sm-regular max-w-md truncate text-tertiary">{template.description}</span>
-        ) : undefined
+        <>
+          {template.description ? (
+            <span className="max-w-md truncate text-caption-sm-regular text-tertiary">{template.description}</span>
+          ) : null}
+          {isProjectTemplate && (template.payload?.members?.length ?? 0) > 0 ? (
+            <span className="shrink-0 text-caption-sm-regular text-tertiary">
+              {template.payload?.members?.length} 位成员
+            </span>
+          ) : null}
+        </>
       }
       actionableItems={
         <>
@@ -121,12 +128,7 @@ export const TemplateRow = observer(function TemplateRow(props: Props) {
               }}
             />
           )}
-          <TemplateRowActions
-            template={template}
-            workspaceSlug={workspaceSlug}
-            onEdit={onEdit}
-            onMutated={onMutated}
-          />
+          <TemplateRowActions template={template} workspaceSlug={workspaceSlug} onEdit={onEdit} onMutated={onMutated} />
         </>
       }
       actionItemContainerClassName="gap-3"

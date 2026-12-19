@@ -92,6 +92,7 @@ export const IssueDetailMetaRow = observer(function IssueDetailMetaRow(props: Pr
           {/* 单人版：责任人指向「责任角色」（名字+岗位），不再指向账号 */}
           <ResponsibleRoleSelect
             workspaceSlug={workspaceSlug}
+            projectId={projectId}
             value={issue.responsible_role_id ?? null}
             disabled={disabled}
             onChange={(roleId) =>

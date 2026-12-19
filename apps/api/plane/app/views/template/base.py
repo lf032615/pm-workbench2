@@ -25,6 +25,7 @@ from plane.db.models import (
     Project,
     ProjectMember,
     ProjectPage,
+    ResponsibleRole,
     State,
     Workspace,
     WorkspaceTemplate,
@@ -161,8 +162,8 @@ class WorkspaceTemplateViewSet(BaseViewSet):
         """Snapshot an existing project into a project template.
 
         Only the seedable slices are copied — description, feature switches, states,
-        labels and pages — and always by value, never by ID, so the template stays
-        usable in a workspace that never saw the source project.
+        labels, pages and project members — and always by value, never by ID, so the
+        template stays usable in a workspace that never saw the source project.
         """
         project = (
             Project.objects.filter(workspace__slug=slug, pk=request.data.get("project_id"), archived_at__isnull=True)
@@ -193,6 +194,10 @@ class WorkspaceTemplateViewSet(BaseViewSet):
                 )
                 .distinct()
                 .order_by("created_at")[:20]
+            ],
+            "members": [
+                {"name": role.name, "position": role.position}
+                for role in project.responsible_roles.filter(deleted_at__isnull=True).order_by("sort_order", "name")
             ],
         }
 
@@ -275,8 +280,8 @@ class WorkspaceTemplateViewSet(BaseViewSet):
                 ]
             )
 
-            applied = {"states": 0, "labels": 0, "pages": 0}
-            skipped = {"states": [], "labels": [], "pages": []}
+            applied = {"states": 0, "labels": 0, "pages": 0, "members": 0}
+            skipped = {"states": [], "labels": [], "pages": [], "members": []}
 
             # Feature switches first: they only touch flags on the new project.
             features = payload.get("features") or {}
@@ -336,6 +341,41 @@ class WorkspaceTemplateViewSet(BaseViewSet):
                 )
                 ProjectPage.objects.create(project=project, page=page, workspace=workspace, created_by=request.user)
                 applied["pages"] += 1
+
+            # Members: only the ticked template members join the new project. They reuse
+            # the workspace role vocabulary by name, creating a role only when it's new.
+            template_members = {
+                str(row.get("name") or "").strip().lower(): row
+                for row in (payload.get("members") or [])
+                if isinstance(row, dict) and str(row.get("name") or "").strip()
+            }
+            requested_members = request.data.get("members")
+            if isinstance(requested_members, list):
+                selected_names = [str(item).strip() for item in requested_members if str(item).strip()]
+            else:
+                selected_names = [row["name"] for row in template_members.values()]
+
+            for member_name in selected_names:
+                row = template_members.get(member_name.lower())
+                if not row:
+                    skipped["members"].append(member_name)
+                    continue
+                role = ResponsibleRole.objects.filter(
+                    workspace=workspace, name=row["name"], deleted_at__isnull=True
+                ).first()
+                if role:
+                    if not role.is_active:
+                        role.is_active = True
+                        role.save(update_fields=["is_active"])
+                else:
+                    role = ResponsibleRole.objects.create(
+                        workspace=workspace,
+                        name=row["name"],
+                        position=(row.get("position") or "").strip(),
+                        created_by=request.user,
+                    )
+                role.projects.add(project)
+                applied["members"] += 1
 
         return Response(
             {

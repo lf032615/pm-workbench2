@@ -17,6 +17,7 @@ const roleService = new RoleService();
 
 type Props = {
   workspaceSlug: string;
+  projectId?: string;
   value: string | null | undefined;
   disabled?: boolean;
   onChange: (roleId: string | null) => void;
@@ -28,12 +29,13 @@ type Props = {
  */
 export const ResponsibleRoleSelect = observer(function ResponsibleRoleSelect({
   workspaceSlug,
+  projectId,
   value,
   disabled,
   onChange,
 }: Props) {
-  const { data: roles } = useSWR<IResponsibleRole[]>([WORKSPACE_ROLES_SWR_KEY, workspaceSlug], () =>
-    roleService.getRoles(workspaceSlug)
+  const { data: roles } = useSWR<IResponsibleRole[]>([WORKSPACE_ROLES_SWR_KEY, workspaceSlug, projectId], () =>
+    roleService.getRoles(workspaceSlug, projectId)
   );
 
   const activeRoles = (roles ?? []).filter((role) => role.is_active);

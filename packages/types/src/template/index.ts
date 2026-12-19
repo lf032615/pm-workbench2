@@ -6,10 +6,21 @@
 
 export type TWorkspaceTemplateType = "work_item" | "page" | "project";
 
+export type TWorkspaceTemplateMember = {
+  name: string;
+  position?: string;
+};
+
 export type TWorkspaceTemplatePayload = {
   name?: string;
   description_html?: string;
   priority?: string;
+  description?: string;
+  features?: Record<string, boolean>;
+  states?: { name: string; group: string; color: string }[];
+  labels?: { name: string; color: string }[];
+  pages?: { name: string; description_html?: string }[];
+  members?: TWorkspaceTemplateMember[];
 };
 
 export interface IWorkspaceTemplate {

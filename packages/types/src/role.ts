@@ -26,4 +26,5 @@ export type TResponsibleRoleWritePayload = {
   position?: string;
   color?: string;
   sort_order?: number;
+  project_id?: string;
 };

@@ -16,8 +16,9 @@ class ResponsibleRole(WorkspaceBaseModel):
     "这一行归哪类人干"——硬件工程师、固件工程师、结构工程师、测试。角色是
     标签而不是账号，所以既不邀请、也不发通知、也不做权限矩阵。
 
-    列表建在工作区一级：同一个人名下的多个项目共用同一份角色词表，
-    免得每个项目各建一套导致"硬件工程师／硬件"两行并存。
+    名字仍建在工作区一级：同一个人名下的多个项目共用同一份角色词表，
+    免得每个项目各建一套导致"硬件工程师／硬件"两行并存；角色通过
+    `projects` 多对多关联到参与的项目，项目「成员」页只展示本项目关联的角色。
     """
 
     name = models.CharField(max_length=120, verbose_name="名字")
@@ -26,6 +27,12 @@ class ResponsibleRole(WorkspaceBaseModel):
     # 停用而不是删除：已经挂在工作项上的角色要能继续显示名字。
     is_active = models.BooleanField(default=True)
     sort_order = models.FloatField(default=65535)
+    projects = models.ManyToManyField(
+        "db.Project",
+        related_name="responsible_roles",
+        blank=True,
+        db_table="responsible_role_projects",
+    )
 
     class Meta:
         db_table = "responsible_roles"

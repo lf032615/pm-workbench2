@@ -20,8 +20,10 @@ export class RoleService extends APIService {
     super(API_BASE_URL);
   }
 
-  async getRoles(workspaceSlug: string): Promise<IResponsibleRole[]> {
-    return this.get(`/api/workspaces/${workspaceSlug}/roles/`)
+  async getRoles(workspaceSlug: string, projectId?: string): Promise<IResponsibleRole[]> {
+    return this.get(`/api/workspaces/${workspaceSlug}/roles/`, {
+      params: projectId ? { project_id: projectId } : undefined,
+    })
       .then((response) => response?.data?.roles ?? [])
       .catch((error) => {
         throw error?.response?.data;
@@ -48,8 +50,12 @@ export class RoleService extends APIService {
       });
   }
 
-  async deleteRole(workspaceSlug: string, roleId: string): Promise<void> {
-    return this.delete(`/api/workspaces/${workspaceSlug}/roles/${roleId}/`)
+  async deleteRole(workspaceSlug: string, roleId: string, projectId?: string): Promise<void> {
+    return this.delete(
+      `/api/workspaces/${workspaceSlug}/roles/${roleId}/`,
+      {},
+      projectId ? { params: { project_id: projectId } } : undefined
+    )
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

@@ -27,7 +27,7 @@ PAYLOAD_ALLOWED_KEYS = {
     # A project template carries no IDs at all: states, labels and pages are
     # remapped by name against the new project, which is what keeps a template
     # usable across projects.
-    TEMPLATE_TYPE_PROJECT: ("description", "features", "states", "labels", "pages"),
+    TEMPLATE_TYPE_PROJECT: ("description", "features", "states", "labels", "pages", "members"),
 }
 
 PAYLOAD_TEXT_KEYS = ("name", "description_html", "description")
@@ -44,7 +44,7 @@ PROJECT_FEATURE_KEYS = (
     "guest_view_all_features",
 )
 PROJECT_STATE_GROUPS = ("backlog", "unstarted", "started", "completed", "cancelled", "triage")
-PROJECT_ITEM_LIMITS = {"states": 30, "labels": 30, "pages": 20}
+PROJECT_ITEM_LIMITS = {"states": 30, "labels": 30, "pages": 20, "members": 50}
 MAX_PROJECT_DESCRIPTION = 5000
 MAX_PAGE_HTML = 20000
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -121,6 +121,27 @@ def clean_project_payload(value):
                 raise serializers.ValidationError("Page body must be HTML")
             rows.append({"name": _clean_name(page.get("name"), "Page"), "description_html": html[:MAX_PAGE_HTML]})
         cleaned["pages"] = rows
+
+    members = value.get("members")
+    if members is not None:
+        if not isinstance(members, list):
+            raise serializers.ValidationError("members must be a list")
+        if len(members) > PROJECT_ITEM_LIMITS["members"]:
+            raise serializers.ValidationError("Too many members in the template")
+        rows = []
+        seen = set()
+        for member in members:
+            if not isinstance(member, dict):
+                raise serializers.ValidationError("Each member must be an object")
+            member_name = _clean_name(member.get("name"), "Member")[:120]
+            if member_name.lower() in seen:
+                continue
+            seen.add(member_name.lower())
+            position = member.get("position") or ""
+            if not isinstance(position, str):
+                position = ""
+            rows.append({"name": member_name, "position": position.strip()[:120]})
+        cleaned["members"] = rows
 
     return cleaned
 

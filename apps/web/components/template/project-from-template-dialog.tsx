@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { Button } from "@makeplane/propel/components/button";
+import { CheckboxField } from "@makeplane/propel/components/checkbox-field";
 import {
   Dialog,
   DialogActions,
@@ -53,19 +54,23 @@ export const ProjectFromTemplateDialog = observer(function ProjectFromTemplateDi
   // states
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
+  const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<{
-    applied: { states: number; labels: number; pages: number };
-    skipped: { states: string[]; labels: string[]; pages: string[] };
+    applied: { states: number; labels: number; pages: number; members: number };
+    skipped: { states: string[]; labels: string[]; pages: string[]; members: string[] };
     projectId: string;
   } | null>(null);
+
+  const templateMembers = template?.payload?.members ?? [];
 
   useEffect(() => {
     if (!isOpen) return;
     setName("");
     setIdentifier("");
+    setSelectedMembers((template?.payload?.members ?? []).map((member) => member.name));
     setResult(null);
-  }, [isOpen]);
+  }, [isOpen, template?.id]);
 
   const skippedItems = result
     ? [...result.skipped.states, ...result.skipped.labels, ...result.skipped.pages].filter(Boolean)
@@ -78,6 +83,7 @@ export const ProjectFromTemplateDialog = observer(function ProjectFromTemplateDi
       const created = await templateService.createProjectFromTemplate(workspaceSlug, template.id, {
         name: name.trim(),
         identifier: identifier.trim().toUpperCase(),
+        members: selectedMembers,
       });
       setToast({ type: "success", title: t("templates.create_project.toast") });
       setResult({
@@ -97,6 +103,12 @@ export const ProjectFromTemplateDialog = observer(function ProjectFromTemplateDi
     if (!result) return;
     router.push(`/${workspaceSlug}/projects/${result.projectId}/overview`);
     onClose();
+  };
+
+  const toggleMember = (memberName: string, checked: boolean) => {
+    setSelectedMembers((current) =>
+      checked ? [...current, memberName] : current.filter((name) => name !== memberName)
+    );
   };
 
   return (
@@ -122,6 +134,7 @@ export const ProjectFromTemplateDialog = observer(function ProjectFromTemplateDi
                     labels: result.applied.labels,
                     pages: result.applied.pages,
                   })}
+                  {result.applied.members > 0 ? `，已加入 ${result.applied.members} 位成员` : ""}
                 </p>
                 {skippedItems.length > 0 && (
                   <p className="text-caption-md-regular text-tertiary">
@@ -154,6 +167,26 @@ export const ProjectFromTemplateDialog = observer(function ProjectFromTemplateDi
                     />
                   </InputGroup>
                 </FormRow>
+                {templateMembers.length > 0 && (
+                  <FormRow label="成员">
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-caption-md-regular text-tertiary">
+                        选择要加入新项目的成员；不勾选的可以稍后在项目「成员」页添加。
+                      </p>
+                      <div className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-subtle p-2">
+                        {templateMembers.map((member) => (
+                          <CheckboxField
+                            key={member.name}
+                            size="md"
+                            label={member.position ? `${member.name}（${member.position}）` : member.name}
+                            checked={selectedMembers.includes(member.name)}
+                            onCheckedChange={(checked) => toggleMember(member.name, checked)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </FormRow>
+                )}
               </div>
             )}
           </DialogBody>

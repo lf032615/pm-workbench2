@@ -372,7 +372,7 @@
     "save_from_project": {
       "title": "将项目保存为模板",
       "project": "来源项目",
-      "description": "模板会复制项目描述、功能开关、状态、标签与页面。",
+      "description": "模板会复制项目描述、功能开关、状态、标签、页面与成员。",
       "submit": "创建模板",
       "toast": "模板已创建"
     },

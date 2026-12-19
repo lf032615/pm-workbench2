@@ -56,8 +56,9 @@ type TResponsibleRolesManagerProps = {
 
 export const ResponsibleRolesManager = observer(function ResponsibleRolesManager(props: TResponsibleRolesManagerProps) {
   const { embedded = false } = props;
-  const { workspaceSlug } = useParams();
+  const { workspaceSlug, projectId } = useParams();
   const workspaceSlugString = workspaceSlug?.toString();
+  const projectIdString = projectId?.toString();
   const { t } = useTranslation();
 
   // states
@@ -72,8 +73,9 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
     data: roles,
     isLoading,
     mutate,
-  } = useSWR<IResponsibleRole[]>(workspaceSlugString ? [WORKSPACE_ROLES_SWR_KEY, workspaceSlugString] : null, () =>
-    roleService.getRoles(workspaceSlugString!)
+  } = useSWR<IResponsibleRole[]>(
+    workspaceSlugString ? [WORKSPACE_ROLES_SWR_KEY, workspaceSlugString, projectIdString] : null,
+    () => roleService.getRoles(workspaceSlugString!, projectIdString)
   );
 
   const rows = roles ?? [];
@@ -103,6 +105,7 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
         await roleService.createRole(workspaceSlugString, {
           name: form.name.trim(),
           position: form.position.trim(),
+          project_id: projectIdString,
         });
         setToast({ type: "success", title: "已添加成员" });
       }
@@ -129,7 +132,7 @@ export const ResponsibleRolesManager = observer(function ResponsibleRolesManager
     if (!workspaceSlugString || !deleting) return;
     setIsDeleting(true);
     try {
-      await roleService.deleteRole(workspaceSlugString, deleting.id);
+      await roleService.deleteRole(workspaceSlugString, deleting.id, projectIdString);
       setDeleting(null);
       await mutate();
       setToast({ type: "success", title: "已删除成员，相关工作项已解绑" });
