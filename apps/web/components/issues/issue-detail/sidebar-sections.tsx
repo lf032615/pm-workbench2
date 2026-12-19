@@ -18,10 +18,8 @@ import {
   HierarchyOutline,
   LabelsOutline,
   LinkOutline,
-  MilestoneOutline,
   ModuleOutline,
   ParentOutline,
-  ReleaseTagOutline,
   StartDateOutline,
   UpdatedAtOutline,
   UserOutline,
@@ -49,9 +47,7 @@ import { ProjectPlanService } from "@/services/project/project-plan.service";
 // local imports
 import { IssueCycleSelect } from "./cycle-select";
 import { IssueLabel } from "./label";
-import { IssueMilestoneSelect } from "./milestone-select";
 import { IssueModuleSelect } from "./module-select";
-import { IssueReleaseSelect } from "./release-select";
 import type { TIssueOperations } from "./root";
 import { IssueDetailSidebarGroup } from "./sidebar-group";
 
@@ -593,8 +589,6 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
   const projectDetails = getProjectById(issue.project_id);
   const createdByDetails = getUserDetails(issue.created_by);
   const createdByName = createdByDetails?.display_name?.includes("-intake") ? "Plane" : createdByDetails?.display_name;
-  // milestones/releases always exist for a project, so the group no longer depends on cycle/module views
-  const hasProjectStructureProperties = !!projectDetails;
 
   const auditRows = [
     createdByName ? { key: "created_by", icon: UserOutline, text: `${t("common.created_by")} ${createdByName}` } : null,
@@ -694,7 +688,7 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
           )}
         </IssueDetailSidebarGroup>
 
-        {hasProjectStructureProperties && (
+        {(projectDetails?.cycle_view || projectDetails?.module_view) && (
           <>
             <div className="w-full border-t border-subtle" />
 
@@ -724,28 +718,6 @@ export const IssueDetailSidebarSections = observer(function IssueDetailSidebarSe
                   />
                 </SidebarPropertyListItem>
               )}
-
-              <SidebarPropertyListItem icon={MilestoneOutline} label={t("sidebar.milestones")}>
-                <IssueMilestoneSelect
-                  workspaceSlug={workspaceSlug}
-                  projectId={projectId}
-                  issueId={issueId}
-                  issueOperations={issueOperations}
-                  milestoneId={issue.milestone_id}
-                  disabled={disabled}
-                />
-              </SidebarPropertyListItem>
-
-              <SidebarPropertyListItem icon={ReleaseTagOutline} label={t("sidebar.releases")}>
-                <IssueReleaseSelect
-                  workspaceSlug={workspaceSlug}
-                  projectId={projectId}
-                  issueId={issueId}
-                  issueOperations={issueOperations}
-                  releaseId={issue.release_id}
-                  disabled={disabled}
-                />
-              </SidebarPropertyListItem>
             </IssueDetailSidebarGroup>
           </>
         )}

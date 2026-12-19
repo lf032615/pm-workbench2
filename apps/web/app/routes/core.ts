@@ -201,22 +201,6 @@ export const coreRoutes: RouteConfigEntry[] = [
             ),
           ]),
 
-          // Project Milestones
-          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/milestones/layout.tsx", [
-            route(
-              ":workspaceSlug/projects/:projectId/milestones",
-              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/milestones/page.tsx"
-            ),
-          ]),
-
-          // Project Releases
-          layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/releases/layout.tsx", [
-            route(
-              ":workspaceSlug/projects/:projectId/releases",
-              "./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/releases/page.tsx"
-            ),
-          ]),
-
           // Project Members
           layout("./(all)/[workspaceSlug]/(projects)/projects/(detail)/[projectId]/members/layout.tsx", [
             route(
