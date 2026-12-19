@@ -171,6 +171,7 @@ class ProjectViewSet(BaseViewSet):
             "name",
             "identifier",
             "sort_order",
+            "status",
             "logo_props",
             "member_role",
             "intake_count",

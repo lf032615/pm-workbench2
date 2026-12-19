@@ -169,6 +169,8 @@ export interface IUserProfileProjectSegregation {
     completed_issues: number;
     created_issues: number;
     id: string;
+    name?: string;
+    status?: import("./project/projects").TProjectStatus;
     pending_issues: number;
     /** 项目内全部工作项（不含归档与草稿）：单人版「我的工作」按项目看总量。 */
     total_issues?: number;

@@ -11,7 +11,10 @@ import type { TActivityEntityData, TProjectEntityData } from "@plane/types";
 import { calculateTimeAgo } from "@plane/utils";
 // components
 import { ListItem } from "@/components/core/list";
+import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
+// hooks
+import { useProject } from "@/hooks/store/use-project";
 // helpers
 
 type BlockProps = {
@@ -23,8 +26,10 @@ export function RecentProject(props: BlockProps) {
   const { activity, ref, workspaceSlug } = props;
   // router
   const router = useRouter();
+  const { getPartialProjectById } = useProject();
   // derived values
   const projectDetails: TProjectEntityData = activity.entity_data as TProjectEntityData;
+  const project = getPartialProjectById(projectDetails?.id);
 
   if (!projectDetails) return <></>;
 
@@ -41,6 +46,10 @@ export function RecentProject(props: BlockProps) {
             <Logo logo={projectDetails?.logo_props} size={16} />
           </div>
           <div className="text-caption-md-regular whitespace-nowrap text-tertiary">{projectDetails?.identifier}</div>
+          <span className="inline-flex items-center gap-1 text-caption-sm-regular text-tertiary">
+            <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(project?.status)}`} />
+            {getProjectStatusLabel(project?.status)}
+          </span>
         </div>
       }
       appendTitleElement={

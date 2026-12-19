@@ -104,11 +104,22 @@ export const TemplateRow = observer(function TemplateRow(props: Props) {
           {template.description ? (
             <span className="max-w-md truncate text-caption-sm-regular text-tertiary">{template.description}</span>
           ) : null}
-          {isProjectTemplate && (template.payload?.members?.length ?? 0) > 0 ? (
-            <span className="shrink-0 text-caption-sm-regular text-tertiary">
-              {template.payload?.members?.length} 位成员
-            </span>
-          ) : null}
+          {isProjectTemplate
+            ? (() => {
+                const members = template.payload?.members ?? [];
+                const text = members
+                  .map((member) => (member.position ? `${member.name}（${member.position}）` : member.name))
+                  .join("、");
+                return (
+                  <span
+                    className="max-w-md truncate text-caption-sm-regular text-tertiary"
+                    title={text ? `模板成员：${text}` : "模板成员：未设置"}
+                  >
+                    {members.length > 0 ? `成员：${text}` : "成员：未设置"}
+                  </span>
+                );
+              })()
+            : null}
         </>
       }
       actionableItems={

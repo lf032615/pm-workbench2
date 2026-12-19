@@ -6,8 +6,10 @@
 
 // plane imports
 import { useTranslation } from "@plane/i18n";
-import type { IUserProfileProjectSegregation } from "@plane/types";
+import type { TProjectStatus, IUserProfileProjectSegregation } from "@plane/types";
 import { Logo } from "@plane/blocks/emoji-icon-picker";
+// components
+import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 
@@ -33,8 +35,9 @@ export function ProfileProjectBreakdown({ userProjectsData }: Props) {
       const done = project.completed_issues;
       return {
         id: project.id,
-        name: details?.name ?? "—",
+        name: project.name ?? details?.name ?? "—",
         logo: details?.logo_props,
+        status: (project.status ?? details?.status) as TProjectStatus | undefined,
         total,
         pending: project.pending_issues,
         overdue: project.overdue_issues ?? 0,
@@ -53,8 +56,9 @@ export function ProfileProjectBreakdown({ userProjectsData }: Props) {
         <span className="text-caption-xs-regular text-tertiary">全部项目合并统计，按工作项总数排序</span>
       </div>
       <div className="overflow-hidden rounded-xl border border-subtle-1">
-        <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,72px)_64px] gap-2 bg-layer-1 px-3 py-2 text-caption-xs-medium text-tertiary">
+        <div className="grid grid-cols-[minmax(0,1fr)_84px_repeat(4,72px)_64px] gap-2 bg-layer-1 px-3 py-2 text-caption-xs-medium text-tertiary">
           <span>项目</span>
+          <span>状态</span>
           <span className="text-right">全部</span>
           <span className="text-right">进行中</span>
           <span className="text-right">已逾期</span>
@@ -64,13 +68,17 @@ export function ProfileProjectBreakdown({ userProjectsData }: Props) {
         {rows.map((row) => (
           <div
             key={row.id}
-            className="grid grid-cols-[minmax(0,1fr)_repeat(4,72px)_64px] items-center gap-2 border-t border-subtle-1 px-3 py-2 text-body-xs-regular"
+            className="grid grid-cols-[minmax(0,1fr)_84px_repeat(4,72px)_64px] items-center gap-2 border-t border-subtle-1 px-3 py-2 text-body-xs-regular"
           >
             <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden className="grid size-4 shrink-0 place-items-center">
                 <Logo logo={row.logo} />
               </span>
               <span className="truncate">{row.name}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-caption-sm-regular text-tertiary">
+              <span className={`size-1.5 shrink-0 rounded-full ${getProjectStatusDotClass(row.status)}`} />
+              {getProjectStatusLabel(row.status)}
             </span>
             <span className="text-right text-secondary">{row.total}</span>
             <span className="text-right font-medium">{row.pending}</span>

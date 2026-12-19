@@ -41,6 +41,7 @@ import { cn } from "@plane/utils";
 import { DEFAULT_TAB_KEY, getTabUrl } from "@/components/navigation/tab-navigation-utils";
 import { useTabPreferences } from "@/components/navigation/use-tab-preferences";
 import { LeaveProjectModal } from "@/components/project/leave-project-modal";
+import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
@@ -359,6 +360,13 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
               >
                 <Logo logo={project.logo_props} size={16} />
                 <ListItemLabel>{project.name}</ListItemLabel>
+                <span
+                  className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-caption-xs-regular text-tertiary"
+                  title={`项目状态：${getProjectStatusLabel(project.status)}`}
+                >
+                  <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(project.status)}`} />
+                  {getProjectStatusLabel(project.status)}
+                </span>
               </ListItemLink>
               <div className="flex items-center gap-1">
                 <div

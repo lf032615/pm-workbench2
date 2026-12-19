@@ -402,6 +402,8 @@ class WorkspaceUserProfileEndpoint(BaseAPIView):
                 )
                 .values(
                     "id",
+                    "name",
+                    "status",
                     "logo_props",
                     "created_issues",
                     "assigned_issues",
