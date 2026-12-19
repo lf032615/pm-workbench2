@@ -222,6 +222,16 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
     setEditor(link);
   };
 
+  // 小圆点是拖出连线的端口，优先级高于连线上的删除标识；靠近端口时不显示 ×，避免挡住圆点。
+  const isNearPort = (x: number, y: number) => {
+    for (const box of boxesRef.current.values()) {
+      if (Math.abs(y - box.centerY) > PORT_RADIUS + 6) continue;
+      const portXs = [box.left - PORT_OFFSET, box.right + PORT_OFFSET];
+      if (portXs.some((portX) => Math.abs(x - portX) <= PORT_RADIUS + 6)) return true;
+    }
+    return false;
+  };
+
   // 鼠标离开连线时晚一点收，给指针留出移到编辑条上的时间
   const scheduleCloseEditor = () => {
     clearEditorTimer();
@@ -308,20 +318,24 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
                   // 悬停只出这一个 ×，并且跟着鼠标沿连线走，点 × 就删除。
                   const rect = layerRef.current?.getBoundingClientRect();
                   if (!rect) return;
-                  openEditor({
-                    dependencyId: dependency.id,
-                    x: event.clientX - rect.left,
-                    y: event.clientY - rect.top,
-                  });
+                  const x = event.clientX - rect.left;
+                  const y = event.clientY - rect.top;
+                  if (isNearPort(x, y)) {
+                    setEditor(null);
+                    return;
+                  }
+                  openEditor({ dependencyId: dependency.id, x, y });
                 }}
                 onMouseMove={(event) => {
                   const rect = layerRef.current?.getBoundingClientRect();
                   if (!rect) return;
-                  openEditor({
-                    dependencyId: dependency.id,
-                    x: event.clientX - rect.left,
-                    y: event.clientY - rect.top,
-                  });
+                  const x = event.clientX - rect.left;
+                  const y = event.clientY - rect.top;
+                  if (isNearPort(x, y)) {
+                    setEditor(null);
+                    return;
+                  }
+                  openEditor({ dependencyId: dependency.id, x, y });
                 }}
                 onMouseLeave={scheduleCloseEditor}
               />
@@ -351,7 +365,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
               key={end}
               type="button"
               aria-label={end === "start" ? "拖出建立依赖（开始端）" : "拖出建立依赖（完成端）"}
-              className="border-accent-primary pointer-events-auto absolute rounded-full border bg-surface-1"
+              className="border-accent-primary pointer-events-auto absolute z-30 rounded-full border bg-surface-1"
               style={{
                 width: PORT_RADIUS * 2,
                 height: PORT_RADIUS * 2,
@@ -387,7 +401,7 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
 
       {editor && (
         <div
-          className="pointer-events-auto absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md border-[0.5px] border-strong bg-surface-1 px-1 py-0.5 shadow-raised-200"
+          className="pointer-events-auto absolute z-20 -translate-x-1/2 -translate-y-1/2"
           style={{ left: editor.x, top: editor.y }}
           onMouseEnter={clearEditorTimer}
           onMouseMove={(event) => {
@@ -396,14 +410,18 @@ export const GanttDependencyLayer = observer(function GanttDependencyLayer() {
             if (!rect) return;
             const x = event.clientX - rect.left;
             const y = event.clientY - rect.top;
+            if (isNearPort(x, y)) {
+              setEditor(null);
+              return;
+            }
             setEditor((current) => (current ? { ...current, x, y } : current));
           }}
           onMouseLeave={scheduleCloseEditor}
         >
           <button
             type="button"
-            title="删除依赖"
-            className="grid size-5 place-items-center rounded-xs text-[12px] leading-none text-danger-primary hover:bg-danger-subtle/20"
+            aria-label="删除依赖"
+            className="shadow-sm grid size-3.5 place-items-center rounded-full border border-strong bg-surface-1 text-[10px] leading-none text-danger-primary hover:bg-danger-subtle/30"
             onClick={(event) => {
               event.stopPropagation();
               void handleDelete(editor.dependencyId);

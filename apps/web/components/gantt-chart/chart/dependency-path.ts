@@ -123,25 +123,20 @@ export const relationPath = (source: TBarBox, target: TBarBox, relation: TPlanRe
 
   // 先朝条的**外侧**走一小段，再在两条之间的空档里竖向走，最后从外侧回到后置的边——
   // 这样线永远不贴着条自己的边跑，也不会从后置条的内部穿出来。
+  // 竖向折线放在两行中间的空隙里再横移到入口侧：目标条起点紧贴前置条终点时，
+  // 原先在 stubX 直接下穿会从后置条内部穿过去，箭头看起来像反的。
   const stubX = startX + (fromLeft ? -1 : 1) * STUB;
   const approachX = endX + (toLeft ? -1 : 1) * STUB;
+  const midY = (source.centerY + target.centerY) / 2;
 
-  // 两条的左右端几乎对齐时，两条竖线会落在同一个 x 上。合并成一条，避免多一段零长横线。
-  const points =
-    Math.abs(stubX - approachX) < 1
-      ? [
-          { x: startX, y: source.centerY },
-          { x: stubX, y: source.centerY },
-          { x: stubX, y: target.centerY },
-          { x: endX, y: target.centerY },
-        ]
-      : [
-          { x: startX, y: source.centerY },
-          { x: stubX, y: source.centerY },
-          { x: stubX, y: target.centerY },
-          { x: approachX, y: target.centerY },
-          { x: endX, y: target.centerY },
-        ];
+  const points = [
+    { x: startX, y: source.centerY },
+    { x: stubX, y: source.centerY },
+    { x: stubX, y: midY },
+    { x: approachX, y: midY },
+    { x: approachX, y: target.centerY },
+    { x: endX, y: target.centerY },
+  ];
 
   return buildPath(points);
 };
