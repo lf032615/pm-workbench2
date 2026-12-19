@@ -36,6 +36,24 @@ class ProjectNetwork(Enum):
         return [(0, "Secret"), (2, "Public")]
 
 
+class ProjectStatus(Enum):
+    PRE_EVALUATION = "pre_evaluation"
+    IN_PROGRESS = "in_progress"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    TERMINATED = "terminated"
+
+    @classmethod
+    def choices(cls):
+        return [
+            (cls.PRE_EVALUATION.value, "前期评估"),
+            (cls.IN_PROGRESS.value, "进行中"),
+            (cls.PAUSED.value, "暂停"),
+            (cls.COMPLETED.value, "完成"),
+            (cls.TERMINATED.value, "终止"),
+        ]
+
+
 def get_default_props():
     return {
         "filters": {
@@ -70,6 +88,12 @@ class Project(ChangeTrackerMixin, BaseModel):
 
     NETWORK_CHOICES = ((0, "Secret"), (2, "Public"))
     name = models.CharField(max_length=255, verbose_name="Project Name")
+    status = models.CharField(
+        max_length=20,
+        choices=ProjectStatus.choices(),
+        default=ProjectStatus.IN_PROGRESS.value,
+        verbose_name="Project Status",
+    )
     description = models.TextField(verbose_name="Project Description", blank=True)
     description_text = models.JSONField(verbose_name="Project Description RT", blank=True, null=True)
     description_html = models.JSONField(verbose_name="Project Description HTML", blank=True, null=True)

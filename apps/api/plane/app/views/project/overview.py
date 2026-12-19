@@ -201,6 +201,7 @@ class ProjectOverviewEndpoint(BaseAPIView):
                     "id": str(project.id),
                     "name": project.name,
                     "identifier": project.identifier,
+                    "status": project.status,
                     "description": project.description_text or "",
                     "logo_props": project.logo_props,
                     "cover_image_url": project.cover_image_url,

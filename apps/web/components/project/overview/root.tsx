@@ -11,7 +11,7 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { Button } from "@makeplane/propel/components/button";
 import { Icon } from "@makeplane/propel/components/icon";
-import { ArchiveOutline, LinkOutline, ProjectsOutline } from "@makeplane/propel/icons";
+import { LinkOutline, ProjectsOutline } from "@makeplane/propel/icons";
 import { setToast } from "@plane/blocks/toast";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
@@ -28,10 +28,10 @@ import { ProjectOverviewLinks } from "@/components/project/overview/links";
 import { ProjectOverviewPlanHealth } from "@/components/project/overview/plan-health";
 import { ProjectOverviewProperties } from "@/components/project/overview/properties";
 import { ProjectOverviewStatus } from "@/components/project/overview/status";
+import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
-import { useAppRouter } from "@/hooks/use-app-router";
 // services
 import { ProjectOverviewService } from "@/services/project";
 
@@ -43,7 +43,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
   const projectIdString = projectId?.toString();
   // plane hooks
   const { t } = useTranslation();
-  const router = useAppRouter();
   // store hooks
   const { allowPermissions } = useUserPermissions();
   const { getProjectById } = useProject();
@@ -90,6 +89,8 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
     );
   }
 
+  const projectStatus = projectDetails?.status ?? project.status ?? "in_progress";
+
   return (
     <>
       <PageHead title={project.name} />
@@ -107,7 +108,13 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               <SwitcherIcon logo_props={project.logo_props} LabelIcon={ProjectsOutline} size={16} type="material" />
             </div>
             <div className="min-w-0">
-              <div className="text-caption-md-regular text-tertiary">{project.identifier}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-caption-md-regular text-tertiary">{project.identifier}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-subtle bg-surface-1 px-2 py-0.5 text-caption-sm-medium text-secondary">
+                  <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(projectStatus)}`} />
+                  {getProjectStatusLabel(projectStatus)}
+                </span>
+              </div>
               <h1 className="text-h3-semibold text-primary">{project.name}</h1>
             </div>
           </div>
@@ -119,14 +126,6 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               icon={<Icon icon={LinkOutline} />}
               label="复制链接"
               onClick={() => void handleCopyLink()}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              stretch="auto"
-              icon={<Icon icon={ArchiveOutline} />}
-              label="归档"
-              onClick={() => router.push(`/${workspaceSlugString}/projects/${project.id}/archives/issues`)}
             />
           </div>
         </div>

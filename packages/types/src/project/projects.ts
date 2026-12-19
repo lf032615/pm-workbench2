@@ -16,10 +16,13 @@ export enum EUserProjectRoles {
   GUEST = 5,
 }
 
+export type TProjectStatus = "pre_evaluation" | "in_progress" | "paused" | "completed" | "terminated";
+
 export interface IPartialProject {
   id: string;
   name: string;
   identifier: string;
+  status?: TProjectStatus;
   sort_order: number | null;
   logo_props: TLogoProps;
   member_role?: TUserPermissions | EUserProjectRoles | null;

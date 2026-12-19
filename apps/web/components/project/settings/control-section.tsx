@@ -6,7 +6,6 @@
 
 import { useState } from "react";
 import { observer } from "mobx-react";
-import { useParams } from "react-router";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@makeplane/propel/components/button";
@@ -15,7 +14,6 @@ import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-it
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 // local imports
-import { ArchiveRestoreProjectModal } from "../archive-restore-modal";
 import { DeleteProjectModal } from "../delete-project-modal";
 
 type Props = {
@@ -28,9 +26,6 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
   const { projectId } = props;
   // states
   const [selectProject, setSelectedProject] = useState<string | null>(null);
-  const [archiveProject, setArchiveProject] = useState<boolean>(false);
-  // params
-  const { workspaceSlug } = useParams();
   // store hooks
   const { currentProjectDetails } = useProject();
   // translation
@@ -40,39 +35,15 @@ export const GeneralProjectSettingsControlSection = observer(function GeneralPro
 
   return (
     <div className="mt-10">
-      {workspaceSlug && (
-        <ArchiveRestoreProjectModal
-          workspaceSlug={workspaceSlug}
-          projectId={projectId}
-          isOpen={archiveProject}
-          onClose={() => setArchiveProject(false)}
-          archive
-        />
-      )}
       <DeleteProjectModal
         project={currentProjectDetails}
         isOpen={Boolean(selectProject)}
         onClose={() => setSelectedProject(null)}
       />
       <div className="rounded-lg border border-subtle bg-layer-2">
-        {/* Project Selector */}
-        <SettingsBoxedControlItem
-          className="rounded-b-none border-0 border-b"
-          title={t("archive")}
-          description="归档项目会将其从侧边导航中移除，但你仍可从项目页面访问。你可以随时恢复或删除该项目。"
-          control={
-            <Button
-              variant="secondary"
-              size="sm"
-              stretch="auto"
-              label={t("archive")}
-              onClick={() => setArchiveProject(true)}
-            />
-          }
-        />
         {/* Format Selector */}
         <SettingsBoxedControlItem
-          className="rounded-t-none border-0"
+          className="rounded-lg border-0"
           title={t("delete")}
           description="删除项目时，该项目中的所有数据和资源将被永久移除且无法恢复。"
           control={

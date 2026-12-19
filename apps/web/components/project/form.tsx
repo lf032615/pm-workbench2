@@ -17,7 +17,7 @@ import { EmojiPicker, Logo } from "@plane/blocks/emoji-icon-picker";
 import { setToast } from "@plane/blocks/toast";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { EFileAssetType } from "@plane/types";
-import type { IProject, IWorkspace } from "@plane/types";
+import type { IProject, IWorkspace, TProjectStatus } from "@plane/types";
 import {
   Select as PropelSelect,
   SelectContent,
@@ -34,6 +34,8 @@ import { handleCoverImageChange } from "@/helpers/cover-image.helper";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { usePlatformOS } from "@/hooks/use-platform-os";
+// local components
+import { PROJECT_STATUS_OPTIONS } from "./project-status";
 // services
 import { ProjectService } from "@/services/project";
 // local imports
@@ -183,6 +185,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
       name: formData.name,
       identifier: formData.identifier,
       description: formData.description,
+      status: formData.status ?? "in_progress",
 
       logo_props: formData.logo_props,
       customer: formData.customer ?? null,
@@ -342,7 +345,7 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
             />
           )}
         />
-        <div className={embedded ? "grid grid-cols-1 gap-4 md:grid-cols-2" : "grid grid-cols-1 gap-6 md:grid-cols-2"}>
+        <div className={embedded ? "grid grid-cols-1 gap-4 md:grid-cols-3" : "grid grid-cols-1 gap-6 md:grid-cols-3"}>
           <div>
             <Controller
               control={control}
@@ -423,6 +426,43 @@ export function ProjectDetailsForm(props: IProjectDetailsForm) {
                   </SelectContent>
                 </PropelSelect>
               )}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel size={embedded ? "md" : "lg"} inset={false} htmlFor="project-status">
+              项目状态
+            </FieldLabel>
+            <Controller
+              name="status"
+              control={control}
+              render={({ field: { value, onChange } }) => {
+                const statusValue = (value as TProjectStatus | undefined) ?? "in_progress";
+                return (
+                  <PropelSelect<TProjectStatus>
+                    items={PROJECT_STATUS_OPTIONS}
+                    value={statusValue}
+                    onValueChange={(nextStatus) => onChange(nextStatus)}
+                    itemToStringLabel={(status) =>
+                      PROJECT_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status
+                    }
+                    disabled={!isAdmin}
+                  >
+                    <SelectTrigger
+                      id="project-status"
+                      size={embedded ? "md" : "lg"}
+                      variant="secondary"
+                      disabled={!isAdmin}
+                    />
+                    <SelectContent side="bottom" align="start">
+                      <SelectList>
+                        {PROJECT_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value} size="md" label={option.label} />
+                        ))}
+                      </SelectList>
+                    </SelectContent>
+                  </PropelSelect>
+                );
+              }}
             />
           </div>
         </div>

@@ -5,6 +5,7 @@
  */
 
 import type { TLogoProps } from "../common";
+import type { TProjectStatus } from "./projects";
 import type { IProjectLink, IProjectOverviewUpdates } from "./updates";
 
 export type TProjectOverviewAttentionKey = "blocked" | "overdue" | "unassigned_high" | "stale";
@@ -19,6 +20,7 @@ export interface IProjectOverviewMeta {
   id: string;
   name: string;
   identifier: string;
+  status: TProjectStatus;
   description: string;
   logo_props: TLogoProps;
   cover_image_url: string | null;

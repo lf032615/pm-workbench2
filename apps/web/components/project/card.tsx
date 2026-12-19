@@ -50,6 +50,7 @@ import { CoverImage } from "@/components/common/cover-image";
 import { DeleteProjectModal } from "./delete-project-modal";
 import { JoinProjectModal } from "./join-project-modal";
 import { ArchiveRestoreProjectModal } from "./archive-restore-modal";
+import { getProjectStatusDotClass, getProjectStatusLabel } from "./project-status";
 
 type Props = {
   project: IProject;
@@ -314,8 +315,12 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
             {/* header */}
             <div className="space-y-1">
               <h3 className="truncate text-body-sm-medium text-primary">{project.name}</h3>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <p className="text-caption-md-regular text-secondary">{project.identifier}</p>
+                <span className="inline-flex items-center gap-1 text-caption-sm-medium text-tertiary">
+                  <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(project.status)}`} />
+                  {getProjectStatusLabel(project.status)}
+                </span>
                 {project.network === 0 && <LockOutline className="size-3 shrink-0 text-icon-secondary" />}
               </div>
             </div>
