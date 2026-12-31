@@ -27,9 +27,9 @@ if ($env:DATA_ROOT) { $dataRootShown = $env:DATA_ROOT }
 
 Write-Host "==> Stopping plane processes..." -ForegroundColor Cyan
 
-# 1. Stop by window title (the four windows started by start.ps1)
+# 1. Stop by window title (the windows started by start.ps1)
 Get-Process powershell -ErrorAction SilentlyContinue | Where-Object {
-    $_.MainWindowTitle -in @("plane-api", "plane-worker", "plane-beat", "plane-web")
+    $_.MainWindowTitle -in @("plane-api", "plane-web")
 } | ForEach-Object {
     Write-Host "    Stopping $($_.MainWindowTitle)"
     # Stop child processes (python/node/celery) first, then close the window
@@ -39,7 +39,7 @@ Get-Process powershell -ErrorAction SilentlyContinue | Where-Object {
     Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
 }
 
-# 2. Fallback: by port (8000=API, 3000=web) and by process name (celery)
+# 2. Fallback: by port (8000=API, 3000=web)
 foreach ($port in 8000, 3000) {
     $conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     foreach ($c in $conns) {
@@ -51,10 +51,6 @@ foreach ($port in 8000, 3000) {
             }
         } catch { }
     }
-}
-Get-Process celery -ErrorAction SilentlyContinue | ForEach-Object {
-    Write-Host "    Stopping celery (pid $($_.Id))"
-    Stop-Process -Id $_.Id -Force
 }
 
 Write-Host ("Done. Your data in " + $dataRootShown + " is untouched.") -ForegroundColor Green

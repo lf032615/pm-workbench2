@@ -103,11 +103,11 @@ WEB_BUILD_DIR = os.environ.get(
 
 
 # Background jobs run inline in the web process. This build is one local user
-# and `start.bat` only runs `manage.py runserver`: nothing consumes the celery
-# queue (celery-broker.sqlite), so every `.delay()` call — recent visits, issue
-# activities, webhooks — silently never executes. Eager mode runs them
-# synchronously inside the request instead. Set CELERY_TASK_ALWAYS_EAGER=0 to
-# opt back into a real worker (start-full.bat).
+# and `start.bat` only runs `manage.py runserver` — there is no worker, so a
+# queued `.delay()` call would never execute. Eager mode runs it synchronously
+# inside the request instead. Periodic jobs (cleanup, issue automations) are
+# run once per start by `manage.py run_scheduled_tasks`; nothing to keep alive
+# in the background.
 CELERY_TASK_ALWAYS_EAGER = os.environ.get("CELERY_TASK_ALWAYS_EAGER", "1") == "1"
 CELERY_TASK_EAGER_PROPAGATES = False
 

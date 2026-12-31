@@ -12,7 +12,7 @@ echo   Daily use: start.bat. After frontend edits are
 echo   done: run rebuild-web.bat, then start.bat.
 echo.
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\start.ps1" -DevWeb -NoWorker
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\start.ps1" -DevWeb
 if errorlevel 1 (
     echo.
     echo [FAILED] Start failed. Please screenshot the error above and send it back.

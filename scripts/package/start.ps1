@@ -8,7 +8,10 @@ param(
     [int]$Port = 8000
 )
 
-$ErrorActionPreference = "Stop"
+# "Continue", not "Stop": the Python tools log progress on stderr, and under
+# "Stop" PowerShell 5.1 turns any redirected stderr line into a terminating
+# error. Every step below checks $LASTEXITCODE explicitly instead.
+$ErrorActionPreference = "Continue"
 $root = $PSScriptRoot | Split-Path -Parent
 $app = Join-Path $root "app"
 $python = Join-Path $root "python\python.exe"
@@ -47,6 +50,11 @@ Write-Host "============================================" -ForegroundColor Cyan
 Write-Host "==> Checking database..." -ForegroundColor Cyan
 & $python manage.py migrate --noinput
 if ($LASTEXITCODE -ne 0) { throw "Database migration failed - see the log above." }
+
+# ---- Scheduled maintenance (cleanup, issue automations) ----------------------
+# Runs once per start instead of a background scheduler; failures never block.
+& $python manage.py run_scheduled_tasks --quiet 2>$null
+if ($LASTEXITCODE -ne 0) { Write-Host "    some maintenance tasks failed - the app still starts" -ForegroundColor Yellow }
 
 # ---- First run: create the single account + default workspace/project ----
 # Idempotent: does nothing when the account already exists.

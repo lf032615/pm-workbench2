@@ -1,8 +1,11 @@
-# Plane single-user v7 - daily start (bundled toolchain)
+# Plane single-user v8 - daily start (bundled toolchain)
 # Usage: double-click start.bat  (API only, serves the prebuilt web bundle)
 #   -DevWeb      also start the Vite dev server on :3000 (frontend hot reload)
-#   -NoWorker    skip celery worker/beat (modest background jobs)
 #   -NoWeb       skip the web bundle check entirely (API only)
+#
+# v8: no more Celery worker/beat windows. Background jobs run inline
+# (CELERY_TASK_ALWAYS_EAGER) and the periodic maintenance tasks run once per
+# start via `manage.py run_scheduled_tasks`. One process, one window.
 #
 # v7 note: the web app is no longer a separate Vite server. apps/web is a
 # static client bundle (react-router ssr: false) served by Django itself on
@@ -11,8 +14,7 @@
 # hop. Frontend edits need `rebuild-web.bat` (or -DevWeb for hot reload).
 param(
     [switch]$DevWeb,
-    [switch]$NoWeb,
-    [switch]$NoWorker
+    [switch]$NoWeb
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,9 +49,8 @@ $dataRootShown = Join-Path $api "data"
 if ($env:DATA_ROOT) { $dataRootShown = $env:DATA_ROOT }
 Write-Host ("==> Data root: " + $dataRootShown) -ForegroundColor Cyan
 
-# ---- Kill stale processes (beat/workers must be cleaned before restart) ----
+# ---- Kill stale processes ----
 Write-Host "==> Cleaning stale processes..." -ForegroundColor Cyan
-Get-Process celery -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 foreach ($port in 8000, 3000) {
     $conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     foreach ($c in $conns) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }
@@ -69,6 +70,18 @@ try {
     Pop-Location
 }
 
+# ---- Periodic maintenance (replaces Celery beat) ----------------------------
+# Cleanup and issue automations that beat used to schedule run once here,
+# inline. Failures are reported but never block the start.
+Write-Host "==> Running scheduled maintenance tasks..." -ForegroundColor Cyan
+Push-Location $api
+try {
+    & uv run python manage.py run_scheduled_tasks --quiet 2>$null
+    if ($LASTEXITCODE -ne 0) { Write-Host "    some maintenance tasks failed (see the API window log)" -ForegroundColor Yellow }
+} finally {
+    Pop-Location
+}
+
 $commonPrefix = "`$env:DJANGO_SETTINGS_MODULE='plane.settings.single_user';"
 $toolsPath = $env:Path   # pass current session PATH (with tools\) to children
 
@@ -81,21 +94,6 @@ Write-Host "==> Starting Django API (http://localhost:8000)..." -ForegroundColor
 Start-Process -WorkingDirectory $api powershell -ArgumentList @(
     "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle='plane-api'; $commonPrefix `$env:Path='$toolsPath'; uv run python manage.py runserver 8000"
 ) | Out-Null
-
-# ---- worker / beat ----
-if (-not $NoWorker) {
-    Write-Host "==> Starting Celery worker (solo pool)..." -ForegroundColor Cyan
-    $beatSchedule = Join-Path $dataRootShown "celerybeat-schedule"
-    Start-Process -WorkingDirectory $api powershell -ArgumentList @(
-        "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle='plane-worker'; $commonPrefix `$env:Path='$toolsPath'; uv run celery -A plane worker -l info --pool=solo --concurrency=1"
-    ) | Out-Null
-    Write-Host "==> Starting Celery beat (daily automation/cleanup)..." -ForegroundColor Cyan
-    Start-Process -WorkingDirectory $api powershell -ArgumentList @(
-        "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle='plane-beat'; $commonPrefix uv run celery -A plane beat -l info --schedule `"$beatSchedule`""
-    ) | Out-Null
-} else {
-    Write-Host "==> Skipping worker/beat (-NoWorker)" -ForegroundColor Yellow
-}
 
 # ---- Workspace packages + web bundle (only when they are actually needed) ----
 # apps/web imports @plane/* through their package.json "exports", which point

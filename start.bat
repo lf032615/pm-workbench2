@@ -3,12 +3,12 @@ title Plane - Start
 cd /d "%~dp0"
 
 echo ============================================
-echo   Plane single-user v7 - daily start
-echo   API + prebuilt web app, one port (8000)
+echo   Plane single-user v8 - daily start
+echo   One window: API + web app on port 8000
 echo ============================================
 echo.
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\start.ps1" -NoWorker
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\start.ps1"
 if errorlevel 1 (
     echo.
     echo [FAILED] Start failed. Please screenshot the error above and send it back.
