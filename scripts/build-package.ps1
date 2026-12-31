@@ -65,6 +65,10 @@ Copy-Tree (Join-Path $root "apps\api") (Join-Path $outDir "app") `
     @("__pycache__") @(".venv", "data", ".pytest_cache", ".ruff_cache", "static-assets", "tests") `
     @("*.pyc", "*.pyo", ".env", ".env.*", ".coverage")
 
+# whitenoise warns on every request when the collected-static folder is
+# absent; the single-user build ships no collected static, so give it an empty one.
+New-Item -ItemType Directory -Path (Join-Path $outDir "app\plane\static-assets\collected-static") -Force | Out-Null
+
 # ---- 4. Backend dependencies: site-packages of the dev venv ----------------
 # The dev venv points at a user-profile Python (uv-managed), which other
 # machines do not have. Only the packages are taken; the package's own python
