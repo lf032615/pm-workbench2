@@ -7,15 +7,14 @@
 import { useState, useEffect } from "react";
 import { observer } from "mobx-react";
 import { useRouter } from "next/navigation";
-import { LogOutOutline, PreferencesOutline, SettingsOutline } from "@makeplane/propel/icons";
+import { PreferencesOutline, SettingsOutline } from "@makeplane/propel/icons";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
 import { Icon } from "@makeplane/propel/components/icon";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@makeplane/propel/components/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { IconButton } from "@makeplane/propel/elements/icon-button";
 import { useTranslation } from "@plane/i18n";
-import { setToast } from "@plane/blocks/toast";
 import { getFileURL } from "@plane/utils";
 // components
 import { CoverImage } from "@/components/common/cover-image";
@@ -32,22 +31,14 @@ export const UserMenuRoot = observer(function UserMenuRoot() {
   // store hooks
   const { toggleAnySidebarDropdown } = useAppTheme();
   const { data: currentUser } = useUser();
-  const { signOut } = useUser();
   const { toggleProfileSettingsModal } = useCommandPalette();
   // derived values
   const isUserInstanceAdmin = false;
   // translation
   const { t } = useTranslation();
 
-  const handleSignOut = () => {
-    signOut().catch(() =>
-      setToast({
-        type: "error",
-        title: t("auth.sign_out.toast.error.title"),
-        message: t("auth.sign_out.toast.error.message"),
-      })
-    );
-  };
+  // Single-user build: the server signs the one account in automatically, so a
+  // "sign out" entry would only flash the sign-in page and land right back here.
 
   // Toggle sidebar dropdown state when menu is open
   useEffect(() => {
@@ -122,13 +113,6 @@ export const UserMenuRoot = observer(function UserMenuRoot() {
                 }
               />
             </div>
-            <MenuSeparator />
-            <MenuItem
-              variant="danger"
-              icon={<Icon icon={LogOutOutline} />}
-              label={t("sign_out")}
-              onClick={handleSignOut}
-            />
           </div>
         </MenuContent>
       </Menu>
