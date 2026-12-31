@@ -1,0 +1,47 @@
+{
+  "plan": {
+    "switcher": {
+      "label": "Plans",
+      "actions": "Plan actions",
+      "create": "New plan",
+      "rename": "Rename",
+      "rename_title": "Rename plan",
+      "name_placeholder": "Plan name",
+      "new_plan_name": "Plan {{index}}",
+      "delete": "Delete plan",
+      "delete_title": "Delete plan \"{{name}}\"",
+      "delete_description": "This plan contains {{count}} work items. Deleting it removes them from the plan and cannot be undone.",
+      "toasts": {
+        "created": "Plan \"{{name}}\" created",
+        "create_failed": "Failed to create plan",
+        "rename_failed": "Failed to rename plan",
+        "deleted": "Plan deleted",
+        "delete_failed": "Failed to delete plan"
+      }
+    },
+    "header": {
+      "row_count": "{{count}} items · {{title}}",
+      "recalculate": "Recalculate",
+      "recalculating": "Recalculating…",
+      "history": "Change history",
+      "health": "Plan health",
+      "import": "Import plan",
+      "export": "Export plan",
+      "exporting": "Exporting…",
+      "export_confirm": "Export",
+      "export_title": "Export current plan?",
+      "export_description": "Exports the current filter scope with work items, dependencies and dates.",
+      "undo": "Undo",
+      "toasts": {
+        "exported": "Plan exported",
+        "export_failed": "Export failed",
+        "recalculated": "Recalculated, {{count}} items rescheduled",
+        "recalculated_no_change": "Recalculated, no schedule changes",
+        "recalculated_with_conflicts": "Recalculated, {{count}} conflicts need attention",
+        "recalculate_cycle": "Recalculation aborted: dependencies contain a cycle",
+        "recalculate_stale": "Plan data changed, please recalculate again",
+        "recalculate_failed": "Recalculation failed"
+      }
+    }
+  }
+}

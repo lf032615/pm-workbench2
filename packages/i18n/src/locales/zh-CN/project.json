@@ -413,6 +413,13 @@
           "message": "出了些问题。"
         }
       }
+    },
+    "status": {
+      "in_progress": "进行中",
+      "pre_evaluation": "前期评估",
+      "paused": "暂停",
+      "completed": "完成",
+      "terminated": "终止"
     }
   },
   "project_calendars": {
@@ -621,7 +628,17 @@
         "uploaded": "已上传 {name}",
         "removed": "附件已移除"
       }
-    }
+    },
+    "info": {
+      "title": "项目信息"
+    },
+    "settings": {
+      "title": "项目设置",
+      "states": "状态",
+      "labels": "标签",
+      "features": "功能开关"
+    },
+    "copy_link_failed": "复制链接失败"
   },
   "project_milestones": {
     "title": "里程碑",

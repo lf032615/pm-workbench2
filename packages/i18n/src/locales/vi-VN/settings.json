@@ -129,6 +129,16 @@
         "title": "Chưa có mục công việc",
         "description": "Đăng ký mục công việc bạn quan tâm, theo dõi tất cả chúng tại đây."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

@@ -36,6 +36,8 @@ type GanttChartRootProps = {
   showToday?: boolean;
   isEpic?: boolean;
   showPredecessorColumn?: boolean;
+  /** 计划导入后行集合变了，由拥有工作项缓存的页面就地重取，不要整页刷新。 */
+  onPlanImported?: () => void;
 };
 
 export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChartRootProps) {
@@ -63,6 +65,7 @@ export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChart
     updateBlockDates,
     isEpic = false,
     showPredecessorColumn = false,
+    onPlanImported,
   } = props;
 
   const { setBlockIds } = useTimeLineChartStore();
@@ -97,6 +100,7 @@ export const GanttChartRoot = observer(function GanttChartRoot(props: GanttChart
       updateBlockDates={updateBlockDates}
       isEpic={isEpic}
       showPredecessorColumn={showPredecessorColumn}
+      onPlanImported={onPlanImported}
     />
   );
 });

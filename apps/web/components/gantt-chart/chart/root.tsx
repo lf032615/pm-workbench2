@@ -52,6 +52,7 @@ type ChartViewRootProps = {
   showToday: boolean;
   isEpic?: boolean;
   showPredecessorColumn?: boolean;
+  onPlanImported?: () => void;
 };
 
 const timelineViewHelpers = {
@@ -85,6 +86,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
     updateBlockDates,
     isEpic = false,
     showPredecessorColumn = false,
+    onPlanImported,
   } = props;
   // states
   const [itemsContainerWidth, setItemsContainerWidth] = useState(0);
@@ -222,6 +224,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
         loaderTitle={loaderTitle}
         showToday={showToday}
         showPlanActions={showPredecessorColumn}
+        onPlanImported={onPlanImported}
       />
       <GanttChartMainContent
         blockIds={blockIds}

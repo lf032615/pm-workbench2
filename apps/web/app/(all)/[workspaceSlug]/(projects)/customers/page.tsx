@@ -4,24 +4,51 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { useParams } from "next/navigation";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
-import { List, ListItemLink } from "@makeplane/propel/components/list";
 import { BuildingOutline } from "@makeplane/propel/icons";
 import { EmptyStateDetailed } from "@plane/blocks/empty-state";
 import { CUSTOMER_STAGE_LABELS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
+import type { ICustomer } from "@plane/types";
 // components
+import { ListItem } from "@/components/core/list";
 import { PageHead } from "@/components/core/page-title";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
+// hooks
+import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { CustomerService } from "@/services/customer.service";
 
 const customerService = new CustomerService();
+
+/** 客户行：与模板库、Wiki、成员库共用同一个 ListItem。 */
+const CustomerRow = observer(function CustomerRow({ customer }: { customer: ICustomer }) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const { isMobile } = usePlatformOS();
+  const { t } = useTranslation();
+  const { workspaceSlug } = useParams();
+
+  return (
+    <ListItem
+      title={customer.name}
+      itemLink={`/${workspaceSlug?.toString()}/customers/${customer.id}`}
+      isMobile={isMobile}
+      parentRef={parentRef}
+      prependTitleElement={<BuildingOutline className="size-4 text-tertiary" />}
+      appendTitleElement={
+        <span className="text-caption-sm-regular text-tertiary">
+          {t(CUSTOMER_STAGE_LABELS[customer.stage] ?? "customer.stage.prospect")} ·{" "}
+          {t("customer.count.projects", { value: customer.projects_count })}
+        </span>
+      }
+    />
+  );
+});
 
 function CustomersPage() {
   const { workspaceSlug } = useParams();
@@ -70,23 +97,10 @@ function CustomersPage() {
               />
             </div>
           ) : (
-            <div className="px-3 py-2">
-              <List>
-                {(customers ?? []).map((customer) => (
-                  <ListItemLink
-                    key={customer.id}
-                    href={`/${workspaceSlugString}/customers/${customer.id}`}
-                    label={customer.name}
-                    startIcon={<BuildingOutline className="size-4 text-tertiary" />}
-                    endIcon={
-                      <span className="text-caption-sm-regular text-tertiary">
-                        {t(CUSTOMER_STAGE_LABELS[customer.stage] ?? "customer.stage.prospect")} ·{" "}
-                        {t("customer.count.projects", { value: customer.projects_count })}
-                      </span>
-                    }
-                  />
-                ))}
-              </List>
+            <div className="flex flex-col px-3 py-2">
+              {(customers ?? []).map((customer) => (
+                <CustomerRow key={customer.id} customer={customer} />
+              ))}
             </div>
           )}
         </div>

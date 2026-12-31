@@ -16,7 +16,6 @@ import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 // local imports
-import { LeaveProjectModal } from "../project/leave-project-modal";
 import { ProjectActionsMenu } from "./project-actions-menu";
 import { ProjectHeader } from "./project-header";
 import { TabNavigationOverflowMenu } from "./tab-navigation-overflow-menu";
@@ -91,13 +90,8 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
     projectId,
   });
 
-  // Project actions hook
-  const {
-    leaveProjectModalOpen,
-    handleLeaveProject,
-    handleCopyText,
-    handleLeaveProjectModal,
-  } = useProjectActions({
+  // Project actions hook（单人版没有「离开项目」，只取复制链接）
+  const { handleCopyText } = useProjectActions({
     workspaceSlug,
     projectId,
     activeItem,
@@ -158,12 +152,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
 
   return (
     <>
-      <LeaveProjectModal
-        project={project}
-        isOpen={leaveProjectModalOpen}
-        onClose={() => handleLeaveProjectModal(false)}
-      />
-
       {/* container for the tab navigation */}
       <div className="flex size-full items-center gap-3 overflow-hidden">
         <div className="flex shrink-0 items-center gap-2">
@@ -174,7 +162,6 @@ export const TabNavigationRoot = observer(function TabNavigationRoot(props: TTab
               project={project}
               isAuthorized={isAuthorized}
               onCopyText={handleCopyText}
-              onLeaveProject={handleLeaveProject}
             />
           </div>
         </div>

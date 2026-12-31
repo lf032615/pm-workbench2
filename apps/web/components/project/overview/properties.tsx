@@ -12,8 +12,6 @@ import { Avatar } from "@makeplane/propel/components/avatar";
 import { useTranslation } from "@plane/i18n";
 import type { IProjectOverviewCounts, IProjectOverviewMeta } from "@plane/types";
 import { renderFormattedDate } from "@plane/utils";
-// components
-import { ProjectOverviewSettings } from "@/components/project/overview/settings";
 
 type TProps = {
   workspaceSlug: string;
@@ -71,7 +69,12 @@ export function ProjectOverviewProperties({ workspaceSlug, projectId, project, c
           {counts.members === 0 ? (
             <span className="text-tertiary">—</span>
           ) : (
-            <span className="tabular-nums">{counts.members}</span>
+            <Link
+              href={`/${workspaceSlug}/projects/${projectId}/members`}
+              className="text-body-sm-regular text-primary tabular-nums hover:underline"
+            >
+              {counts.members}
+            </Link>
           )}
         </PropertyRow>
 
@@ -108,8 +111,6 @@ export function ProjectOverviewProperties({ workspaceSlug, projectId, project, c
           </span>
         </PropertyRow>
       </div>
-
-      <ProjectOverviewSettings workspaceSlug={workspaceSlug} projectId={projectId} />
     </aside>
   );
 }

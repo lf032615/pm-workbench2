@@ -1,0 +1,47 @@
+{
+  "plan": {
+    "switcher": {
+      "label": "计划",
+      "actions": "计划操作",
+      "create": "新建计划",
+      "rename": "重命名",
+      "rename_title": "重命名计划",
+      "name_placeholder": "计划名称",
+      "new_plan_name": "计划 {{index}}",
+      "delete": "删除计划",
+      "delete_title": "删除计划「{{name}}」",
+      "delete_description": "该计划下有 {{count}} 个工作项，删除后这些工作项将移出此计划，且无法恢复。",
+      "toasts": {
+        "created": "已创建计划「{{name}}」",
+        "create_failed": "创建计划失败",
+        "rename_failed": "重命名失败",
+        "deleted": "已删除计划",
+        "delete_failed": "删除计划失败"
+      }
+    },
+    "header": {
+      "row_count": "{{count}} 项 · {{title}}",
+      "recalculate": "重算",
+      "recalculating": "重算中…",
+      "history": "变更记录",
+      "health": "计划体检",
+      "import": "导入计划",
+      "export": "导出计划",
+      "exporting": "导出中…",
+      "export_confirm": "导出",
+      "export_title": "导出当前计划？",
+      "export_description": "将按当前计划的筛选范围导出，文件包含工作项、依赖与时间信息。",
+      "undo": "撤销",
+      "toasts": {
+        "exported": "已导出计划",
+        "export_failed": "导出失败",
+        "recalculated": "已重算，{{count}} 项时间已更新",
+        "recalculated_no_change": "已重算，时间无变化",
+        "recalculated_with_conflicts": "已重算，{{count}} 处冲突待处理",
+        "recalculate_cycle": "重算中止：前置关系存在循环依赖",
+        "recalculate_stale": "计划数据已变化，请重新重算",
+        "recalculate_failed": "重算失败"
+      }
+    }
+  }
+}

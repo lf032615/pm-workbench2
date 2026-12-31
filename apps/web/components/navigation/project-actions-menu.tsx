@@ -6,13 +6,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  ArchiveOutline,
-  LinkOutline,
-  LogOutOutline,
-  MoreHorizontalOutline,
-  SettingsOutline,
-} from "@makeplane/propel/icons";
+import { ArchiveOutline, LinkOutline, MoreHorizontalOutline, SettingsOutline } from "@makeplane/propel/icons";
 // plane imports
 import { useTranslation } from "@plane/i18n";
 import { Icon } from "@makeplane/propel/components/icon";
@@ -26,16 +20,9 @@ type Props = {
   };
   isAuthorized: boolean;
   onCopyText: () => void;
-  onLeaveProject: () => void;
 };
 
-export function ProjectActionsMenu({
-  workspaceSlug,
-  project,
-  isAuthorized,
-  onCopyText,
-  onLeaveProject,
-}: Props) {
+export function ProjectActionsMenu({ workspaceSlug, project, isAuthorized, onCopyText }: Props) {
   // states
   const [isMenuActive, setIsMenuActive] = useState(false);
   // translation
@@ -74,10 +61,6 @@ export function ProjectActionsMenu({
               void navigate(`/${workspaceSlug}/settings/projects/${project?.id}`);
             }}
           />
-          {/* Leave project */}
-          {!isAuthorized && (
-            <MenuItem icon={<Icon icon={LogOutOutline} />} label={t("leave_project")} onClick={onLeaveProject} />
-          )}
         </MenuContent>
       </Menu>
     </div>

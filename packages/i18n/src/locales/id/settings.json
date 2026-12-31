@@ -129,6 +129,16 @@
         "title": "Belum ada item kerja",
         "description": "Langganan item kerja yang Anda minati, lacak semuanya di sini."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

@@ -129,6 +129,16 @@
         "title": "작업 항목 없음",
         "description": "관심 있는 작업 항목을 구독하고 여기에서 모두 추적하세요."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

@@ -67,6 +67,8 @@ type Props = {
   disableDrop?: boolean;
   isLastChild: boolean;
   renderInExtendedSidebar?: boolean;
+  /** 主侧栏按状态分组后，组标题已经说明了状态，行内不再重复显示。 */
+  showStatus?: boolean;
 };
 
 export const SidebarProjectsListItem = observer(function SidebarProjectsListItem(props: Props) {
@@ -79,6 +81,7 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
     handleOnProjectDrop,
     projectListType,
     renderInExtendedSidebar = false,
+    showStatus = true,
   } = props;
   // store hooks
   const { t } = useTranslation();
@@ -360,13 +363,15 @@ export const SidebarProjectsListItem = observer(function SidebarProjectsListItem
               >
                 <Logo logo={project.logo_props} size={16} />
                 <ListItemLabel>{project.name}</ListItemLabel>
-                <span
-                  className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-caption-xs-regular text-tertiary"
-                  title={`项目状态：${getProjectStatusLabel(project.status)}`}
-                >
-                  <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(project.status)}`} />
-                  {getProjectStatusLabel(project.status)}
-                </span>
+                {showStatus && (
+                  <span
+                    className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-caption-xs-regular text-tertiary"
+                    title={getProjectStatusLabel(project.status)}
+                  >
+                    <span className={`size-1.5 rounded-full ${getProjectStatusDotClass(project.status)}`} />
+                    {getProjectStatusLabel(project.status)}
+                  </span>
+                )}
               </ListItemLink>
               <div className="flex items-center gap-1">
                 <div

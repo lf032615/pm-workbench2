@@ -129,6 +129,16 @@
         "title": "Все още няма работни елементи",
         "description": "Абонирайте се за работните елементи, които ви интересуват, и ги проследявайте всички тук."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

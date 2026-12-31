@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { Avatar } from "@makeplane/propel/components/avatar";
@@ -11,6 +12,7 @@ import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@makeplane/propel/components/menu";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
+import { ConfirmDialog } from "@plane/blocks/dialog";
 import { setToast } from "@plane/blocks/toast";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import {
@@ -53,6 +55,9 @@ export const TemplateRowActions = observer(function TemplateRowActions(props: Pr
   const updatedByAvatar = template.updated_by_detail?.avatar_url ?? template.created_by_detail?.avatar_url;
   const updatedAt = template.updated_at ?? template.created_at;
   const isArchived = !!template.archived_at;
+  // states
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDuplicate = async () => {
     try {
@@ -82,12 +87,16 @@ export const TemplateRowActions = observer(function TemplateRowActions(props: Pr
   };
 
   const handleDelete = async () => {
+    setIsDeleting(true);
     try {
       await templateService.deleteTemplate(workspaceSlug, template.id);
       onMutated();
+      setIsDeleteOpen(false);
       setToast({ type: "success", title: t("templates.toasts.delete.success.title") });
     } catch {
       setToast({ type: "error", title: t("templates.list.errors.action_failed") });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -115,7 +124,7 @@ export const TemplateRowActions = observer(function TemplateRowActions(props: Pr
         <Tooltip
           label={updatedAt ? t("templates.list.updated_at", { date: renderFormattedDate(updatedAt) ?? "" }) : ""}
         >
-          <span className="text-caption-sm-regular truncate text-tertiary">
+          <span className="truncate text-caption-sm-regular text-tertiary">
             {updatedAt ? renderFormattedDate(updatedAt) : ""}
           </span>
         </Tooltip>
@@ -150,13 +159,23 @@ export const TemplateRowActions = observer(function TemplateRowActions(props: Pr
               variant="danger"
               icon={<Icon icon={DeleteOutline} />}
               label={t("common.delete")}
-              onClick={() => void handleDelete()}
+              onClick={() => setIsDeleteOpen(true)}
             />
           </MenuContent>
         </Menu>
       ) : (
         <span className="size-6" />
       )}
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        handleClose={() => setIsDeleteOpen(false)}
+        handleSubmit={() => handleDelete()}
+        title={`删除模板「${template.name}」`}
+        content="删除后无法恢复；已用该模板创建的项目不受影响。"
+        variant="danger"
+        isSubmitting={isDeleting}
+        primaryButtonText={{ default: t("common.delete"), loading: t("common.deleting") }}
+      />
     </>
   );
 });

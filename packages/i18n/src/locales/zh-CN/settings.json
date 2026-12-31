@@ -129,6 +129,16 @@
         "title": "尚无工作项",
         "description": "关注您感兴趣的工作项，在这里集中查看。"
       }
+    },
+    "projects": {
+      "title": "按项目",
+      "description": "各项目工作项的完成情况",
+      "status": "状态",
+      "total": "全部",
+      "pending": "未完成",
+      "overdue": "已逾期",
+      "completed": "已完成",
+      "percent": "完成率"
     }
   },
   "themes": {

@@ -153,6 +153,16 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
   }, [fetchNextIssues]);
 
   /**
+   * 计划导入新建了工作项：按当前计划把行重新取一遍，并同步计划层的行序。
+   * 不整页刷新，展开状态、时间轴位置都留着。
+   */
+  const handlePlanImported = useCallback(() => {
+    if (!workspaceSlug || !resolvedProjectId) return;
+    fetchIssues("init-loader", { canGroup: false, perPageCount: 100, planId: activePlanId }, viewId);
+    void fetchPlan(String(workspaceSlug), resolvedProjectId, true).catch(() => undefined);
+  }, [workspaceSlug, resolvedProjectId, activePlanId, viewId, fetchIssues, fetchPlan]);
+
+  /**
    * 大纲缩进 / 升级（MS Project 的 Alt+Shift+→ / ←）。
    * 作用对象是当前鼠标所在行（甘特左栏或时间轴上悬停即高亮，activeBlockId 就是它）；
    * 缩进 = 挂到上一行下面，升级 = 挂回父项的父项。落在输入框里时不抢快捷键。
@@ -344,6 +354,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
               enableDependency
               isEpic={isEpic}
               showPredecessorColumn={!isEpic}
+              onPlanImported={handlePlanImported}
             />
           </div>
         </IssueHierarchyContext.Provider>

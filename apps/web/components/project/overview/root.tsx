@@ -28,6 +28,7 @@ import { ProjectOverviewLinks } from "@/components/project/overview/links";
 import { ProjectOverviewPlanHealth } from "@/components/project/overview/plan-health";
 import { ProjectOverviewProperties } from "@/components/project/overview/properties";
 import { ProjectOverviewStatus } from "@/components/project/overview/status";
+import { ProjectOverviewSettings } from "@/components/project/overview/settings";
 import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
@@ -64,9 +65,9 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setToast({ type: "success", title: "链接已复制" });
+      setToast({ type: "success", title: t("link_copied") });
     } catch {
-      setToast({ type: "error", title: "复制失败，请手动复制地址栏链接" });
+      setToast({ type: "error", title: t("project_overview.copy_link_failed") });
     }
   };
 
@@ -124,7 +125,7 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
               size="sm"
               stretch="auto"
               icon={<Icon icon={LinkOutline} />}
-              label="复制链接"
+              label={t("copy_link")}
               onClick={() => void handleCopyLink()}
             />
           </div>
@@ -132,7 +133,7 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
 
         {projectDetails && workspaceSlugString && (
           <section className="mt-6 rounded-xl border border-subtle bg-surface-1 p-5">
-            <h2 className="mb-4 text-body-md-semibold text-primary">项目信息</h2>
+            <h2 className="mb-4 text-body-md-semibold text-primary">{t("project_overview.info.title")}</h2>
             <ProjectDetailsForm
               embedded
               project={projectDetails}
@@ -143,6 +144,8 @@ export const ProjectOverviewRoot = observer(function ProjectOverviewRoot() {
             />
           </section>
         )}
+
+        {workspaceSlugString && <ProjectOverviewSettings workspaceSlug={workspaceSlugString} projectId={project.id} />}
 
         <div className="mt-6 flex flex-col gap-6 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-3">

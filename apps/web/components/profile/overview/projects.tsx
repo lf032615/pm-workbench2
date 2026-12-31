@@ -5,16 +5,32 @@
  */
 
 // plane imports
+import Link from "next/link";
+import type { ComponentProps } from "react";
+import { useParams } from "next/navigation";
 import { useTranslation } from "@plane/i18n";
 import type { TProjectStatus, IUserProfileProjectSegregation } from "@plane/types";
 import { Logo } from "@plane/blocks/emoji-icon-picker";
 // components
+import { DataTable } from "@/components/common/data-table";
 import { getProjectStatusDotClass, getProjectStatusLabel } from "@/components/project/project-status";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 
 type Props = {
   userProjectsData: IUserProfileProjectSegregation | undefined;
+};
+
+type TRow = {
+  id: string;
+  name: string;
+  logo: ComponentProps<typeof Logo>["logo"];
+  status: TProjectStatus | undefined;
+  total: number;
+  pending: number;
+  overdue: number;
+  completed: number;
+  percent: number | null;
 };
 
 /**
@@ -26,9 +42,11 @@ type Props = {
  */
 export function ProfileProjectBreakdown({ userProjectsData }: Props) {
   const { t } = useTranslation();
+  const { workspaceSlug } = useParams();
+  const workspaceSlugString = workspaceSlug?.toString();
   const { getProjectById } = useProject();
 
-  const rows = (userProjectsData?.project_data ?? [])
+  const rows: TRow[] = (userProjectsData?.project_data ?? [])
     .map((project) => {
       const details = getProjectById(project.id);
       const total = project.total_issues ?? 0;
@@ -49,53 +67,82 @@ export function ProfileProjectBreakdown({ userProjectsData }: Props) {
 
   if (!rows.length) return null;
 
+  const numberCell = (value: number, className?: string) => (
+    <span className={className ?? "text-secondary"}>{value}</span>
+  );
+
   return (
     <div className="@container space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-h6-medium">按项目</h3>
-        <span className="text-caption-xs-regular text-tertiary">全部项目合并统计，按工作项总数排序</span>
+        <h3 className="text-h6-medium">{t("profile.projects.title")}</h3>
+        <span className="text-caption-xs-regular text-tertiary">{t("profile.projects.description")}</span>
       </div>
-      <div className="overflow-hidden rounded-xl border border-subtle-1">
-        <div className="grid grid-cols-[minmax(0,1fr)_84px_repeat(4,72px)_64px] gap-2 bg-layer-1 px-3 py-2 text-caption-xs-medium text-tertiary">
-          <span>项目</span>
-          <span>状态</span>
-          <span className="text-right">全部</span>
-          <span className="text-right">进行中</span>
-          <span className="text-right">已逾期</span>
-          <span className="text-right">已完成</span>
-          <span className="text-right">完成率</span>
-        </div>
-        {rows.map((row) => (
-          <div
-            key={row.id}
-            className="grid grid-cols-[minmax(0,1fr)_84px_repeat(4,72px)_64px] items-center gap-2 border-t border-subtle-1 px-3 py-2 text-body-xs-regular"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span aria-hidden className="grid size-4 shrink-0 place-items-center">
-                <Logo logo={row.logo} />
+      <DataTable
+        columns={[
+          {
+            key: "name",
+            content: t("projects"),
+            tdRender: (row) => (
+              <span className="flex min-w-0 items-center gap-2">
+                <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+                  <Logo logo={row.logo} size={16} />
+                </span>
+                {workspaceSlugString ? (
+                  <Link
+                    href={`/${workspaceSlugString}/projects/${row.id}/overview`}
+                    className="truncate text-body-xs-medium text-primary hover:underline"
+                  >
+                    {row.name}
+                  </Link>
+                ) : (
+                  <span className="truncate text-body-xs-medium text-primary">{row.name}</span>
+                )}
               </span>
-              <span className="truncate">{row.name}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-caption-sm-regular text-tertiary">
-              <span className={`size-1.5 shrink-0 rounded-full ${getProjectStatusDotClass(row.status)}`} />
-              {getProjectStatusLabel(row.status)}
-            </span>
-            <span className="text-right text-secondary">{row.total}</span>
-            <span className="text-right font-medium">{row.pending}</span>
-            <span className={`text-right ${row.overdue > 0 ? "text-danger-primary" : "text-secondary"}`}>
-              {row.overdue}
-            </span>
-            <span className="text-right text-secondary">{row.completed}</span>
-            <span
-              className={`text-right ${row.percent === null ? "text-tertiary" : row.percent <= 35 ? "text-danger-primary" : row.percent <= 70 ? "text-warning-primary" : "text-success-primary"}`}
-            >
-              {row.percent === null ? "—" : `${row.percent}%`}
-            </span>
-          </div>
-        ))}
-      </div>
-      {/* 空数组时不渲染整块，避免"我的工作"顶部出现一张空表 */}
-      <span className="sr-only">{t("issues")}</span>
+            ),
+          },
+          {
+            key: "status",
+            content: t("profile.projects.status"),
+            tdRender: (row) => (
+              <span className="inline-flex items-center gap-1 text-caption-sm-regular whitespace-nowrap text-tertiary">
+                <span className={`size-1.5 shrink-0 rounded-full ${getProjectStatusDotClass(row.status)}`} />
+                {getProjectStatusLabel(row.status)}
+              </span>
+            ),
+          },
+          { key: "total", content: t("profile.projects.total"), tdRender: (row) => numberCell(row.total) },
+          {
+            key: "pending",
+            content: t("profile.projects.pending"),
+            tdRender: (row) => numberCell(row.pending, "font-medium text-primary"),
+          },
+          {
+            key: "overdue",
+            content: t("profile.projects.overdue"),
+            tdRender: (row) => numberCell(row.overdue, row.overdue > 0 ? "text-danger-primary" : undefined),
+          },
+          { key: "completed", content: t("profile.projects.completed"), tdRender: (row) => numberCell(row.completed) },
+          {
+            key: "percent",
+            content: t("profile.projects.percent"),
+            tdRender: (row) =>
+              row.percent === null ? (
+                <span className="text-tertiary">—</span>
+              ) : (
+                numberCell(
+                  row.percent,
+                  row.percent <= 35
+                    ? "text-danger-primary"
+                    : row.percent <= 70
+                      ? "text-warning-primary"
+                      : "text-success-primary"
+                )
+              ),
+          },
+        ]}
+        data={rows}
+        keyExtractor={(row) => row.id}
+      />
     </div>
   );
 }

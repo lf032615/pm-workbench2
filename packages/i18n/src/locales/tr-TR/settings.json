@@ -129,6 +129,16 @@
         "title": "Henüz iş öğesi yok",
         "description": "İlgilendiğiniz iş öğelerine abone olun, hepsini buradan takip edin."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

@@ -150,13 +150,13 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
     });
   };
 
-  const projectLink = `${workspaceSlug}/projects/${project.id}/issues`;
+  const projectLink = `${workspaceSlug}/projects/${project.id}/overview`;
   const handleCopyText = () =>
     copyUrlToClipboard(projectLink).then(() =>
       setToast({
-        type: "info",
-        title: "链接已复制",
-        message: "项目链接已复制到剪贴板。",
+        type: "success",
+        title: t("link_copied"),
+        message: t("project_link_copied_to_clipboard"),
       })
     );
   const handleOpenInNewTab = () => window.open(`/${projectLink}`, "_blank");
@@ -238,7 +238,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
       )}
       <Link
         ref={projectCardRef}
-        href={`/${workspaceSlug}/projects/${project.id}/issues`}
+        href={`/${workspaceSlug}/projects/${project.id}/overview`}
         onClick={(e) => {
           if (!isMemberOfProject || isArchived) {
             e.preventDefault();
@@ -349,9 +349,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-3">
             {isArchived ? (
               <Badge variant="neutral" size="sm" label={t("workspace_projects.card.archived")} />
-            ) : isMemberOfProject ? (
-              <Badge variant="success" size="sm" label={t("workspace_projects.card.joined")} />
-            ) : (
+            ) : !isMemberOfProject ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -363,7 +361,7 @@ export const ProjectCard = observer(function ProjectCard(props: Props) {
                   setJoinProjectModal(true);
                 }}
               />
-            )}
+            ) : null}
             {projectMembers.length > 0 && (
               <Tooltip label={`${t("members")}: ${projectMembers.length}`} disabled={isMobile}>
                 <div className="flex shrink-0 cursor-pointer items-center">

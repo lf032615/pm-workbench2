@@ -129,6 +129,16 @@
         "title": "Nessun elemento di lavoro ancora",
         "description": "Iscriviti agli elementi di lavoro che ti interessano, tracciali tutti qui."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

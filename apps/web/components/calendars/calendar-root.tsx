@@ -36,6 +36,7 @@ import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 import type { IProjectCalendar, IProjectCalendarException, TCalendarExceptionInput } from "@plane/types";
+import { Loader } from "@plane/blocks/skeleton";
 // components
 import { useProjectCalendar } from "@/hooks/store/use-project-calendar";
 import { useUserPermissions, useUserProfile } from "@/hooks/store/user";
@@ -442,8 +443,14 @@ export const CalendarRoot = observer(function CalendarRoot(props: TCalendarRootP
             </div>
           </>
         ) : (
-          <div className="flex flex-1 items-center justify-center">
-            <div className="border-t-accent-primary h-8 w-8 animate-spin rounded-full border-2 border-subtle" />
+          <div className="flex flex-1 flex-col gap-4 p-4">
+            <Loader className="flex items-center justify-between gap-3">
+              <Loader.Item height="32px" width="200px" />
+              <Loader.Item height="32px" width="120px" />
+            </Loader>
+            <Loader className="flex-1">
+              <Loader.Item height="100%" width="100%" />
+            </Loader>
           </div>
         )}
       </main>

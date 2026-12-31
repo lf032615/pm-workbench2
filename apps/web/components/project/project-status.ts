@@ -4,23 +4,21 @@
  * See the LICENSE file for details.
  */
 
+import { i18nInstance } from "@plane/i18n";
 import type { TProjectStatus } from "@plane/types";
 
-export const PROJECT_STATUS_OPTIONS: { value: TProjectStatus; label: string }[] = [
-  { value: "pre_evaluation", label: "前期评估" },
-  { value: "in_progress", label: "进行中" },
-  { value: "paused", label: "暂停" },
-  { value: "completed", label: "完成" },
-  { value: "terminated", label: "终止" },
+/** 侧栏分组、筛选用：固定顺序，进行中永远排最前。 */
+export const PROJECT_STATUS_ORDER: TProjectStatus[] = [
+  "in_progress",
+  "pre_evaluation",
+  "paused",
+  "completed",
+  "terminated",
 ];
 
-export const PROJECT_STATUS_LABELS: Record<TProjectStatus, string> = {
-  pre_evaluation: "前期评估",
-  in_progress: "进行中",
-  paused: "暂停",
-  completed: "完成",
-  terminated: "终止",
-};
+export const PROJECT_STATUS_OPTIONS: { value: TProjectStatus; label: string }[] = PROJECT_STATUS_ORDER.map(
+  (status) => ({ value: status, label: i18nInstance.t(`project.status.${status}`) })
+);
 
 export const PROJECT_STATUS_DOT_CLASS: Record<TProjectStatus, string> = {
   pre_evaluation: "bg-warning-primary",
@@ -31,7 +29,7 @@ export const PROJECT_STATUS_DOT_CLASS: Record<TProjectStatus, string> = {
 };
 
 export const getProjectStatusLabel = (status?: TProjectStatus | null) =>
-  status ? (PROJECT_STATUS_LABELS[status] ?? status) : "进行中";
+  status ? i18nInstance.t(`project.status.${status}`) : i18nInstance.t("project.status.in_progress");
 
 export const getProjectStatusDotClass = (status?: TProjectStatus | null) =>
   status ? (PROJECT_STATUS_DOT_CLASS[status] ?? "bg-accent-primary") : "bg-accent-primary";

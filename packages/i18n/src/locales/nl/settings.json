@@ -129,6 +129,16 @@
         "title": "Nog geen werkitems",
         "description": "Abonneer je op werkitems die je interesseren en volg ze hier allemaal."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

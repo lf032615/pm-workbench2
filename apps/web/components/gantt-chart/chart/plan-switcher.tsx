@@ -8,19 +8,29 @@ import { useEffect, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
+import { Button } from "@makeplane/propel/components/button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogHeading,
+  DialogMain,
+  DialogTitle,
+} from "@makeplane/propel/components/dialog";
+import { Icon } from "@makeplane/propel/components/icon";
+import { IconButton } from "@makeplane/propel/components/icon-button";
+import { Input, InputGroup } from "@makeplane/propel/components/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
-import { AddOutline } from "@makeplane/propel/icons";
+import { Tab, Tabs, TabsList } from "@makeplane/propel/components/tabs";
+import { Tooltip } from "@makeplane/propel/components/tooltip";
+import { AddOutline, MoreHorizontalOutline } from "@makeplane/propel/icons";
+import { ConfirmDialog } from "@plane/blocks/dialog";
 import { setToast } from "@plane/blocks/toast";
-import type { TProjectPlanKind } from "@plane/types";
+import { useTranslation } from "@plane/i18n";
 // hooks
 import { useProjectPlan } from "@/hooks/store/use-project-plan";
-
-const KIND_LABEL: Record<TProjectPlanKind, string> = {
-  internal: "内部计划",
-  client: "客户计划",
-  gpm: "GPM 计划",
-  custom: "自定义计划",
-};
 
 /**
  * 计划切换器：内部 / 客户 / GPM 各是一份独立计划，点一下换的就是整张表。
@@ -29,10 +39,14 @@ const KIND_LABEL: Record<TProjectPlanKind, string> = {
  */
 export const PlanSwitcher = observer(function PlanSwitcher() {
   const { workspaceSlug, projectId } = useParams();
+  const { t } = useTranslation();
   const { getPlans, getActivePlanId, fetchPlans, setActivePlan, createPlan, renamePlan, deletePlan } = useProjectPlan();
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!workspaceSlug || !projectId) return;
@@ -44,26 +58,27 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
   const projectsPlans = getPlans(String(projectId));
   const activePlanId = getActivePlanId(String(projectId));
   const activePlan = projectsPlans.find((plan) => plan.id === activePlanId);
+  const deletingPlan = projectsPlans.find((plan) => plan.id === deletingId) ?? null;
 
   const handleSelect = (planId: string) => {
     void setActivePlan(String(workspaceSlug), String(projectId), planId);
   };
 
   // 新增就是一份全新的空白计划：不预设「客户 / GPM」类型，也不复制任何行。
-  // 建完立刻切过去并进入改名状态，用户马上能命名并往里加工作项。
+  // 建完立刻切过去并打开改名弹窗，用户马上能命名并往里加工作项。
   const handleCreate = async () => {
     if (isCreating) return;
     setIsCreating(true);
     try {
       const existingNames = new Set(projectsPlans.map((plan) => plan.name));
       let index = projectsPlans.length + 1;
-      let name = `新计划 ${index}`;
+      let name = t("plan.switcher.new_plan_name", { index });
       while (existingNames.has(name)) {
         index += 1;
-        name = `新计划 ${index}`;
+        name = t("plan.switcher.new_plan_name", { index });
       }
       const plan = await createPlan(String(workspaceSlug), String(projectId), { name, kind: "custom" });
-      setToast({ type: "success", title: `已新建「${name}」` });
+      setToast({ type: "success", title: t("plan.switcher.toasts.created", { name }) });
       if (plan?.id) {
         setDraftName(plan.name ?? name);
         setRenamingId(plan.id);
@@ -71,7 +86,7 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
     } catch (error) {
       setToast({
         type: "error",
-        title: (error as { error?: string })?.error ?? "新建计划失败",
+        title: (error as { error?: string })?.error ?? t("plan.switcher.toasts.create_failed"),
       });
     } finally {
       setIsCreating(false);
@@ -83,99 +98,145 @@ export const PlanSwitcher = observer(function PlanSwitcher() {
     const target = renamingId;
     setRenamingId(null);
     if (!target || !name) return;
+    setIsRenaming(true);
     try {
       await renamePlan(String(workspaceSlug), String(projectId), target, name);
     } catch {
-      setToast({ type: "error", title: "改名失败" });
+      setToast({ type: "error", title: t("plan.switcher.toasts.rename_failed") });
+    } finally {
+      setIsRenaming(false);
     }
   };
 
-  const handleDelete = async (planId: string) => {
+  const handleDelete = async () => {
+    if (!deletingId) return;
+    setIsDeleting(true);
     try {
-      await deletePlan(String(workspaceSlug), String(projectId), planId);
-      setToast({ type: "success", title: "计划已删除" });
+      await deletePlan(String(workspaceSlug), String(projectId), deletingId);
+      setDeletingId(null);
+      setToast({ type: "success", title: t("plan.switcher.toasts.deleted") });
     } catch (error) {
-      setToast({ type: "error", title: (error as { error?: string })?.error ?? "删除计划失败" });
+      setToast({
+        type: "error",
+        title: (error as { error?: string })?.error ?? t("plan.switcher.toasts.delete_failed"),
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   return (
-    <div className="flex items-center gap-1 rounded-md border border-subtle bg-surface-2 p-0.5">
-      {projectsPlans.map((plan) => {
-        const isActive = plan.id === activePlanId;
-        if (renamingId === plan.id) {
-          return (
-            <input
-              key={plan.id}
-              autoFocus
-              value={draftName}
-              onChange={(event) => setDraftName(event.target.value)}
-              onBlur={() => void commitRename()}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void commitRename();
-                if (event.key === "Escape") setRenamingId(null);
-              }}
-              className="w-24 rounded-sm border border-subtle bg-surface-1 px-2 py-1 text-caption-sm-regular text-primary outline-none"
-            />
-          );
-        }
-        return (
-          <button
-            key={plan.id}
-            type="button"
-            onClick={() => handleSelect(plan.id)}
-            title={`${KIND_LABEL[plan.kind]} · ${plan.issue_count} 行`}
-            className={`rounded-sm px-2 py-1 text-caption-sm-medium transition-colors ${
-              isActive
-                ? "bg-accent-primary/10 text-accent-primary"
-                : "text-tertiary hover:bg-layer-1 hover:text-secondary"
-            }`}
-          >
-            {plan.name}
-          </button>
-        );
-      })}
+    <div className="flex items-center gap-1">
+      <Tabs value={activePlanId ?? ""} variant="contained" stretch="auto">
+        <TabsList aria-label={t("plan.switcher.label")}>
+          {projectsPlans.map((plan) => (
+            <Tab key={plan.id} value={plan.id} label={plan.name} onClick={() => handleSelect(plan.id)} />
+          ))}
+        </TabsList>
+      </Tabs>
 
       {activePlan && (
         <Menu>
           <MenuTrigger
             render={
-              <button
-                type="button"
-                className="rounded-sm px-1.5 py-1 text-caption-sm-medium text-tertiary hover:bg-layer-1 hover:text-secondary"
-                aria-label="计划操作"
-              >
-                ⋯
-              </button>
+              <IconButton
+                variant="ghost"
+                size="sm"
+                aria-label={t("plan.switcher.actions")}
+                icon={<Icon icon={MoreHorizontalOutline} />}
+              />
             }
           />
-          <MenuContent side="bottom" align="start">
+          <MenuContent side="bottom" align="end">
             <MenuItem
-              label="重命名"
+              label={t("plan.switcher.rename")}
               onClick={() => {
                 setDraftName(activePlan.name);
                 setRenamingId(activePlan.id);
               }}
             />
-            {activePlan.is_default ? (
-              <MenuItem label="默认计划不可删除" onClick={() => {}} />
-            ) : (
-              <MenuItem label={`删除「${activePlan.name}」及其行`} onClick={() => void handleDelete(activePlan.id)} />
+            {!activePlan.is_default && (
+              <MenuItem
+                variant="danger"
+                label={t("plan.switcher.delete", { name: activePlan.name })}
+                onClick={() => setDeletingId(activePlan.id)}
+              />
             )}
           </MenuContent>
         </Menu>
       )}
 
-      <button
-        type="button"
-        disabled={isCreating}
-        onClick={() => void handleCreate()}
-        title="新建计划"
-        aria-label="新建计划"
-        className="flex items-center rounded-sm px-1.5 py-1 text-tertiary transition-colors hover:bg-layer-1 hover:text-secondary disabled:cursor-not-allowed disabled:opacity-50"
+      <Tooltip label={t("plan.switcher.create")}>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          aria-label={t("plan.switcher.create")}
+          disabled={isCreating}
+          icon={<Icon icon={AddOutline} />}
+          onClick={() => void handleCreate()}
+        />
+      </Tooltip>
+
+      <Dialog
+        open={!!renamingId}
+        onOpenChange={(open) => {
+          if (!open) setRenamingId(null);
+        }}
       >
-        <AddOutline className="size-3.5" />
-      </button>
+        <DialogContent size="sm">
+          <DialogMain>
+            <DialogHeader>
+              <DialogHeading>
+                <DialogTitle>{t("plan.switcher.rename_title")}</DialogTitle>
+              </DialogHeading>
+            </DialogHeader>
+            <DialogBody tabIndex={0}>
+              <InputGroup size="xl">
+                <Input
+                  autoFocus
+                  size="xl"
+                  value={draftName}
+                  onChange={(event) => setDraftName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void commitRename();
+                  }}
+                  placeholder={t("plan.switcher.name_placeholder")}
+                  aria-label={t("plan.switcher.name_placeholder")}
+                />
+              </InputGroup>
+            </DialogBody>
+          </DialogMain>
+          <DialogActions>
+            <Button
+              variant="secondary"
+              size="md"
+              stretch="auto"
+              label={t("common.cancel")}
+              onClick={() => setRenamingId(null)}
+            />
+            <Button
+              variant="primary"
+              size="md"
+              stretch="auto"
+              label={t("common.save_changes")}
+              loading={isRenaming}
+              disabled={!draftName.trim()}
+              onClick={() => void commitRename()}
+            />
+          </DialogActions>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        isOpen={!!deletingPlan}
+        handleClose={() => setDeletingId(null)}
+        handleSubmit={() => handleDelete()}
+        title={t("plan.switcher.delete_title", { name: deletingPlan?.name ?? "" })}
+        content={t("plan.switcher.delete_description", { count: deletingPlan?.issue_count ?? 0 })}
+        variant="danger"
+        isSubmitting={isDeleting}
+        primaryButtonText={{ default: t("common.delete"), loading: t("common.deleting") }}
+      />
     </div>
   );
 });

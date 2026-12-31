@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { useTranslation } from "@plane/i18n";
 import { cn } from "@plane/utils";
 // components
 import { ProjectSettingsLabelList } from "@/components/labels";
@@ -27,7 +28,7 @@ function CompactSettingBlock(props: TCompactSettingBlockProps) {
   const { title, children, scrollable = false, maxHeightClassName } = props;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-caption-md-medium text-secondary">{title}</span>
       <div
         className={cn(
@@ -47,30 +48,41 @@ type TProjectOverviewSettingsProps = {
 };
 
 /**
- * Compact project settings under the overview right sidebar:
- * states, labels and feature switches can be maintained inline. Members and calendars
- * already have dedicated project pages and are intentionally not repeated here.
+ * 项目设置（状态 / 标签 / 功能开关）直接放在概览里，不再跳到设置页。
+ *
+ * 成员和日历已经有独立页面，这里不重复。三块并排铺满整行，
+ * 比塞在右侧窄栏里更容易看全状态组和功能开关。
  */
 export const ProjectOverviewSettings = observer(function ProjectOverviewSettings(props: TProjectOverviewSettingsProps) {
   const { workspaceSlug, projectId } = props;
+  const { t } = useTranslation();
   const { allowPermissions } = useUserPermissions();
   const isAdmin = allowPermissions([EUserPermissions.ADMIN], EUserPermissionsLevel.PROJECT, workspaceSlug, projectId);
 
   return (
-    <div className="flex flex-col gap-4 border-t border-subtle pt-3">
-      <span className="text-caption-md-medium text-tertiary">项目设置</span>
+    <section className="mt-6 rounded-xl border border-subtle bg-surface-1 p-5">
+      <h2 className="mb-4 text-body-md-semibold text-primary">{t("project_overview.settings.title")}</h2>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <CompactSettingBlock
+          title={t("project_overview.settings.states")}
+          scrollable
+          maxHeightClassName="max-h-[320px]"
+        >
+          <ProjectStateRoot workspaceSlug={workspaceSlug} projectId={projectId} compact />
+        </CompactSettingBlock>
 
-      <CompactSettingBlock title="状态" scrollable maxHeightClassName="max-h-[300px]">
-        <ProjectStateRoot workspaceSlug={workspaceSlug} projectId={projectId} compact />
-      </CompactSettingBlock>
+        <CompactSettingBlock
+          title={t("project_overview.settings.labels")}
+          scrollable
+          maxHeightClassName="max-h-[320px]"
+        >
+          <ProjectSettingsLabelList embedded />
+        </CompactSettingBlock>
 
-      <CompactSettingBlock title="标签" scrollable maxHeightClassName="max-h-[260px]">
-        <ProjectSettingsLabelList embedded />
-      </CompactSettingBlock>
-
-      <CompactSettingBlock title="功能开关">
-        <ProjectFeaturesList workspaceSlug={workspaceSlug} projectId={projectId} isAdmin={isAdmin} embedded />
-      </CompactSettingBlock>
-    </div>
+        <CompactSettingBlock title={t("project_overview.settings.features")}>
+          <ProjectFeaturesList workspaceSlug={workspaceSlug} projectId={projectId} isAdmin={isAdmin} embedded />
+        </CompactSettingBlock>
+      </div>
+    </section>
   );
 });

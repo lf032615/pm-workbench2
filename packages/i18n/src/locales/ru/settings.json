@@ -129,6 +129,16 @@
         "title": "Нет отслеживаемых рабочих элементов",
         "description": "Подпишитесь на интересующие рабочие элементы."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

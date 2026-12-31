@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useMemo, useState, useRef, useEffect } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { observer } from "mobx-react";
@@ -23,6 +23,11 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { Loader } from "@plane/blocks/skeleton";
 import { copyUrlToClipboard, cn, orderJoinedProjects } from "@plane/utils";
 // components
+import {
+  getProjectStatusDotClass,
+  getProjectStatusLabel,
+  PROJECT_STATUS_ORDER,
+} from "@/components/project/project-status";
 import { CreateProjectModal } from "@/components/project/create-project-modal";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
@@ -69,8 +74,24 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
   const hasMoreProjects =
     projectPreferences.showLimitedProjects && joinedProjects.length > projectPreferences.limitedProjectsCount;
 
+  // 按项目状态分组（进行中 → 前期评估 → 暂停 → 完成 → 终止），组内保持拖拽出来的顺序；
+  // 只有一个状态组时不显示组标题，避免每个项目都一样的单人场景多出一行噪音。
+  const projectGroups = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    displayedProjects.forEach((projectId) => {
+      const status = getPartialProjectById(projectId)?.status ?? "in_progress";
+      groups.set(status, [...(groups.get(status) ?? []), projectId]);
+    });
+    return PROJECT_STATUS_ORDER.filter((status) => groups.has(status)).map((status) => ({
+      status,
+      label: getProjectStatusLabel(status),
+      dotClass: getProjectStatusDotClass(status),
+      projectIds: groups.get(status) ?? [],
+    }));
+  }, [displayedProjects, getPartialProjectById]);
+
   const handleCopyText = (projectId: string) => {
-    copyUrlToClipboard(`${workspaceSlug}/projects/${projectId}/issues`).then(() => {
+    copyUrlToClipboard(`${workspaceSlug}/projects/${projectId}/overview`).then(() => {
       setToast({
         type: "success",
         title: t("link_copied"),
@@ -211,17 +232,29 @@ export const SidebarProjectsList = observer(function SidebarProjectsList() {
                     ))}
                   </Loader>
                 )}
-                {displayedProjects.map((projectId, index) => (
-                  <SidebarProjectsListItem
-                    key={projectId}
-                    projectId={projectId}
-                    handleCopyText={() => handleCopyText(projectId)}
-                    projectListType={"JOINED"}
-                    disableDrag={false}
-                    disableDrop={false}
-                    isLastChild={index === displayedProjects.length - 1}
-                    handleOnProjectDrop={handleOnProjectDrop}
-                  />
+                {projectGroups.map((group) => (
+                  <Fragment key={group.status}>
+                    {projectGroups.length > 1 && (
+                      <div className="flex items-center gap-1.5 px-2 pt-2 pb-1 first:pt-0">
+                        <span className={cn("size-1.5 shrink-0 rounded-full", group.dotClass)} />
+                        <span className="text-caption-sm-medium text-tertiary">{group.label}</span>
+                        <span className="text-caption-xs-regular text-placeholder">{group.projectIds.length}</span>
+                      </div>
+                    )}
+                    {group.projectIds.map((projectId) => (
+                      <SidebarProjectsListItem
+                        key={projectId}
+                        projectId={projectId}
+                        handleCopyText={() => handleCopyText(projectId)}
+                        projectListType={"JOINED"}
+                        disableDrag={false}
+                        disableDrop={false}
+                        isLastChild={projectId === displayedProjects[displayedProjects.length - 1]}
+                        handleOnProjectDrop={handleOnProjectDrop}
+                        showStatus={projectGroups.length <= 1}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
                 {hasMoreProjects && (
                   <ListItem density="comfortable">

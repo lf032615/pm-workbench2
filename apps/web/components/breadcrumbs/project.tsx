@@ -66,7 +66,7 @@ export const ProjectBreadcrumb = observer(function ProjectBreadcrumb(props: TPro
           selectedItemKey={currentProjectDetails.id}
           navigationItems={switcherOptions}
           onChange={(value: string) => {
-            router.push(`/${workspaceSlug}/projects/${value}/issues`);
+            router.push(`/${workspaceSlug}/projects/${value}/overview`);
           }}
           label={currentProjectDetails.name}
           icon={<Logo logo={currentProjectDetails.logo_props} size={14} />}

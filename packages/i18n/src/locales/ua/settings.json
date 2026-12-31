@@ -129,6 +129,16 @@
         "title": "Немає підписаних робочих одиниць",
         "description": "Підпишіться на потрібні одиниці, й вони з'являться тут."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

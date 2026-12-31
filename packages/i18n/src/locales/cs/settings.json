@@ -129,6 +129,16 @@
         "title": "Žádné odebírané pracovní položky",
         "description": "Odebírejte pracovní položky, které vás zajímají, a sledujte je zde."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

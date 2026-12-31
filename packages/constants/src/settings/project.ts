@@ -105,17 +105,10 @@ export const PROJECT_SETTINGS: Record<TProjectSettingsTabs, TProjectSettingsItem
 export const PROJECT_SETTINGS_FLAT_MAP: TProjectSettingsItem[] = Object.values(PROJECT_SETTINGS);
 
 export const GROUPED_PROJECT_SETTINGS: Record<PROJECT_SETTINGS_CATEGORY, TProjectSettingsItem[]> = {
+  // 状态、标签、功能开关已并入项目概览的「项目设置」区块，设置页里不再重复列出；
+  // 路由和访问控制保留在 PROJECT_SETTINGS 里，老链接不会 404。
   [PROJECT_SETTINGS_CATEGORY.GENERAL]: [PROJECT_SETTINGS["general"]],
-  [PROJECT_SETTINGS_CATEGORY.FEATURES]: [
-    PROJECT_SETTINGS["features_cycles"],
-    PROJECT_SETTINGS["features_modules"],
-    PROJECT_SETTINGS["features_views"],
-    PROJECT_SETTINGS["features_pages"],
-  ],
-  [PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE]: [
-    PROJECT_SETTINGS["states"],
-    PROJECT_SETTINGS["labels"],
-    PROJECT_SETTINGS["estimates"],
-  ],
+  [PROJECT_SETTINGS_CATEGORY.FEATURES]: [],
+  [PROJECT_SETTINGS_CATEGORY.WORK_STRUCTURE]: [PROJECT_SETTINGS["estimates"]],
   [PROJECT_SETTINGS_CATEGORY.EXECUTION]: [PROJECT_SETTINGS["automations"], PROJECT_SETTINGS["imports"]],
 };

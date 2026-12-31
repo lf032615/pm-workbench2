@@ -129,6 +129,16 @@
         "title": "Brak subskrybowanych elementów pracy",
         "description": "Subskrybuj interesujące Cię elementy pracy, a pojawią się tutaj."
       }
+    },
+    "projects": {
+      "title": "By project",
+      "description": "Work item completion per project",
+      "status": "Status",
+      "total": "Total",
+      "pending": "Open",
+      "overdue": "Overdue",
+      "completed": "Completed",
+      "percent": "Completion"
     }
   },
   "themes": {

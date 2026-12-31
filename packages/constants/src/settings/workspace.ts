@@ -69,13 +69,6 @@ export const WORKSPACE_SETTINGS: Record<TWorkspaceSettingsTabs, TWorkspaceSettin
     access: [EUserWorkspaceRoles.ADMIN],
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/integrations/`,
   },
-  mcp: {
-    key: "mcp",
-    i18n_label: "workspace_settings.settings.mcp.title",
-    href: `/settings/mcp`,
-    access: [EUserWorkspaceRoles.ADMIN, EUserWorkspaceRoles.MEMBER],
-    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/mcp/`,
-  },
   page_labels: {
     key: "page_labels",
     i18n_label: "workspace_settings.settings.page_labels.title",
@@ -90,15 +83,8 @@ export const WORKSPACE_SETTINGS_ACCESS = Object.fromEntries(
 );
 
 export const GROUPED_WORKSPACE_SETTINGS: Record<WORKSPACE_SETTINGS_CATEGORY, TWorkspaceSettingsItem[]> = {
-  [WORKSPACE_SETTINGS_CATEGORY.ADMINISTRATION]: [
-    WORKSPACE_SETTINGS["general"],
-    WORKSPACE_SETTINGS["members"],
-    WORKSPACE_SETTINGS["export"],
-  ],
-  [WORKSPACE_SETTINGS_CATEGORY.FEATURES]: [WORKSPACE_SETTINGS["integrations"], WORKSPACE_SETTINGS["page_labels"]],
-  [WORKSPACE_SETTINGS_CATEGORY.DEVELOPER]: [
-    WORKSPACE_SETTINGS["imports"],
-    WORKSPACE_SETTINGS["mcp"],
-    WORKSPACE_SETTINGS["webhooks"],
-  ],
+  // 成员（账号）和集成在单人自部署下没有实际作用，入口隐藏，路由保留以免旧链接 404。
+  [WORKSPACE_SETTINGS_CATEGORY.ADMINISTRATION]: [WORKSPACE_SETTINGS["general"], WORKSPACE_SETTINGS["export"]],
+  [WORKSPACE_SETTINGS_CATEGORY.FEATURES]: [WORKSPACE_SETTINGS["page_labels"]],
+  [WORKSPACE_SETTINGS_CATEGORY.DEVELOPER]: [WORKSPACE_SETTINGS["imports"], WORKSPACE_SETTINGS["webhooks"]],
 };

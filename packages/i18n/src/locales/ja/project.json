@@ -413,6 +413,13 @@
           "message": "問題が発生しました。"
         }
       }
+    },
+    "status": {
+      "in_progress": "In progress",
+      "pre_evaluation": "Pre-evaluation",
+      "paused": "Paused",
+      "completed": "Completed",
+      "terminated": "Terminated"
     }
   },
   "project_calendars": {
@@ -621,7 +628,17 @@
         "uploaded": "Uploaded {name}",
         "removed": "Attachment removed"
       }
-    }
+    },
+    "info": {
+      "title": "Project info"
+    },
+    "settings": {
+      "title": "Project settings",
+      "states": "States",
+      "labels": "Labels",
+      "features": "Features"
+    },
+    "copy_link_failed": "Failed to copy link"
   },
   "project_milestones": {
     "title": "Milestones",

@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 import { useParams, useRouter } from "next/navigation";
@@ -20,7 +20,6 @@ import {
   DialogMain,
   DialogTitle,
 } from "@makeplane/propel/components/dialog";
-import { List, ListItem, ListItemLabel, ListItemLink } from "@makeplane/propel/components/list";
 import { Tab, Tabs, TabsList } from "@makeplane/propel/components/tabs";
 import { BuildingOutline, PagesOutline, ProjectsOutline } from "@makeplane/propel/icons";
 import { EmptyStateCompact } from "@plane/blocks/empty-state";
@@ -30,13 +29,42 @@ import { useTranslation } from "@plane/i18n";
 import type { ICustomerOverview } from "@plane/types";
 import { cn } from "@plane/utils";
 // components
+import { ListItem } from "@/components/core/list";
 import { PageHead } from "@/components/core/page-title";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { LinkProjectsDialog } from "@/components/customers/link-projects-dialog";
+// hooks
+import { usePlatformOS } from "@/hooks/use-platform-os";
 // services
 import { CustomerService } from "@/services/customer.service";
 
 const customerService = new CustomerService();
+
+type TResourceRowProps = {
+  href: string;
+  title: string;
+  icon: React.ReactNode;
+  trailing?: React.ReactNode;
+};
+
+/** 客户下的项目 / 工作项 / 页面行：与模板库、Wiki、成员库共用同一个 ListItem。 */
+function ResourceRow({ href, title, icon, trailing }: TResourceRowProps) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const { isMobile } = usePlatformOS();
+
+  return (
+    <ListItem
+      title={title}
+      itemLink={href}
+      isMobile={isMobile}
+      parentRef={parentRef}
+      prependTitleElement={icon}
+      appendTitleElement={
+        trailing ? <span className="truncate text-caption-sm-regular text-tertiary">{trailing}</span> : undefined
+      }
+    />
+  );
+}
 
 const CUSTOMER_TAB_KEYS: { key: TCustomerTab; labelKey: string }[] = [
   { key: "overview", labelKey: "customer.tabs.overview" },
@@ -108,7 +136,7 @@ function CustomerDetailPage() {
                 <BuildingOutline className="size-5 text-tertiary" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-h4-semibold truncate text-primary">{customer.name}</h1>
+                <h1 className="truncate text-h4-semibold text-primary">{customer.name}</h1>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-xs-regular text-tertiary">
                   <span className="rounded-full border border-subtle px-2 py-0.5 text-caption-sm-regular text-secondary">
                     {t(CUSTOMER_STAGE_LABELS[customer.stage] ?? "customer.stage.prospect")}
@@ -180,17 +208,17 @@ function CustomerDetailPage() {
                 {projects.length === 0 ? (
                   <p className="text-body-sm-regular text-tertiary">{t("customer.empty.projects")}</p>
                 ) : (
-                  <List>
+                  <div className="flex flex-col">
                     {projects.map((project) => (
-                      <ListItemLink
+                      <ResourceRow
                         key={project.id}
-                        href={`/${workspaceSlugString}/projects/${project.id}/issues/`}
-                        label={project.name}
-                        startIcon={<ProjectsOutline className="size-4 text-tertiary" />}
-                        count={`${project.completed_work_items}/${project.total_work_items}`}
+                        href={`/${workspaceSlugString}/projects/${project.id}/overview/`}
+                        title={project.name}
+                        icon={<ProjectsOutline className="size-4 text-tertiary" />}
+                        trailing={`${project.completed_work_items}/${project.total_work_items}`}
                       />
                     ))}
-                  </List>
+                  </div>
                 )}
               </div>
             </>
@@ -207,13 +235,13 @@ function CustomerDetailPage() {
                   rootClassName="h-auto py-10"
                 />
               ) : (
-                <List>
+                <div className="flex flex-col">
                   {workItems.map((item) => (
-                    <ListItemLink
+                    <ResourceRow
                       key={item.id}
                       href={`/${workspaceSlugString}/browse/${item.project_identifier}-${item.sequence_id}/`}
-                      label={`${item.project_identifier}-${item.sequence_id} ${item.name}`}
-                      startIcon={
+                      title={`${item.project_identifier}-${item.sequence_id} ${item.name}`}
+                      icon={
                         <span
                           className={cn("size-2 shrink-0 rounded-full border border-subtle", {
                             "bg-layer-3": !item.state?.color,
@@ -221,10 +249,10 @@ function CustomerDetailPage() {
                           style={item.state?.color ? { backgroundColor: item.state.color } : undefined}
                         />
                       }
-                      count={item.target_date ?? ""}
+                      trailing={item.target_date ?? ""}
                     />
                   ))}
-                </List>
+                </div>
               )}
             </div>
           )}
@@ -249,17 +277,17 @@ function CustomerDetailPage() {
                   rootClassName="h-auto py-10"
                 />
               ) : (
-                <List>
+                <div className="flex flex-col">
                   {projects.map((project) => (
-                    <ListItemLink
+                    <ResourceRow
                       key={project.id}
-                      href={`/${workspaceSlugString}/projects/${project.id}/issues/`}
-                      label={project.name}
-                      startIcon={<ProjectsOutline className="size-4 text-tertiary" />}
-                      count={`${project.completed_work_items}/${project.total_work_items}`}
+                      href={`/${workspaceSlugString}/projects/${project.id}/overview/`}
+                      title={project.name}
+                      icon={<ProjectsOutline className="size-4 text-tertiary" />}
+                      trailing={`${project.completed_work_items}/${project.total_work_items}`}
                     />
                   ))}
-                </List>
+                </div>
               )}
             </div>
           )}
@@ -274,17 +302,17 @@ function CustomerDetailPage() {
                   rootClassName="h-auto py-10"
                 />
               ) : (
-                <List>
+                <div className="flex flex-col">
                   {projectPages.map((page) => (
-                    <ListItemLink
+                    <ResourceRow
                       key={page.id}
                       href={`/${workspaceSlugString}/projects/${page.project_id}/pages/${page.id}`}
-                      label={page.name}
-                      startIcon={<PagesOutline className="size-4 text-tertiary" />}
-                      endIcon={<span className="text-caption-sm-regular text-tertiary">{page.project_name ?? ""}</span>}
+                      title={page.name}
+                      icon={<PagesOutline className="size-4 text-tertiary" />}
+                      trailing={page.project_name ?? ""}
                     />
                   ))}
-                </List>
+                </div>
               )}
             </div>
           )}
@@ -299,14 +327,16 @@ function CustomerDetailPage() {
                   rootClassName="h-auto py-10"
                 />
               ) : (
-                <List>
+                <div className="flex flex-col">
                   {wikiPages.map((page) => (
-                    <ListItem key={page.id}>
-                      <PagesOutline className="size-4 text-tertiary" />
-                      <ListItemLabel>{page.name}</ListItemLabel>
-                    </ListItem>
+                    <ResourceRow
+                      key={page.id}
+                      href={`/${workspaceSlugString}/wiki/${page.id}`}
+                      title={page.name}
+                      icon={<PagesOutline className="size-4 text-tertiary" />}
+                    />
                   ))}
-                </List>
+                </div>
               )}
             </div>
           )}

@@ -129,6 +129,16 @@
         "title": "尚無工作事項",
         "description": "訂閱您感興趣的工作事項，在這裡追蹤它們。"
       }
+    },
+    "projects": {
+      "title": "按项目",
+      "description": "各项目工作项的完成情况",
+      "status": "状态",
+      "total": "全部",
+      "pending": "未完成",
+      "overdue": "已逾期",
+      "completed": "已完成",
+      "percent": "完成率"
     }
   },
   "themes": {

@@ -117,7 +117,11 @@ const ResponsibleRoleRow = observer(function ResponsibleRoleRow(props: TRoleRowP
             )}
             <MenuItem
               variant="danger"
-              label={isProjectScoped ? "移出项目" : t("workspace_settings.settings.roles.delete")}
+              label={
+                isProjectScoped
+                  ? t("workspace_settings.settings.roles.remove_from_project")
+                  : t("workspace_settings.settings.roles.delete")
+              }
               onClick={onDelete}
             />
           </MenuContent>
@@ -207,11 +211,14 @@ export const ResponsibleRolesManager = observer(
           await roleService.addRolesToProject(workspaceSlugString, projectIdString, selectedRoleIds);
           await mutate();
           await mutateLibrary();
-          setToast({ type: "success", title: `已加入 ${selectedRoleIds.length} 位成员` });
+          setToast({
+            type: "success",
+            title: t("workspace_settings.settings.roles.added_toast", { count: selectedRoleIds.length }),
+          });
           setPickerOpen(false);
           setSelectedRoleIds([]);
         } catch (error) {
-          setToast({ type: "error", title: errorText(error, "添加失败") });
+          setToast({ type: "error", title: errorText(error, t("workspace_settings.settings.roles.add_failed")) });
         } finally {
           setIsAdding(false);
         }
@@ -238,12 +245,20 @@ export const ResponsibleRolesManager = observer(
               position: form.position.trim(),
               project_id: projectIdString,
             });
-            setToast({ type: "success", title: "已添加成员" });
+            setToast({ type: "success", title: t("workspace_settings.settings.roles.added") });
           }
           await mutate();
           setDialogOpen(false);
         } catch (error) {
-          setToast({ type: "error", title: errorText(error, editing ? "保存失败" : "添加失败") });
+          setToast({
+            type: "error",
+            title: errorText(
+              error,
+              editing
+                ? t("workspace_settings.settings.roles.save_failed")
+                : t("workspace_settings.settings.roles.add_failed")
+            ),
+          });
         } finally {
           setIsSaving(false);
         }
@@ -255,7 +270,7 @@ export const ResponsibleRolesManager = observer(
           await roleService.updateRole(workspaceSlugString, role.id, { is_active: !role.is_active });
           await mutate();
         } catch (error) {
-          setToast({ type: "error", title: errorText(error, "操作失败") });
+          setToast({ type: "error", title: errorText(error, t("workspace_settings.settings.roles.operation_failed")) });
         }
       };
 
@@ -269,10 +284,12 @@ export const ResponsibleRolesManager = observer(
           if (isProjectScoped) await mutateLibrary();
           setToast({
             type: "success",
-            title: isProjectScoped ? "已从项目移除成员，并解绑本项目工作项" : "已删除成员，相关工作项已解绑",
+            title: isProjectScoped
+              ? t("workspace_settings.settings.roles.remove_toast")
+              : t("workspace_settings.settings.roles.delete_toast"),
           });
         } catch (error) {
-          setToast({ type: "error", title: errorText(error, "删除失败") });
+          setToast({ type: "error", title: errorText(error, t("workspace_settings.settings.roles.delete_failed")) });
         } finally {
           setIsDeleting(false);
         }
@@ -295,18 +312,22 @@ export const ResponsibleRolesManager = observer(
           {isProjectScoped ? (
             <EmptyStateCompact
               assetKey="members"
-              title="项目还没有成员"
-              description="从工作区成员库勾选人员加入当前项目。"
+              title={t("workspace_settings.settings.roles.project_empty_title")}
+              description={t("workspace_settings.settings.roles.project_empty_description")}
               actions={[
-                { label: "从成员库选择", onClick: openPicker },
-                { label: "管理成员库", variant: "secondary", onClick: goToMemberLibrary },
+                { label: t("workspace_settings.settings.roles.pick_from_library"), onClick: openPicker },
+                {
+                  label: t("workspace_settings.settings.roles.manage_library"),
+                  variant: "secondary",
+                  onClick: goToMemberLibrary,
+                },
               ]}
             />
           ) : (
             <EmptyStateCompact
               assetKey="members"
-              title="成员库还没有成员"
-              description="添加成员（姓名 + 岗位），各项目可以从成员库选择他们加入。"
+              title={t("workspace_settings.settings.roles.library_empty_title")}
+              description={t("workspace_settings.settings.roles.library_empty_description")}
               actions={[{ label: t("workspace_settings.settings.roles.add"), onClick: openCreate }]}
             />
           )}
@@ -338,19 +359,21 @@ export const ResponsibleRolesManager = observer(
               <DialogMain>
                 <DialogHeader>
                   <DialogHeading>
-                    <DialogTitle>从成员库选择成员</DialogTitle>
+                    <DialogTitle>{t("workspace_settings.settings.roles.pick_title")}</DialogTitle>
                   </DialogHeading>
                 </DialogHeader>
                 <DialogBody tabIndex={0}>
                   {availableLibraryRoles.length === 0 ? (
                     <div className="rounded-md border border-subtle px-4 py-6 text-center">
-                      <p className="text-body-sm-regular text-secondary">成员库里没有可添加的成员</p>
+                      <p className="text-body-sm-regular text-secondary">
+                        {t("workspace_settings.settings.roles.pick_empty")}
+                      </p>
                       <div className="mt-3 flex justify-center">
                         <Button
                           variant="secondary"
                           size="sm"
                           stretch="auto"
-                          label="去成员库添加"
+                          label={t("workspace_settings.settings.roles.go_library")}
                           onClick={goToMemberLibrary}
                         />
                       </div>
@@ -386,7 +409,11 @@ export const ResponsibleRolesManager = observer(
                   variant="primary"
                   size="md"
                   stretch="auto"
-                  label={selectedRoleIds.length ? `加入项目（${selectedRoleIds.length}）` : "加入项目"}
+                  label={
+                    selectedRoleIds.length
+                      ? t("workspace_settings.settings.roles.add_to_project_count", { count: selectedRoleIds.length })
+                      : t("workspace_settings.settings.roles.add_to_project")
+                  }
                   loading={isAdding}
                   disabled={selectedRoleIds.length === 0}
                   onClick={() => void handleAddFromLibrary()}
@@ -420,7 +447,7 @@ export const ResponsibleRolesManager = observer(
                           size="xl"
                           value={form.name}
                           onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-                          placeholder="如：李工"
+                          placeholder={t("workspace_settings.settings.roles.name_placeholder")}
                           aria-label={t("workspace_settings.settings.roles.name")}
                         />
                       </InputGroup>
@@ -431,7 +458,7 @@ export const ResponsibleRolesManager = observer(
                           size="xl"
                           value={form.position}
                           onChange={(event) => setForm((prev) => ({ ...prev, position: event.target.value }))}
-                          placeholder="如：硬件工程师"
+                          placeholder={t("workspace_settings.settings.roles.position_placeholder")}
                           aria-label={t("workspace_settings.settings.roles.position")}
                         />
                       </InputGroup>
@@ -464,16 +491,28 @@ export const ResponsibleRolesManager = observer(
             isOpen={!!deleting}
             handleClose={() => setDeleting(null)}
             handleSubmit={() => handleDelete()}
-            title={isProjectScoped ? `移出项目成员「${deleting?.name ?? ""}」` : `删除成员「${deleting?.name ?? ""}」`}
+            title={
+              isProjectScoped
+                ? t("workspace_settings.settings.roles.remove_title", { name: deleting?.name ?? "" })
+                : t("workspace_settings.settings.roles.delete_title", { name: deleting?.name ?? "" })
+            }
             content={
               isProjectScoped
-                ? "仅从当前项目移除，并解绑本项目工作项；成员库里的记录与其他项目不受影响。"
-                : "相关的工作项会解除与该成员的绑定，并从所有项目中移除。"
+                ? t("workspace_settings.settings.roles.remove_description")
+                : t("workspace_settings.settings.roles.delete_description")
             }
             variant="danger"
             isSubmitting={isDeleting}
             primaryButtonText={
-              isProjectScoped ? { default: "移出项目", loading: "移出中…" } : { default: "删除", loading: "删除中…" }
+              isProjectScoped
+                ? {
+                    default: t("workspace_settings.settings.roles.remove_from_project"),
+                    loading: t("workspace_settings.settings.roles.removing"),
+                  }
+                : {
+                    default: t("workspace_settings.settings.roles.delete"),
+                    loading: t("deleting"),
+                  }
             }
           />
         </>
@@ -495,16 +534,22 @@ export const ResponsibleRolesManager = observer(
               <div>
                 <h1 className="text-h4-semibold text-primary">{t("workspace_settings.settings.roles.title")}</h1>
                 <p className="mt-1 text-caption-md-regular text-tertiary">
-                  从成员库选择成员加入项目；成员库统一维护所有成员的姓名与岗位。
+                  {t("workspace_settings.settings.roles.project_description")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Button variant="secondary" size="md" stretch="auto" label="管理成员库" onClick={goToMemberLibrary} />
+                <Button
+                  variant="secondary"
+                  size="md"
+                  stretch="auto"
+                  label={t("workspace_settings.settings.roles.manage_library")}
+                  onClick={goToMemberLibrary}
+                />
                 <Button
                   variant="primary"
                   size="md"
                   stretch="auto"
-                  label="从成员库选择"
+                  label={t("workspace_settings.settings.roles.pick_from_library")}
                   icon={<Icon icon={AddOutline} />}
                   onClick={openPicker}
                 />

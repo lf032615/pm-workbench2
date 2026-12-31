@@ -8,9 +8,19 @@ import { useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 import { Button } from "@makeplane/propel/components/button";
+import { Icon } from "@makeplane/propel/components/icon";
 import { IconButton } from "@makeplane/propel/components/icon-button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
 import { Tab, Tabs, TabsList } from "@makeplane/propel/components/tabs";
-import { ArrowCollapseOutline, ArrowExpandOutline } from "@makeplane/propel/icons";
+import {
+  ActivityOutline,
+  ArrowCollapseOutline,
+  ArrowExpandOutline,
+  ExportOutline,
+  HistoryOutline,
+  ImportsOutline,
+  MoreHorizontalOutline,
+} from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 // plane
 import { ConfirmDialog } from "@plane/blocks/dialog";
@@ -39,6 +49,7 @@ type Props = {
   showToday: boolean;
   /** Only the work-item gantt owns a project plan, so only it gets the MSPDI export. */
   showPlanActions?: boolean;
+  onPlanImported?: () => void;
 };
 
 const planService = new ProjectPlanService();
@@ -54,6 +65,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
     toggleFullScreenMode,
     showToday,
     showPlanActions = false,
+    onPlanImported,
   } = props;
   // router
   const { workspaceSlug, projectId } = useParams();
@@ -85,9 +97,9 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       link.download = `project-${projectId}.xml`;
       link.click();
       URL.revokeObjectURL(url);
-      setToast({ type: "success", title: "已导出 MS Project 文件" });
+      setToast({ type: "success", title: t("plan.header.toasts.exported") });
     } catch {
-      setToast({ type: "error", title: "导出失败，请确认排期数据完整" });
+      setToast({ type: "error", title: t("plan.header.toasts.export_failed") });
     } finally {
       setIsExporting(false);
       setIsExportOpen(false);
@@ -98,7 +110,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
    * 整项目重算 = MS Project 的 F9：自动计划的行按依赖重新对齐，**既往下推也往上拉**。
    *
    * 拖动只推不拉（拖动是"我把它挪到这里"），所以一次拖动不会把下游的空档压扁；
-   * 但反过来说，任何比前置排得更晚的行（导入进来的、外部改过的）平时都没机会被拉回来，
+   * 但反过来说，任何比前置排得更晚的行（导入进来的、外部改过的）平时都没有机会被拉回来，
    * 必须有一个显式入口。这里就是那个入口，结果照例可以一键撤销。
    */
   const handleRecalculate = async () => {
@@ -112,16 +124,16 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       setToast({
         type: conflicts.length ? "warning" : "success",
         title: conflicts.length
-          ? `已重算，仍有 ${conflicts.length} 处依赖无法落地`
+          ? t("plan.header.toasts.recalculated_with_conflicts", { count: conflicts.length })
           : changed
-            ? `已按依赖对齐 ${changed} 项日期`
-            : "依赖已满足，无需调整",
+            ? t("plan.header.toasts.recalculated", { count: changed })
+            : t("plan.header.toasts.recalculated_no_change"),
         message: conflicts[0]?.message,
         actionItems:
           changed && batchId
             ? [
                 {
-                  label: "撤销",
+                  label: t("plan.header.undo"),
                   onClick: () => void undoBatch(String(workspaceSlug), String(projectId), batchId),
                 },
               ]
@@ -132,10 +144,10 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
       setToast({
         type: detail?.stale ? "warning" : "error",
         title: detail?.oscillated
-          ? "依赖形成环，日期未改动"
+          ? t("plan.header.toasts.recalculate_cycle")
           : detail?.stale
-            ? "计划已被他人修改，已刷新"
-            : (detail?.error ?? "重算失败"),
+            ? t("plan.header.toasts.recalculate_stale")
+            : (detail?.error ?? t("plan.header.toasts.recalculate_failed")),
       });
     } finally {
       setIsRecalculating(false);
@@ -144,15 +156,15 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
 
   return (
     <div className="relative flex w-full flex-shrink-0 flex-col gap-1.5 border-b border-subtle bg-surface-1 px-3 py-2 whitespace-nowrap">
-      {/* 第一行：左边只显示工作项数量（非工作日/补班说明按需去掉），右边是计划切换 */}
+      {/* 第一行：左边只显示工作项数量，右边是计划切换 */}
       <div className="flex w-full items-center justify-between gap-3">
         <div className="shrink-0 text-caption-sm-medium text-tertiary">
-          {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}
+          {blockIds ? t("plan.header.row_count", { count: blockIds.length, title: loaderTitle }) : t("common.loading")}
         </div>
         <div className="flex shrink-0 items-center gap-2">{showPlanActions && <PlanSwitcher />}</div>
       </div>
 
-      {/* 第二行：周/月/季度和操作按钮一起靠右，空间不够时只横向滚动 */}
+      {/* 第二行：周/月/季度靠右，后面只留重算和低频操作菜单 */}
       <div className="flex w-full items-center justify-end gap-3">
         <div className="flex min-w-0 items-center justify-end gap-2 overflow-x-auto">
           <Tabs value={currentView} variant="contained" stretch="auto">
@@ -175,65 +187,45 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
                 variant="secondary"
                 size="md"
                 stretch="auto"
-                label="变更记录"
-                onClick={() => setIsHistoryOpen(true)}
-              />
-              <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                stretch="auto"
-                label={isRecalculating ? "重算中…" : "重算"}
+                label={isRecalculating ? t("plan.header.recalculating") : t("plan.header.recalculate")}
                 disabled={isRecalculating}
                 onClick={() => void handleRecalculate()}
               />
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                stretch="auto"
-                label="计划体检"
-                onClick={() => setIsHealthOpen(true)}
-              />
-              <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                stretch="auto"
-                label="导入"
-                onClick={() => setIsImportOpen(true)}
-              />
-              <PlanImportDialog
-                open={isImportOpen}
-                onClose={() => setIsImportOpen(false)}
-                onImported={() => {
-                  if (!workspaceSlug || !projectId) return;
-                  // 导入新建了工作项，行集合也变了：整页重取一次最稳。
-                  window.location.reload();
-                }}
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                stretch="auto"
-                label={isExporting ? "导出中…" : "导出 MS Project"}
-                disabled={isExporting}
-                onClick={() => setIsExportOpen(true)}
-              />
-              <ConfirmDialog
-                isOpen={isExportOpen}
-                handleClose={() => setIsExportOpen(false)}
-                handleSubmit={() => void handleExportPlan()}
-                isSubmitting={isExporting}
-                primaryButtonText={{ loading: "导出中…", default: "确认导出" }}
-                secondaryButtonText="取消"
-                variant="primary"
-                title="导出 MS Project"
-                content="将把当前计划的全部工作项、层级、日期与依赖导出为 MS Project XML 文件，是否继续？"
-              />
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <IconButton
+                      variant="secondary"
+                      size="md"
+                      aria-label={t("aria_labels.common.more_actions")}
+                      icon={<Icon icon={MoreHorizontalOutline} />}
+                    />
+                  }
+                />
+                <MenuContent side="bottom" align="end">
+                  <MenuItem
+                    icon={<Icon icon={HistoryOutline} />}
+                    label={t("plan.header.history")}
+                    onClick={() => setIsHistoryOpen(true)}
+                  />
+                  <MenuItem
+                    icon={<Icon icon={ActivityOutline} />}
+                    label={t("plan.header.health")}
+                    onClick={() => setIsHealthOpen(true)}
+                  />
+                  <MenuItem
+                    icon={<Icon icon={ImportsOutline} />}
+                    label={t("plan.header.import")}
+                    onClick={() => setIsImportOpen(true)}
+                  />
+                  <MenuItem
+                    icon={<Icon icon={ExportOutline} />}
+                    label={isExporting ? t("plan.header.exporting") : t("plan.header.export")}
+                    disabled={isExporting}
+                    onClick={() => setIsExportOpen(true)}
+                  />
+                </MenuContent>
+              </Menu>
             </>
           )}
 
@@ -259,6 +251,33 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
           />
         </div>
       </div>
+
+      {showPlanActions && (
+        <>
+          <PlanHistoryDrawer open={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} />
+          <PlanHealthDrawer open={isHealthOpen} onClose={() => setIsHealthOpen(false)} />
+          <PlanImportDialog
+            open={isImportOpen}
+            onClose={() => setIsImportOpen(false)}
+            onImported={() => {
+              // 导入新建了工作项，行集合变了：页面就地重取，保留当前视图和滚动位置。
+              if (onPlanImported) onPlanImported();
+              else window.location.reload();
+            }}
+          />
+          <ConfirmDialog
+            isOpen={isExportOpen}
+            handleClose={() => setIsExportOpen(false)}
+            handleSubmit={() => void handleExportPlan()}
+            isSubmitting={isExporting}
+            primaryButtonText={{ loading: t("plan.header.exporting"), default: t("plan.header.export_confirm") }}
+            secondaryButtonText={t("common.cancel")}
+            variant="primary"
+            title={t("plan.header.export_title")}
+            content={t("plan.header.export_description")}
+          />
+        </>
+      )}
     </div>
   );
 });
