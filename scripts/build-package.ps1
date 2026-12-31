@@ -53,10 +53,11 @@ if ($RebuildWeb -or -not (Test-Path (Join-Path $webBuild "index.html"))) {
     if ($LASTEXITCODE -ne 0) { throw "web build failed" }
 }
 
-# ---- 2. Fresh output folder --------------------------------------------------
+# ---- 2. Output folder (synced in place with robocopy /MIR; never deleted) ----
+# A user may have a terminal sitting in the folder or their data\ next to it, so
+# the folder itself is not removed - each section below is mirrored instead.
 Write-Host "==> Preparing $outDir" -ForegroundColor Cyan
-if (Test-Path $outDir) { Remove-Item -LiteralPath $outDir -Recurse -Force }
-New-Item -ItemType Directory -Path $outDir | Out-Null
+New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
 # ---- 3. App code (no venv, no local data, no caches) -------------------------
 Write-Host "==> Copying app" -ForegroundColor Cyan
@@ -82,10 +83,54 @@ Copy-Tree $webBuild (Join-Path $outDir "web") @() @() @()
 
 # ---- 6. Scripts + readme ----------------------------------------------------
 Write-Host "==> Copying start/stop/backup scripts" -ForegroundColor Cyan
-New-Item -ItemType Directory -Path (Join-Path $outDir "scripts") | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $outDir "scripts") -Force | Out-Null
 Copy-Item -Path (Join-Path $root "scripts\package\*.ps1") -Destination (Join-Path $outDir "scripts") -Force
 Copy-Item -Path (Join-Path $root "scripts\package\*.bat") -Destination $outDir -Force
 Copy-Item -Path (Join-Path $root "scripts\package\README.txt") -Destination $outDir -Force
+
+# ---- 6b. Pre-compile bytecode ------------------------------------------------
+# Without this, the first start on a new machine compiles ~20k .py files
+# (stdlib + Django + app) while Windows Defender scans every new file: the
+# window sits on "Checking database..." for minutes with no output. Doing it
+# here moves that cost to the build machine.
+Write-Host "==> Pre-compiling bytecode" -ForegroundColor Cyan
+# Python logs progress on stderr; under "Stop" PowerShell 5.1 turns a
+# redirected stderr line into a terminating error, so the native steps below
+# run with "Continue" and check $LASTEXITCODE themselves.
+$ErrorActionPreference = "Continue"
+$pkgPython = Join-Path $outDir "python\python.exe"
+# A developer shell may set PYTHONPYCACHEPREFIX (pyc redirected elsewhere) -
+# clear it so the caches land inside the package.
+$env:PYTHONPATH = ""
+$env:PYTHONPYCACHEPREFIX = ""
+& $pkgPython -m compileall -q -j 0 (Join-Path $outDir "python\Lib") (Join-Path $outDir "app\runtime") (Join-Path $outDir "app\plane") 2>&1 | Select-Object -Last 3
+if ($LASTEXITCODE -ne 0) { throw "compileall failed (exit $LASTEXITCODE)" }
+Write-Host "    done" -ForegroundColor DarkCyan
+
+# ---- 6c. Pre-migrated database template --------------------------------------
+# Applying ~100 migrations on a fresh machine takes 2-3 minutes (SQLite
+# fsync per migration while Defender watches). The schema does not depend on
+# the user's data, so it is built here once; start.ps1 copies it on first run
+# and then only runs `migrate` as a no-op / for later upgrades.
+Write-Host "==> Pre-building database schema" -ForegroundColor Cyan
+$tplRoot = Join-Path $outDir "data-template"
+if (Test-Path $tplRoot) { Remove-Item -LiteralPath $tplRoot -Recurse -Force }
+$env:DJANGO_SETTINGS_MODULE = "plane.settings.single_user"
+$env:DATA_ROOT = $tplRoot
+$env:WEB_BUILD_DIR = Join-Path $outDir "web"
+$env:DEBUG = "0"
+$env:PYTHONPATH = Join-Path $outDir "app\runtime"   # same as the package start script
+Push-Location (Join-Path $outDir "app")
+try {
+    & $pkgPython manage.py migrate --noinput 2>&1 | Select-Object -Last 1
+    if ($LASTEXITCODE -ne 0) { throw "template migrate failed (exit $LASTEXITCODE)" }
+    # Fold the WAL back into the main file so the template is a single copyable file.
+    & $pkgPython -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()); c.close()" (Join-Path $tplRoot "plane.sqlite3") | Out-Null
+} finally {
+    Pop-Location
+}
+Get-ChildItem $tplRoot | Where-Object { $_.Name -ne "plane.sqlite3" } | Remove-Item -Recurse -Force
+$ErrorActionPreference = "Stop"
 
 # ---- 7. Zip -----------------------------------------------------------------
 $size = (Get-ChildItem $outDir -Recurse -File | Measure-Object Length -Sum).Sum

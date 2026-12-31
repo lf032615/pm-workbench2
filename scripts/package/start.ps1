@@ -48,6 +48,16 @@ Write-Host "============================================" -ForegroundColor Cyan
 
 # ---- Database schema ------------------------------------------------------
 Write-Host "==> Checking database..." -ForegroundColor Cyan
+# First run: copy the pre-built schema shipped with the package (seconds)
+# instead of replaying ~100 migrations (minutes). Later upgrades still run
+# `migrate` below, so a schema newer than the template is applied normally.
+$dbFile = Join-Path $data "plane.sqlite3"
+$dbTemplate = Join-Path $root "data-template\plane.sqlite3"
+if (-not (Test-Path $dbFile) -and (Test-Path $dbTemplate)) {
+    New-Item -ItemType Directory -Path $data -Force | Out-Null
+    Copy-Item -LiteralPath $dbTemplate -Destination $dbFile
+    Write-Host "    Database created from the packaged schema." -ForegroundColor DarkCyan
+}
 & $python manage.py migrate --noinput
 if ($LASTEXITCODE -ne 0) { throw "Database migration failed - see the log above." }
 
